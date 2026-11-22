@@ -1,0 +1,985 @@
+(function () {
+  const root = document.getElementById("student-root");
+
+  const state = {
+    view: "containment", // containment | breathing | report | sent | camouflage
+    profileOpen: false,
+    privacyModal: window.localStorage.getItem("student-privacy-accepted") !== "true",
+    sosActive: false,
+    mood: "",
+    lofiPlaying: false,
+    contacts: [
+      { name: "Tía Rosa", phone: "+51 987 654 321" },
+      { name: "Hermano mayor", phone: "+51 912 345 678" }
+    ],
+    // Respiración 4-7-8
+    breathingRemaining: 60,
+    breathingPaused: false,
+    vibration: true,
+    breathingLofi: true,
+    breathingTimer: null,
+    // Reporte anónimo
+    anonymous: true,
+    incidentType: "Ciberacoso",
+    description: "",
+    fileName: "",
+    trackingCodeInput: "",
+    trackingVisible: false,
+    reportStage: 0,
+    // Salida discreta (calculadora móvil)
+    calcDisplay: "0"
+  };
+
+  function renderMobileStatusBar() {
+    return `
+      <div class="flex h-10 shrink-0 items-center justify-between px-5 text-[13px] font-bold text-slate-800 sm:h-12 sm:px-8 lg:hidden">
+        <span>9:41</span>
+        <div class="flex items-end gap-2">
+          <span class="flex h-5 items-end gap-[3px]" aria-hidden="true">
+            <i class="h-2 w-1 rounded-full bg-slate-700"></i>
+            <i class="h-3.5 w-1 rounded-full bg-slate-700"></i>
+            <i class="h-5 w-1 rounded-full bg-slate-700"></i>
+            <i class="h-7 w-1 rounded-full bg-slate-700"></i>
+          </span>
+          <span class="text-[18px]" aria-hidden="true">⌁</span>
+          <span class="h-4 w-2 rounded-sm bg-slate-700" aria-hidden="true"></span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDesktopHeader(activeTab) {
+    const navItems = [
+      { id: "containment", label: "Contención" },
+      { id: "report", label: "Reportes y Guías" },
+      { id: "profile", label: "Perfil anónimo" }
+    ];
+    return `
+      <header class="hidden h-[72px] shrink-0 items-center border-b border-slate-200 bg-white px-8 lg:flex">
+        <div class="flex items-center gap-3">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#0284c7] text-white">
+            ${SafePulse.svg("shield", 22)}
+          </span>
+          <span class="text-[22px] font-extrabold text-slate-700">SafePulse</span>
+        </div>
+        <nav class="ml-10 flex h-full items-center gap-2" aria-label="Portal estudiantil">
+          ${navItems.map((item) => {
+            const isSelected = activeTab === item.id;
+            return `
+              <button
+                type="button"
+                onclick="StudentApp.navDesktop('${item.id}')"
+                class="h-11 rounded-xl px-4 text-[14px] font-bold transition-colors ${isSelected ? "bg-[#e0f2fe] text-[#0369a1]" : "text-slate-500 hover:bg-slate-50"}"
+              >
+                ${item.label}
+              </button>
+            `;
+          }).join("")}
+        </nav>
+        <div class="ml-auto flex items-center gap-3">
+          <a
+            href="../index.html"
+            class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-bold text-slate-600 hover:bg-slate-50"
+          >
+            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
+            Cambiar de rol
+          </a>
+          <button
+            type="button"
+            onclick="StudentApp.setView('camouflage')"
+            class="flex h-11 items-center gap-2 rounded-xl bg-[#fee2e2] px-4 text-[14px] font-bold text-[#b91c1c]"
+          >
+            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">close</span>
+            Salida discreta <span class="text-[12px] opacity-70">[Esc]</span>
+          </button>
+        </div>
+      </header>
+    `;
+  }
+
+  function renderMobileBottomNav(activeTab) {
+    const items = [
+      { id: "containment", label: "Contención", icon: "♨" },
+      { id: "report", label: "Reportes", icon: "⚐" },
+      { id: "profile", label: "Perfil anónimo", icon: "♙" }
+    ];
+    return `
+      <nav class="relative grid min-h-[82px] shrink-0 grid-cols-3 border-t border-slate-200 bg-white px-2 py-2 lg:hidden" aria-label="Navegación móvil estudiante">
+        ${items.map((item) => {
+          const selected = activeTab === item.id;
+          return `
+            <button
+              type="button"
+              onclick="StudentApp.navMobile('${item.id}')"
+              class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] sm:text-[14px] ${selected ? "bg-[#d1fae5] font-bold text-emerald-800" : "text-slate-500"}"
+            >
+              <span class="text-[22px] ${selected ? "text-[#0284c7]" : ""}" aria-hidden="true">${item.icon}</span>
+              ${item.label}
+            </button>
+          `;
+        }).join("")}
+      </nav>
+    `;
+  }
+
+  function renderProfileDrawer() {
+    if (!state.profileOpen) return "";
+    return `
+      <section class="absolute inset-x-4 bottom-24 top-20 z-30 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px]">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-[20px] font-bold text-slate-800">Perfil anónimo</h2>
+            <p class="mt-0.5 text-[12px] text-slate-500">Alias: <strong>Colibrí Azul</strong> · Sin nombre ni login</p>
+          </div>
+          <button
+            type="button"
+            onclick="StudentApp.toggleProfile(false)"
+            aria-label="Cerrar perfil anónimo"
+            class="grid h-11 w-11 place-items-center rounded-full text-slate-500 hover:bg-slate-100"
+          >
+            <span class="material-symbols-rounded" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="mt-4 border-t border-slate-200 pt-3">
+          <h3 class="text-[15px] font-bold">Contactos de confianza</h3>
+          <div class="mt-2 space-y-2">
+            ${state.contacts.map((c) => `
+              <article class="rounded-xl bg-slate-50 p-3">
+                <p class="font-bold text-slate-800">${c.name}</p>
+                <p class="text-[12px] text-slate-500">${c.phone}</p>
+                <div class="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onclick="SafePulse.copyText('${c.phone}', 'Teléfono copiado')"
+                    class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-bold"
+                  >
+                    Copiar teléfono
+                  </button>
+                  <a
+                    href="tel:${c.phone.replace(/\s+/g, "")}"
+                    class="flex h-10 items-center rounded-xl bg-[#d1fae5] px-3 text-[12px] font-bold text-[#047857]"
+                  >
+                    Llamar ahora
+                  </a>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+          <button
+            type="button"
+            onclick="StudentApp.addContact()"
+            ${state.contacts.length >= 3 ? "disabled" : ""}
+            class="mt-2 h-11 w-full rounded-xl border border-dashed border-sky-300 text-[12px] font-bold text-[#0284c7] disabled:cursor-default disabled:opacity-50"
+          >
+            ${state.contacts.length < 3 ? `+ Agregar contacto (${state.contacts.length} de 3)` : "Máximo de 3 contactos alcanzado"}
+          </button>
+        </div>
+
+        <div class="mt-4 border-t border-slate-200 pt-3">
+          <h3 class="text-[15px] font-bold">Historial semanal de emociones</h3>
+          <div class="mt-3 flex justify-between rounded-xl bg-slate-50 px-4 py-3 text-[22px]">
+            ${["🙂", "😐", "😔", "🙂", "😄", "😐", "🙂"].map((e) => `<span>${e}</span>`).join("")}
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl bg-[#e0f2fe] p-3">
+          <h3 class="text-[14px] font-bold text-[#0369a1]">Vinculación consentida con apoderado</h3>
+          <p class="mt-1 text-[12px] text-slate-600">
+            Código temporal activo: <strong>482 - 915</strong> · Tú decides si aceptas el vínculo. Tus textos y diarios nunca se comparten.
+          </p>
+        </div>
+
+        <div class="mt-4 border-t border-slate-200 pt-3">
+          <p class="mb-1 text-[12px] font-bold text-slate-500">Configuración</p>
+          ${SafePulse.renderDarkModeSwitch()}
+          <a
+            href="../index.html"
+            class="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-[13px] font-bold text-slate-700 hover:bg-slate-100"
+          >
+            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
+            Cambiar de rol
+          </a>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderPrivacyModal() {
+    if (!state.privacyModal) return "";
+    return `
+      <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-5 backdrop-blur-sm">
+        <section class="w-full max-w-[480px] rounded-2xl bg-white p-6 shadow-xl">
+          <span class="grid h-12 w-12 place-items-center rounded-xl bg-[#e0f2fe] text-[#0284c7]">
+            ${SafePulse.svg("lock", 25)}
+          </span>
+          <h1 class="mt-5 text-[22px] font-extrabold text-slate-800">
+            Tu privacidad es nuestro compromiso
+          </h1>
+          <p class="mt-3 text-[15px] leading-6 text-slate-600">
+            Usas el alias anónimo <strong>Colibrí Azul</strong>. Tu nombre no aparece en reportes y las evidencias se procesan sin metadatos personales.
+          </p>
+          <button
+            type="button"
+            onclick="StudentApp.acceptPrivacy()"
+            class="mt-6 h-12 w-full rounded-xl bg-[#0284c7] font-bold text-white shadow-md shadow-sky-200"
+          >
+            Entendido, continuar
+          </button>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderContainment() {
+    return `
+      <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
+          ${renderPrivacyModal()}
+          ${renderMobileStatusBar()}
+          ${renderDesktopHeader(state.profileOpen ? "profile" : "containment")}
+
+          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
+            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur lg:hidden">
+              <div class="flex items-center gap-3">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#20a7df] text-white">
+                  ${SafePulse.svg("shield", 24)}
+                </span>
+                <span class="text-[26px] font-bold tracking-[-0.04em] text-slate-700">SafePulse</span>
+              </div>
+              <button
+                type="button"
+                onclick="StudentApp.setView('camouflage')"
+                aria-label="Salida discreta"
+                class="relative h-12 w-12 rounded-full border border-slate-200 bg-white shadow-md"
+              >
+                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
+                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
+              </button>
+            </header>
+
+            <div class="mt-2 flex items-center justify-between">
+              <p class="text-[15px] font-bold text-[#0369a1]">Hola, Colibrí Azul · Este es tu espacio seguro</p>
+              <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0284c7]">Alias anónimo</span>
+            </div>
+
+            <section class="mt-3 flex min-h-[92px] items-center gap-3 rounded-[24px] bg-gradient-to-r from-emerald-100 to-sky-100 px-4 sm:min-h-[108px] sm:gap-5 sm:px-6">
+              <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-[#059669] sm:h-16 sm:w-16">
+                <span class="material-symbols-rounded text-[34px]" aria-hidden="true">spa</span>
+              </span>
+              <div>
+                <h1 class="text-[20px] font-bold leading-tight text-slate-700 sm:text-[24px]">
+                  Hoy puedes ir paso a paso.
+                </h1>
+                <p class="mt-1 text-[15px] leading-tight text-slate-600 sm:text-[18px]">
+                  Aquí no estás solo/a.
+                </p>
+              </div>
+            </section>
+
+            <button
+              type="button"
+              onclick="StudentApp.startBreathing()"
+              class="mt-3 flex min-h-[64px] items-center justify-center gap-3 rounded-[22px] bg-[#078dca] text-white shadow-lg shadow-sky-200 transition-colors hover:bg-sky-700 sm:min-h-[72px]"
+            >
+              <span class="material-symbols-rounded text-[32px]" aria-hidden="true">self_improvement</span>
+              <span class="text-[20px] font-bold sm:text-[23px]">Necesito calma</span>
+            </button>
+
+            <div class="flex min-h-[200px] flex-1 items-center justify-center py-5 sm:min-h-[240px]">
+              <button
+                type="button"
+                onclick="StudentApp.toggleSos()"
+                aria-label="Iniciar ejercicio SOS inmediato"
+                class="sos-pulse grid h-[156px] w-[156px] place-items-center rounded-full bg-gradient-to-br from-[#25afe6] to-[#0086c6] text-white transition-transform sm:h-[184px] sm:w-[184px] ${state.sosActive ? "scale-110 ring-4 ring-emerald-300" : "hover:scale-105"}"
+              >
+                <span class="text-center">
+                  <strong class="block text-[42px] leading-none sm:text-[48px]">SOS</strong>
+                  <small class="mt-2 block text-[13px] font-medium sm:text-[15px]">
+                    ${state.sosActive ? "Respira profundo · Activo" : "Ejercicio inmediato"}
+                  </small>
+                </span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onclick="StudentApp.startBreathing()"
+              class="flex min-h-[78px] items-center justify-between rounded-[22px] bg-[#d1fae5] px-5 text-left transition-colors hover:bg-emerald-200 sm:min-h-[88px] sm:px-6"
+            >
+              <span>
+                <strong class="block text-[18px] leading-tight text-slate-700 sm:text-[21px]">
+                  Respiración guiada 4-7-8
+                </strong>
+                <small class="mt-1 block text-[14px] text-slate-600 sm:text-[16px]">
+                  1 min · Estímulos visuales y pulso háptico suave
+                </small>
+              </span>
+              <span class="grid h-12 w-12 place-items-center rounded-full bg-white text-[#059669] sm:h-14 sm:w-14">
+                <span class="material-symbols-rounded text-[28px]" aria-hidden="true">play_arrow</span>
+              </span>
+            </button>
+
+            <a
+              href="tel:+51987654321"
+              class="mt-3 flex min-h-[56px] items-center justify-center gap-3 rounded-[20px] border-2 border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 hover:bg-slate-50 sm:text-[16px]"
+            >
+              <span class="material-symbols-rounded text-[22px] text-[#0284c7]" aria-hidden="true">call</span>
+              Llamar a mi contacto de confianza
+            </a>
+
+            <section class="mt-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-[16px] font-bold">¿Cómo te sientes hoy?</h3>
+                  <p class="mt-0.5 text-[12px] text-slate-500">Tu registro es privado y usa tu alias.</p>
+                </div>
+                <span class="material-symbols-rounded text-[#0284c7]" aria-hidden="true">mood</span>
+              </div>
+              <div class="mt-3 grid grid-cols-5 gap-2">
+                ${["😢", "😔", "😐", "🙂", "😄"].map((emoji) => `
+                  <button
+                    type="button"
+                    onclick="StudentApp.setMood('${emoji}')"
+                    aria-label="Registrar ánimo ${emoji}"
+                    class="grid h-12 place-items-center rounded-xl text-[24px] transition-all ${state.mood === emoji ? "bg-[#e0f2fe] ring-2 ring-[#0284c7] scale-105" : "bg-slate-50 hover:bg-slate-100"}"
+                  >
+                    ${emoji}
+                  </button>
+                `).join("")}
+              </div>
+            </section>
+
+            <section class="mt-3 flex items-center gap-3 rounded-2xl bg-[#334155] p-4 text-white">
+              <span class="grid h-11 w-11 place-items-center rounded-full bg-white/10">
+                <span class="material-symbols-rounded" aria-hidden="true">${state.lofiPlaying ? "equalizer" : "music_note"}</span>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[15px] font-bold text-white">Lo-fi para acompañarte</h3>
+                <p class="mt-0.5 text-[12px] text-slate-300">
+                  ${state.lofiPlaying ? "Reproduciendo melodía suave..." : "Sonidos suaves · volumen bajo"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="StudentApp.toggleLofi()"
+                class="grid h-11 w-11 place-items-center rounded-full bg-white text-[#334155]"
+                aria-label="${state.lofiPlaying ? "Pausar Lo-fi" : "Reproducir Lo-fi"}"
+              >
+                <span class="material-symbols-rounded" aria-hidden="true">${state.lofiPlaying ? "pause" : "play_arrow"}</span>
+              </button>
+            </section>
+
+            ${renderProfileDrawer()}
+          </main>
+
+          ${renderMobileBottomNav(state.profileOpen ? "profile" : "containment")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBreathing() {
+    const cycle = state.breathingRemaining % 19;
+    const phase = cycle > 15 ? "Inhala" : cycle > 8 ? "Sostén" : "Exhala";
+    const phaseSeconds = cycle > 15 ? cycle - 15 : cycle > 8 ? cycle - 8 : cycle || 8;
+    const minutes = Math.floor(state.breathingRemaining / 60);
+    const seconds = state.breathingRemaining % 60;
+    const progress = Math.max(3, Math.min(100, (state.breathingRemaining / 60) * 100));
+    const scaleClass = state.breathingPaused
+      ? ""
+      : phase === "Inhala"
+        ? "scale-105"
+        : phase === "Exhala"
+          ? "scale-90"
+          : "scale-100";
+
+    return `
+      <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
+          ${renderMobileStatusBar()}
+          ${renderDesktopHeader("containment")}
+
+          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
+            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
+              <div class="flex min-w-0 items-center gap-2 sm:gap-4">
+                <button
+                  type="button"
+                  onclick="StudentApp.stopBreathingAndBack()"
+                  aria-label="Volver a Contención"
+                  class="grid h-11 w-11 shrink-0 place-items-center text-slate-700"
+                >
+                  <span class="block text-[34px] font-light leading-none">←</span>
+                </button>
+                <h1 class="truncate text-[22px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[28px]">
+                  Respiración 4-7-8
+                </h1>
+              </div>
+              <button
+                type="button"
+                onclick="StudentApp.setView('camouflage')"
+                aria-label="Salida discreta"
+                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md lg:hidden"
+              >
+                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
+                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
+              </button>
+            </header>
+
+            <p class="mt-1 text-center text-[15px] text-slate-500 sm:text-[18px]">
+              1 minuto · Sigue el ritmo del círculo
+            </p>
+
+            <div class="flex min-h-[292px] items-center justify-center sm:min-h-[360px]">
+              <div class="grid h-[250px] w-[250px] place-items-center rounded-full bg-sky-50 transition-transform duration-1000 sm:h-[310px] sm:w-[310px] ${scaleClass}">
+                <div class="grid h-[200px] w-[200px] place-items-center rounded-full border border-emerald-300 bg-emerald-100/80 sm:h-[250px] sm:w-[250px]">
+                  <div class="grid h-[160px] w-[160px] place-items-center rounded-full border-4 border-[#0284c7] bg-sky-100/80 text-center sm:h-[200px] sm:w-[200px]">
+                    <span>
+                      <strong class="block text-[32px] leading-none text-sky-700 sm:text-[40px]">
+                        ${state.breathingRemaining === 0 ? "Listo" : phase}
+                      </strong>
+                      <small class="mt-2 block text-[19px] text-slate-600 sm:text-[23px]">
+                        ${state.breathingRemaining === 0 ? "Muy bien" : `${phaseSeconds} s`}
+                      </small>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <strong class="text-center text-[42px] leading-none tracking-[0.01em] text-slate-700 sm:text-[50px]">
+              ${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}
+            </strong>
+            <div class="mt-4 h-3 overflow-hidden rounded-full bg-slate-200">
+              <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-[#0284c7] transition-[width] duration-1000" style="width: ${progress}%"></div>
+            </div>
+
+            <div class="mt-6 grid grid-cols-3 gap-2 sm:gap-5">
+              <button
+                type="button"
+                onclick="StudentApp.toggleVibration()"
+                class="flex min-h-11 flex-col items-center gap-2 text-[12px] font-semibold sm:text-[15px] ${state.vibration ? "text-sky-700" : "text-slate-500"}"
+              >
+                <span class="grid h-16 w-16 place-items-center rounded-full text-[28px] sm:h-[76px] sm:w-[76px] ${state.vibration ? "bg-sky-100 text-[#0284c7]" : "bg-slate-100"}">▮</span>
+                <span>Pulso háptico</span>
+              </button>
+              <button
+                type="button"
+                onclick="StudentApp.toggleBreathingLofi()"
+                class="flex min-h-11 flex-col items-center gap-2 text-[12px] font-semibold sm:text-[15px] ${state.breathingLofi ? "text-sky-700" : "text-slate-500"}"
+              >
+                <span class="grid h-16 w-16 place-items-center rounded-full text-[31px] sm:h-[76px] sm:w-[76px] ${state.breathingLofi ? "bg-sky-100 text-[#0284c7]" : "bg-slate-100"}">♪</span>
+                Lo-fi
+              </button>
+              <button
+                type="button"
+                onclick="StudentApp.toggleBreathingPause()"
+                class="flex min-h-11 flex-col items-center gap-2 text-[12px] font-semibold sm:text-[15px] ${state.breathingPaused ? "text-sky-700" : "text-slate-500"}"
+              >
+                <span class="grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-[27px] text-slate-500 sm:h-[76px] sm:w-[76px]">
+                  ${state.breathingPaused ? "▶" : "Ⅱ"}
+                </span>
+                ${state.breathingPaused ? "Continuar" : "Pausa"}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onclick="StudentApp.extendBreathing()"
+              class="mx-auto mt-6 flex min-h-11 items-center gap-2 text-[15px] font-semibold text-[#0284c7] sm:text-[17px]"
+            >
+              <span class="grid h-7 w-7 place-items-center rounded-full border-2 border-current text-[24px] leading-none">+</span>
+              Extender 1 minuto más
+            </button>
+          </main>
+
+          ${renderMobileBottomNav("containment")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderReport() {
+    return `
+      <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
+          ${renderMobileStatusBar()}
+          ${renderDesktopHeader("report")}
+
+          <div class="mx-auto flex w-full max-w-[1140px] flex-1 gap-8 lg:px-8 lg:py-4">
+            <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:px-0">
+              <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
+                <div class="flex min-w-0 items-center gap-2 sm:gap-4">
+                  <button
+                    type="button"
+                    onclick="StudentApp.setView('containment')"
+                    aria-label="Volver"
+                    class="grid h-11 w-11 shrink-0 place-items-center text-slate-700"
+                  >
+                    <span class="block text-[34px] font-light leading-none">←</span>
+                  </button>
+                  <h1 class="truncate text-[22px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[28px]">
+                    Reporte anónimo
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  onclick="StudentApp.setView('camouflage')"
+                  aria-label="Salida discreta"
+                  class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md lg:hidden"
+                >
+                  <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
+                  <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
+                </button>
+              </header>
+
+              <section class="mt-2 flex min-h-[88px] items-center gap-3 rounded-[22px] border-2 border-slate-200 px-4 sm:min-h-[104px] sm:gap-5 sm:px-6">
+                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#d1fae5] text-[#059669] sm:h-14 sm:w-14">
+                  ${SafePulse.svg("eyeOff", 28)}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <h2 class="text-[17px] font-bold leading-tight text-slate-700 sm:text-[20px]">
+                    Enviar como anónimo
+                  </h2>
+                  <p class="mt-1 text-[12px] leading-tight text-slate-500 sm:text-[14px]">
+                    Tu nombre no se guarda en el reporte
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked="${state.anonymous}"
+                  aria-label="Enviar como anónimo"
+                  onclick="StudentApp.toggleAnonymous()"
+                  class="relative h-11 w-[76px] shrink-0 rounded-full transition-colors ${state.anonymous ? "bg-[#059669]" : "bg-slate-300"}"
+                >
+                  <span class="absolute top-1 h-9 w-9 rounded-full bg-white shadow transition-all ${state.anonymous ? "left-9" : "left-1"}"></span>
+                </button>
+              </section>
+
+              <label class="mt-5 text-[17px] font-bold text-slate-700 sm:text-[20px]">
+                Tipo de incidente
+                <select
+                  onchange="StudentApp.setIncidentType(this.value)"
+                  class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-[15px] font-semibold outline-none focus:border-sky-400"
+                >
+                  <option ${state.incidentType === "Ciberacoso" ? "selected" : ""}>Ciberacoso</option>
+                  <option ${state.incidentType === "Burlas" ? "selected" : ""}>Burlas</option>
+                  <option ${state.incidentType === "Exclusión" ? "selected" : ""}>Exclusión</option>
+                </select>
+              </label>
+
+              <div class="mt-5 flex items-center justify-between">
+                <label for="sp-report-desc" class="text-[17px] font-bold text-slate-700 sm:text-[20px]">
+                  ¿Qué ocurrió?
+                </label>
+                <span class="text-[12px] font-semibold text-rose-700 sm:text-[14px]">Obligatorio</span>
+              </div>
+              <textarea
+                id="sp-report-desc"
+                oninput="StudentApp.setDescription(this.value)"
+                placeholder="Cuéntanos con tus palabras lo que está pasando..."
+                class="mt-2 h-[150px] resize-none rounded-[20px] border-2 border-slate-200 p-4 text-[16px] leading-6 text-slate-700 outline-none placeholder:text-slate-400 focus:border-sky-400 sm:h-[180px] sm:p-5"
+              >${state.description}</textarea>
+
+              <div class="mt-4 flex items-center justify-between">
+                <span class="text-[17px] font-bold text-slate-700 sm:text-[20px]">Evidencia</span>
+                <span class="text-[12px] text-slate-500 sm:text-[14px]">Opcional</span>
+              </div>
+              <label class="mt-2 grid min-h-[108px] cursor-pointer place-items-center rounded-[20px] border-[3px] border-dashed border-sky-200 bg-sky-50 text-center text-[#0284c7] hover:bg-sky-100 sm:min-h-[128px]">
+                <input
+                  type="file"
+                  accept="image/*,video/*,.pdf"
+                  class="sr-only"
+                  onchange="StudentApp.setEvidence(this)"
+                />
+                <span>
+                  <span class="material-symbols-rounded text-[40px]" aria-hidden="true">add_photo_alternate</span>
+                  <strong class="mt-1 block text-[15px] sm:text-[17px]">
+                    ${state.fileName || "Captura o archivo desde dispositivo"}
+                  </strong>
+                  <small class="mt-1 block text-[12px] text-slate-500">Se eliminan automáticamente los metadatos EXIF</small>
+                </span>
+              </label>
+
+              <div class="mt-4 flex min-h-[64px] items-center gap-3 rounded-[18px] bg-sky-100 px-4 text-[13px] leading-5 text-sky-800 sm:text-[15px]">
+                ${SafePulse.svg("lock", 24, "shrink-0")}
+                Tu reporte se envía cifrado y sin datos personales
+              </div>
+
+              <div class="mt-4 grid gap-3 lg:grid-cols-3">
+                <section class="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+                  <h3 class="font-bold">Consultar estado</h3>
+                  <p class="mt-1 text-[12px] text-slate-500">Ingresa tu código PIN de seguimiento.</p>
+                  <input
+                    value="${state.trackingCodeInput}"
+                    oninput="StudentApp.setTrackingInput(this.value)"
+                    placeholder="SP-8492-X"
+                    class="mt-3 h-11 w-full rounded-xl border border-slate-200 px-3 font-bold uppercase"
+                  />
+                  <button
+                    type="button"
+                    onclick="StudentApp.checkTracking()"
+                    class="mt-2 h-11 w-full rounded-xl bg-[#0284c7] text-[12px] font-bold text-white"
+                  >
+                    Consultar
+                  </button>
+                  ${state.trackingVisible ? `<p class="mt-2 text-[12px] font-bold text-[#059669]">Estado: En revisión por Psicología</p>` : ""}
+                </section>
+                <section class="rounded-xl bg-[#e0f2fe] p-4">
+                  <h3 class="font-bold">Guía para espectadores</h3>
+                  <p class="mt-1 text-[12px] leading-5 text-slate-600">
+                    No compartas el contenido. Guarda evidencia y acompaña sin confrontar.
+                  </p>
+                </section>
+                <section class="rounded-xl bg-[#d1fae5] p-4">
+                  <h3 class="font-bold">Testimonios compartibles</h3>
+                  <p class="mt-1 text-[12px] leading-5 text-slate-600">
+                    Puedes preparar un testimonio anónimo y decidir cuándo compartirlo.
+                  </p>
+                  <button
+                    type="button"
+                    onclick="SafePulse.copyText('Vi una situación que necesita apoyo. Comparto este testimonio de forma anónima.', 'Testimonio copiado')"
+                    class="mt-3 h-11 w-full rounded-xl bg-white text-[12px] font-bold text-[#047857]"
+                  >
+                    Copiar testimonio
+                  </button>
+                </section>
+              </div>
+
+              <button
+                type="button"
+                onclick="StudentApp.submitReport()"
+                class="mb-2 mt-5 flex min-h-[60px] items-center justify-center gap-3 rounded-[20px] border border-emerald-300 bg-[#d1fae5] text-[18px] font-bold text-emerald-800 hover:bg-emerald-200 sm:min-h-[68px] sm:text-[20px]"
+              >
+                ${SafePulse.svg("send", 24, "", true)} Enviar reporte
+              </button>
+            </main>
+
+            <aside class="hidden w-[300px] shrink-0 space-y-3 pt-6 lg:block">
+              <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+                ${SafePulse.svg("lock", 24, "text-[#059669]")}
+                <h3 class="mt-3 font-bold">Tu privacidad primero</h3>
+                <p class="mt-2 text-[13px] leading-5 text-slate-500">
+                  El reporte se envía con alias anónimo. Las capturas pierden sus metadatos EXIF antes de adjuntarse.
+                </p>
+              </section>
+              <section class="rounded-2xl bg-[#e0f2fe] p-5">
+                <h3 class="font-bold text-[#0369a1]">Seguimiento protegido</h3>
+                <p class="mt-2 text-[13px] leading-5 text-slate-600">
+                  Conserva el código PIN para revisar el avance sin revelar tu identidad.
+                </p>
+              </section>
+            </aside>
+          </div>
+
+          ${renderMobileBottomNav("report")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSent() {
+    const steps = ["Recibido", "En revisión", "Atendido"];
+    return `
+      <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
+          ${renderMobileStatusBar()}
+          ${renderDesktopHeader("report")}
+
+          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
+            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
+              <h1 class="text-[22px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[28px]">
+                Reporte enviado
+              </h1>
+              <button
+                type="button"
+                onclick="StudentApp.setView('camouflage')"
+                aria-label="Salida discreta"
+                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md lg:hidden"
+              >
+                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
+                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
+              </button>
+            </header>
+
+            <div class="mt-3 flex justify-center sm:mt-5">
+              <span class="grid h-[112px] w-[112px] place-items-center rounded-full bg-emerald-50 shadow-[inset_0_0_0_14px_rgba(209,250,229,0.75)] sm:h-[140px] sm:w-[140px]">
+                <span class="grid h-14 w-14 place-items-center rounded-full bg-[#059669] text-white sm:h-16 sm:w-16">
+                  ${SafePulse.svg("check", 38)}
+                </span>
+              </span>
+            </div>
+
+            <h2 class="mx-auto mt-4 max-w-[520px] text-center text-[25px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-700 sm:text-[31px]">
+              Tu reporte fue enviado de forma segura
+            </h2>
+
+            <section class="mt-6 rounded-[24px] border-[3px] border-emerald-300 bg-[#d1fae5] p-4 text-center sm:p-6">
+              <p class="text-[15px] text-slate-500 sm:text-[17px]">Tu código de seguimiento</p>
+              <strong class="mt-2 block text-[31px] tracking-[0.06em] text-slate-700 sm:text-[40px] sm:tracking-[0.09em]">
+                SP-8492-X
+              </strong>
+              <button
+                type="button"
+                onclick="SafePulse.copyText('SP-8492-X', 'Código SP-8492-X copiado')"
+                class="mx-auto mt-4 flex min-h-11 items-center gap-3 rounded-[16px] border-2 border-[#0284c7] bg-white px-5 text-[14px] font-semibold text-[#0284c7] sm:min-h-[52px] sm:text-[16px]"
+              >
+                <span class="material-symbols-rounded text-[20px]" aria-hidden="true">content_copy</span>
+                Copiar código
+              </button>
+            </section>
+
+            <p class="mx-auto mt-4 max-w-[570px] text-center text-[13px] leading-5 text-slate-500 sm:text-[15px]">
+              Guárdalo: es la única forma de consultar el estado de tu reporte.
+            </p>
+
+            <div class="mx-auto mt-6 grid w-[470px] max-w-full grid-cols-3">
+              ${steps.map((label, idx) => `
+                <div class="relative text-center">
+                  ${idx < 2 ? `<span class="absolute left-1/2 top-[18px] h-[3px] w-full bg-slate-200"></span>` : ""}
+                  <span class="relative z-10 mx-auto grid h-[38px] w-[38px] place-items-center rounded-full border-[3px] ${idx <= state.reportStage ? "border-[#059669] bg-[#059669] text-white" : "border-slate-300 bg-white text-transparent"}">
+                    ${SafePulse.svg("check", 22)}
+                  </span>
+                  <strong class="mt-3 block text-[12px] sm:text-[15px] ${idx <= state.reportStage ? "text-slate-700" : "font-medium text-slate-500"}">
+                    ${label}
+                  </strong>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="mb-2 mt-6 sm:mt-auto">
+              <button
+                type="button"
+                onclick="StudentApp.advanceStage()"
+                class="min-h-[56px] w-full rounded-[20px] bg-[#078dca] text-[18px] font-bold text-white shadow-xl shadow-sky-200 sm:min-h-[64px] sm:text-[20px]"
+              >
+                Actualizar estado de seguimiento
+              </button>
+              <button
+                type="button"
+                onclick="StudentApp.setView('containment')"
+                class="mt-2 min-h-11 w-full text-[15px] font-semibold text-[#0284c7] sm:text-[17px]"
+              >
+                Volver al inicio
+              </button>
+            </div>
+          </main>
+
+          ${renderMobileBottomNav("report")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCamouflage() {
+    const keys = ["C", "÷", "×", "−", "7", "8", "9", "+", "4", "5", "6", ".", "1", "2", "3", "0", "="];
+    return `
+      <main class="min-h-screen bg-[#f8fafc] text-[#334155]">
+        <!-- Calculadora móvil -->
+        <section class="mx-auto flex min-h-screen max-w-[390px] flex-col bg-white p-5 lg:hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-[12px] font-bold text-slate-400">Calculadora</p>
+            <button type="button" onclick="StudentApp.setView('containment')" class="text-[11px] text-slate-300">Volver</button>
+          </div>
+          <div class="mt-6 flex min-h-[120px] items-end justify-end overflow-hidden rounded-xl bg-slate-100 p-5 text-right text-[42px] font-semibold">
+            ${state.calcDisplay}
+          </div>
+          <div class="mt-5 grid grid-cols-4 gap-3">
+            ${keys.map((k) => `
+              <button
+                type="button"
+                onclick="StudentApp.calcInput('${k}')"
+                class="h-14 rounded-xl text-[18px] font-bold ${k === "=" ? "col-span-4 bg-[#0284c7] text-white" : "bg-slate-100"}"
+              >
+                ${k}
+              </button>
+            `).join("")}
+          </div>
+        </section>
+
+        <!-- Apuntes escolares en desktop -->
+        <article class="hidden min-h-screen bg-[#f8fafc] px-10 py-8 lg:block">
+          <div class="mx-auto max-w-[960px] rounded-xl border border-slate-200 bg-white p-10 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-400">Comunicación · 3.º de secundaria</p>
+              <button type="button" onclick="StudentApp.setView('containment')" class="text-[12px] font-semibold text-slate-400 hover:text-slate-600">Regresar</button>
+            </div>
+            <h1 class="mt-3 text-[28px] font-extrabold">Apuntes de Comunicación - Unidad 4</h1>
+            <div class="mt-8 space-y-6 text-[16px] leading-8 text-slate-600">
+              <p>Tema: recursos argumentativos, idea principal y organización de un texto expositivo.</p>
+              <p>1. Identificar la tesis. 2. Reconocer evidencias. 3. Distinguir hechos de opiniones. 4. Redactar una conclusión clara.</p>
+              <div class="h-[360px] rounded-xl bg-[linear-gradient(#e2e8f0_1px,transparent_1px)] bg-[length:100%_32px]"></div>
+            </div>
+          </div>
+        </article>
+      </main>
+    `;
+  }
+
+  function render() {
+    if (state.view === "breathing") root.innerHTML = renderBreathing();
+    else if (state.view === "report") root.innerHTML = renderReport();
+    else if (state.view === "sent") root.innerHTML = renderSent();
+    else if (state.view === "camouflage") root.innerHTML = renderCamouflage();
+    else root.innerHTML = renderContainment();
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.view !== "camouflage") {
+      clearInterval(state.breathingTimer);
+      state.view = "camouflage";
+      render();
+    }
+  });
+
+  window.StudentApp = {
+    setView(v) {
+      clearInterval(state.breathingTimer);
+      state.profileOpen = false;
+      state.view = v;
+      render();
+    },
+    navDesktop(id) {
+      clearInterval(state.breathingTimer);
+      if (id === "profile") {
+        state.view = "containment";
+        state.profileOpen = true;
+      } else {
+        state.profileOpen = false;
+        state.view = id;
+      }
+      render();
+    },
+    navMobile(id) {
+      clearInterval(state.breathingTimer);
+      if (id === "profile") {
+        state.view = "containment";
+        state.profileOpen = true;
+      } else {
+        state.profileOpen = false;
+        state.view = id;
+      }
+      render();
+    },
+    toggleProfile(open) {
+      state.profileOpen = open;
+      render();
+    },
+    acceptPrivacy() {
+      window.localStorage.setItem("student-privacy-accepted", "true");
+      state.privacyModal = false;
+      render();
+    },
+    toggleSos() {
+      state.sosActive = !state.sosActive;
+      SafePulse.showToast(state.sosActive ? "Ejercicio SOS iniciado · Respira conmigo" : "Ejercicio SOS finalizado");
+      render();
+    },
+    setMood(emoji) {
+      state.mood = emoji;
+      SafePulse.showToast(`Estado de ánimo ${emoji} registrado en tu diario privado`);
+      render();
+    },
+    toggleLofi() {
+      state.lofiPlaying = !state.lofiPlaying;
+      render();
+    },
+    addContact() {
+      if (state.contacts.length < 3) {
+        state.contacts.push({ name: "Mamá de confianza", phone: "+51 901 234 567" });
+        SafePulse.showToast("Contacto de confianza agregado");
+        render();
+      }
+    },
+    startBreathing() {
+      clearInterval(state.breathingTimer);
+      state.breathingRemaining = 60;
+      state.breathingPaused = false;
+      state.view = "breathing";
+      render();
+      state.breathingTimer = setInterval(() => {
+        if (!state.breathingPaused && state.breathingRemaining > 0) {
+          state.breathingRemaining -= 1;
+          render();
+        }
+      }, 1000);
+    },
+    stopBreathingAndBack() {
+      clearInterval(state.breathingTimer);
+      state.view = "containment";
+      render();
+    },
+    toggleVibration() {
+      state.vibration = !state.vibration;
+      if (state.vibration && "vibrate" in navigator) navigator.vibrate(80);
+      render();
+    },
+    toggleBreathingLofi() {
+      state.breathingLofi = !state.breathingLofi;
+      render();
+    },
+    toggleBreathingPause() {
+      state.breathingPaused = !state.breathingPaused;
+      render();
+    },
+    extendBreathing() {
+      state.breathingRemaining += 60;
+      render();
+    },
+    toggleAnonymous() {
+      state.anonymous = !state.anonymous;
+      render();
+    },
+    setIncidentType(val) {
+      state.incidentType = val;
+    },
+    setDescription(val) {
+      state.description = val;
+    },
+    setEvidence(input) {
+      const file = input.files && input.files[0];
+      if (file) {
+        state.fileName = file.name;
+        SafePulse.showToast("Archivo cargado · Metadatos EXIF eliminados");
+        render();
+      }
+    },
+    setTrackingInput(val) {
+      state.trackingCodeInput = val;
+    },
+    checkTracking() {
+      state.trackingVisible = true;
+      render();
+    },
+    submitReport() {
+      if (!state.description.trim()) {
+        SafePulse.showToast("Cuéntanos qué ocurrió antes de enviar");
+        return;
+      }
+      state.reportStage = 0;
+      state.view = "sent";
+      render();
+    },
+    advanceStage() {
+      state.reportStage = Math.min(2, state.reportStage + 1);
+      render();
+    },
+    calcInput(key) {
+      if (key === "C") state.calcDisplay = "0";
+      else if (key === "=") {
+        try {
+          const expr = state.calcDisplay.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-").replace(/[^0-9+\-*/.]/g, "");
+          state.calcDisplay = String(Function(`"use strict";return (${expr})`)());
+        } catch {
+          state.calcDisplay = "Error";
+        }
+      } else {
+        state.calcDisplay = state.calcDisplay === "0" ? key : state.calcDisplay + key;
+      }
+      render();
+    }
+  };
+
+  render();
+})();

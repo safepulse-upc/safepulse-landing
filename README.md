@@ -1,9 +1,18 @@
-# SafePulse - Plataforma de Contención Emocional y Clima Escolar 🛡️
+# SafePulse · Plataforma de Convivencia y Bienestar Escolar 🛡️
 
 ![GitHub Pages Deployment](https://img.shields.io/badge/Status-Live-success?style=for-the-badge)
 ![Proyecto UPC](https://img.shields.io/badge/UPC-Ingenier%C3%ADa%20de%20Sistemas-blue?style=for-the-badge)
 
-SafePulse es una solución web diseñada para la contención emocional de adolescentes frente a situaciones de ciberacoso escolar. Permite realizar denuncias anónimas, acceder a ejercicios interactivos de descompresión emocional y brinda a los psicólogos un panel de monitoreo de casos.
+# SafePulse · Plataforma de Convivencia y Bienestar Escolar
+
+Aplicación web responsiva multi-rol (versión escritorio y móvil) para la prevención, contención emocional y atención del ciberacoso escolar en la I.E. San Martín.
+
+## Vistas y segmentos incluidos
+- **Selector de rol (`index.html`):** Acceso diferenciado por perfil institucional y familiar.
+- **Portal y App Estudiante (`pages/estudiante.html`):** Contención emocional con alias anónimo, botón SOS, respiración guiada 4-7-8, reporte anónimo con código PIN y salida discreta.
+- **Portal y App Apoderado (`pages/apoderado.html`):** Validación institucional, vinculación consentida por código de 6 dígitos, resumen semanal de bienestar, alerta SOS con mapa condicional, expediente protegido con PIN y firma de actas.
+- **Panel Web y App Triaje Psicólogo / Tutor (`pages/psicologo.html`):** Tablero de clima escolar, buzón de alertas anonimizadas, gestión de tickets con visor seguro sin metadatos EXIF, chat asíncrono y métricas preventivas.
+
 
 🌐 **Landing Page Oficial:** [https://safepulse-upc.github.io/safepulse-landing/](https://safepulse-upc.github.io/safepulse-landing/)
 
@@ -21,22 +30,17 @@ SafePulse es una solución web diseñada para la contención emocional de adoles
 
 ```text
 safepulse-landing/
-├── assets/
-│   ├── fonts/
-│   ├── icons/
-│   ├── images/
-│   └── videos/
 ├── css/
 │   └── styles.css
-├── docs/
 ├── js/
-│   └── main.js
+│   ├── apoderado.js
+│   ├── estudiante.js
+│   ├── psicologo.js
+│   └── utils.js
 ├── pages/
-│   ├── about.html
-│   ├── dashboard.html
-│   ├── psychologist.html
-│   ├── report.html
-│   └── resources.html
+│   ├── apoderado.html
+│   ├── estudiante.html
+│   └── psicologo.html
 ├── .gitignore
 ├── favicon.ico
 ├── index.html
