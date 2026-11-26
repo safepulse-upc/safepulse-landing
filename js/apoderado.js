@@ -1181,23 +1181,12 @@
     else bodyContent = renderMessages();
 
     root.innerHTML = `
-      <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-[#e0f2fe] via-[#f8fafc] to-[#d1fae5] text-[#334155] sm:grid sm:place-items-center sm:px-6 sm:py-10 lg:block lg:bg-[#f8fafc] lg:p-0">
-        <!-- En móvil (390px) tiene barra de estado y marco; en desktop (1280-1440px) SIN barra de estado ni marco de dispositivo -->
-        <div class="relative flex h-[844px] w-full max-w-[390px] flex-col overflow-hidden bg-[#f8fafc] shadow-[0_28px_80px_rgba(51,65,85,0.22)] sm:rounded-[42px] sm:border-[8px] sm:border-[#334155] lg:h-auto lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
-          ${!isOnboarding ? renderDesktopSidebar() : ""}
+<div class="min-h-screen overflow-x-hidden bg-[#f8fafc] text-[#334155] sm:grid sm:place-items-center lg:block">        <!-- En móvil (390px) tiene barra de estado y marco; en desktop (1280-1440px) SIN barra de estado ni marco de dispositivo -->
+<div class="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#f8fafc] sm:max-w-[480px] lg:max-w-none">          ${!isOnboarding ? renderDesktopSidebar() : ""}
 
           <div class="flex min-h-0 flex-1 flex-col ${!isOnboarding ? "lg:pl-[260px]" : ""}">
             ${renderDesktopTrialBanner()}
 
-            <!-- Barra de estado SOLO visible en móvil (<1024px) -->
-            <div class="flex h-7 shrink-0 items-end justify-between px-7 pb-1 text-[11px] font-bold lg:hidden">
-              <span>9:41</span>
-              <div class="flex items-center gap-1 text-[14px]">
-                <span class="material-symbols-rounded text-[15px]" aria-hidden="true">signal_cellular_alt</span>
-                <span class="material-symbols-rounded text-[15px]" aria-hidden="true">wifi</span>
-                <span class="material-symbols-rounded text-[17px]" aria-hidden="true">battery_full</span>
-              </div>
-            </div>
 
             <!-- Cabecera móvil / Subheader desktop -->
             <header class="flex h-[64px] shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-5 backdrop-blur lg:px-8">

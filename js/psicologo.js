@@ -251,14 +251,6 @@
 
     return `
       <div class="flex min-h-[100svh] flex-col bg-[#f8fafc] text-[#334155] lg:hidden">
-        <div class="flex h-7 shrink-0 items-end justify-between px-6 pb-1 text-[12px] font-bold">
-          <span>9:41</span>
-          <span class="flex items-center gap-1">
-            <span class="material-symbols-rounded text-[16px]" aria-hidden="true">signal_cellular_alt</span>
-            <span class="material-symbols-rounded text-[16px]" aria-hidden="true">wifi</span>
-            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">battery_full</span>
-          </span>
-        </div>
         <header class="flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4">
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#0284c7] text-white">
             ${SafePulse.svg("shield", 21)}

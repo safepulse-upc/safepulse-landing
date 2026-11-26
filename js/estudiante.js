@@ -30,23 +30,7 @@
     calcDisplay: "0"
   };
 
-  function renderMobileStatusBar() {
-    return `
-      <div class="flex h-10 shrink-0 items-center justify-between px-5 text-[13px] font-bold text-slate-800 sm:h-12 sm:px-8 lg:hidden">
-        <span>9:41</span>
-        <div class="flex items-end gap-2">
-          <span class="flex h-5 items-end gap-[3px]" aria-hidden="true">
-            <i class="h-2 w-1 rounded-full bg-slate-700"></i>
-            <i class="h-3.5 w-1 rounded-full bg-slate-700"></i>
-            <i class="h-5 w-1 rounded-full bg-slate-700"></i>
-            <i class="h-7 w-1 rounded-full bg-slate-700"></i>
-          </span>
-          <span class="text-[18px]" aria-hidden="true">⌁</span>
-          <span class="h-4 w-2 rounded-sm bg-slate-700" aria-hidden="true"></span>
-        </div>
-      </div>
-    `;
-  }
+ 
 
   function renderDesktopHeader(activeTab) {
     const navItems = [
@@ -234,9 +218,7 @@
   function renderContainment() {
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
-          ${renderPrivacyModal()}
-          ${renderMobileStatusBar()}
+<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderPrivacyModal()}
           ${renderDesktopHeader(state.profileOpen ? "profile" : "containment")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
@@ -396,9 +378,7 @@
 
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
-          ${renderMobileStatusBar()}
-          ${renderDesktopHeader("containment")}
+<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderDesktopHeader("containment")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
             <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
@@ -502,9 +482,7 @@
   function renderReport() {
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
-          ${renderMobileStatusBar()}
-          ${renderDesktopHeader("report")}
+<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderDesktopHeader("report")}
 
           <div class="mx-auto flex w-full max-w-[1140px] flex-1 gap-8 lg:px-8 lg:py-4">
             <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:px-0">
@@ -683,9 +661,7 @@
     const steps = ["Recibido", "En revisión", "Atendido"];
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:min-h-[calc(100vh-48px)] sm:max-w-[680px] sm:rounded-[42px] sm:border-[10px] sm:border-slate-800 lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
-          ${renderMobileStatusBar()}
-          ${renderDesktopHeader("report")}
+<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderDesktopHeader("report")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
             <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
