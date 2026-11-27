@@ -7,40 +7,39 @@
     password: "••••••••••",
     staffRole: "Psicólogo/a escolar",
     loginError: false,
-    // Navegación desktop
     activeSection: "Panel general",
     searchQuery: "",
-    // Buzón
-    inboxTab: "main",
     filterSeverity: "Todas",
-    // Ticket
-    ticketStatus: "En revisión",
-    clinicalNotes: "Estudiante refiere aislamiento y malestar. Se programa entrevista individual y se coordina con el docente tutor de aula.",
+    selectedReportId: "SP-2041",
     ticketChatInput: "",
-    ticketMessages: [
-      { text: "Hola, recibimos tu reporte de forma anónima. ¿Puedes contarnos más detalles cuando te sientas listo/a?", own: false },
-      { text: "Sí, pasó ayer por la noche en el grupo del salón...", own: true }
-    ],
-    // Móvil triaje
     mobileTab: "Alertas",
-    mobileSeverity: "Alta"
+    mobileSeverity: "Todas"
   };
 
-  const REPORTS = [
-    { id: "SP-2041", detail: "Ciberacoso por mensajería", time: "hace 2 min", priority: "Alta", featured: true },
-    { id: "SP-2040", detail: "Difusión de imágenes", time: "hace 18 min", priority: "Alta", featured: false },
-    { id: "SP-2039", detail: "Exclusión en grupos", time: "hace 1 h", priority: "Media", featured: false },
-    { id: "SP-2038", detail: "Insultos en redes", time: "hace 3 h", priority: "Baja", featured: false }
-  ];
+  function getReports() {
+    return SafePulse.getDB().reports || [];
+  }
 
-  const INBOX_REPORTS = [
-    { id: "SP-2041", type: "Ciberacoso por mensajería", severity: "Alta", received: "hace 2 min", status: "Pendiente", featured: "Atención Emocional" },
-    { id: "SP-2040", type: "Difusión de imágenes", severity: "Alta", received: "hace 18 min", status: "Pendiente", featured: "Posible reincidente" },
-    { id: "SP-2039", type: "Exclusión en grupos", severity: "Media", received: "hace 1 h", status: "Pendiente" },
-    { id: "SP-2038", type: "Insultos en redes", severity: "Baja", received: "hace 3 h", status: "En revisión" },
-    { id: "SP-2037", type: "Suplantación de identidad", severity: "Media", received: "ayer", status: "En revisión" },
-    { id: "SP-2036", type: "Amenazas por chat", severity: "Alta", received: "ayer", status: "En revisión" }
-  ];
+  function getSelectedReport() {
+    const reports = getReports();
+    return reports.find((r) => r.id === state.selectedReportId) || reports[0];
+  }
+
+  // Actualiza los textos de tiempo relativo cada 15s sin re-renderizar inputs activos
+  setInterval(() => {
+    if (!state.authenticated) return;
+    document.querySelectorAll("[data-rel-time]").forEach((el) => {
+      const ts = Number(el.getAttribute("data-rel-time"));
+      if (ts) el.textContent = SafePulse.formatRelativeTime(ts);
+    });
+  }, 15000);
+
+  // Escucha nuevos reportes desde otras pestañas
+  window.addEventListener("storage", (e) => {
+    if (e.key === "safepulse_db_v1" && state.authenticated) {
+      render();
+    }
+  });
 
   function renderLogin() {
     return `
@@ -152,6 +151,9 @@
   }
 
   function renderMobileTriage() {
+    const reports = getReports();
+    const priorityReport = reports[0];
+    const selectedReport = getSelectedReport();
     const tabs = [
       { id: "Alertas", icon: "notifications" },
       { id: "Casos", icon: "folder_open" },
@@ -163,57 +165,84 @@
     if (state.mobileTab === "Alertas") {
       content = `
         <div class="space-y-3">
-          <section class="rounded-2xl bg-[#fee2e2] p-4 ring-1 ring-rose-200">
-            <span class="rounded-full bg-[#b91c1c] px-3 py-1 text-[11px] font-bold text-white">
-              Atención Emocional · #SP-2041
-            </span>
-            <h2 class="mt-2.5 text-[16px] font-bold text-slate-800">Alerta prioritaria fijada</h2>
-            <p class="mt-1 text-[12px] text-[#b91c1c]">Ciberacoso por mensajería · hace 2 min</p>
-          </section>
-          ${INBOX_REPORTS.slice(0, 4).map((r) => `
-            <article class="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          ${priorityReport ? `
+            <section onclick="StaffApp.openMobileCase('${priorityReport.id}')" class="cursor-pointer rounded-2xl bg-[#fee2e2] p-4 ring-1 ring-rose-200">
+              <span class="rounded-full bg-[#b91c1c] px-3 py-1 text-[11px] font-bold text-white">
+                Más reciente · #${priorityReport.id}
+              </span>
+              <h2 class="mt-2.5 text-[16px] font-bold text-slate-800">${priorityReport.type}</h2>
+              <p class="mt-1 text-[12px] text-[#b91c1c]">
+                Severidad ${priorityReport.severity} · <span data-rel-time="${priorityReport.createdAt}">${SafePulse.formatRelativeTime(priorityReport.createdAt)}</span>
+              </p>
+            </section>
+          ` : ""}
+          ${reports.map((r) => `
+            <article onclick="StaffApp.openMobileCase('${r.id}')" class="cursor-pointer rounded-2xl bg-white p-4 ring-1 ring-slate-200">
               <div class="flex justify-between gap-3">
-                <div>
-                  <p class="font-bold text-slate-800">#${r.id}</p>
-                  <p class="mt-1 text-[12px] text-slate-500">${r.type}</p>
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-800">#${r.id} · <span data-rel-time="${r.createdAt}" class="text-[11px] font-normal text-slate-400">${SafePulse.formatRelativeTime(r.createdAt)}</span></p>
+                  <p class="mt-1 truncate text-[12px] text-slate-500">${r.type}</p>
                 </div>
-                <span class="h-fit rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">${r.severity}</span>
+                <span class="h-fit shrink-0 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">${r.severity}</span>
               </div>
             </article>
           `).join("")}
         </div>
       `;
-    } else if (state.mobileTab === "Casos") {
+    } else if (state.mobileTab === "Casos" && selectedReport) {
       content = `
-        <div>
-          <h2 class="text-[17px] font-bold">Casos en triaje</h2>
-          <div class="mt-3 grid grid-cols-3 gap-2">
-            ${["Baja", "Media", "Alta"].map((s) => `
-              <button
-                type="button"
-                onclick="StaffApp.setMobileSeverity('${s}')"
-                class="h-11 rounded-xl text-[12px] font-bold ${state.mobileSeverity === s ? "bg-[#0284c7] text-white" : "bg-white ring-1 ring-slate-200"}"
-              >
-                ${s}
-              </button>
-            `).join("")}
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[17px] font-bold">Caso #${selectedReport.id}</h2>
+            <select
+              onchange="StaffApp.setTicketStatus(this.value)"
+              class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-bold"
+            >
+              <option ${selectedReport.status === "Pendiente" ? "selected" : ""}>Pendiente</option>
+              <option ${selectedReport.status === "En revisión" ? "selected" : ""}>En revisión</option>
+              <option ${selectedReport.status === "Atendido" ? "selected" : ""}>Atendido</option>
+            </select>
           </div>
-          <section class="mt-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-            <h3 class="font-bold">Visor móvil sanitizado · #SP-2041</h3>
-            <div class="mt-3 grid h-44 place-items-center rounded-xl bg-[#e0f2fe] font-bold text-slate-400">
-              SafePulse · Confidencial
+          <section class="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+            <p class="text-[12px] font-bold text-[#0284c7]">${selectedReport.type}</p>
+            <p class="mt-2 text-[13px] leading-relaxed text-slate-700">${selectedReport.description}</p>
+            <div class="mt-3 grid h-32 place-items-center rounded-xl bg-[#e0f2fe] text-center font-bold text-slate-500">
+              ${selectedReport.fileName ? `📎 ${selectedReport.fileName}<br><span class="text-[11px] font-normal">EXIF eliminado</span>` : "Sin archivo adjunto"}
             </div>
-            <p class="mt-2 text-[12px] text-slate-500">🔒 Descarga bloqueada · EXIF eliminado</p>
-            <button type="button" onclick="SafePulse.showToast('Respuesta segura enviada')" class="mt-4 h-12 w-full rounded-xl bg-[#0284c7] font-bold text-white">
-              Responder chat asíncrono
-            </button>
+          </section>
+          <section class="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+            <h3 class="text-[14px] font-bold">Chat seguro con estudiante</h3>
+            <div class="mt-2 flex flex-col gap-2">
+              ${(selectedReport.messages || []).map((m) => `
+                <div class="w-fit max-w-[85%] rounded-xl px-3 py-2 text-[12px] ${m.fromStaff ? "ml-auto bg-sky-100 text-sky-900" : "bg-slate-100 text-slate-700"}">
+                  ${m.text}
+                </div>
+              `).join("")}
+            </div>
+            <div class="mt-3 flex gap-2">
+              <input
+                value="${state.ticketChatInput}"
+                oninput="StaffApp.setTicketChatInput(this.value)"
+                placeholder="Responder..."
+                class="h-11 flex-1 rounded-xl border border-slate-200 px-3 text-[13px] outline-none"
+              />
+              <button type="button" onclick="StaffApp.sendTicketMessage()" class="h-11 rounded-xl bg-[#0284c7] px-4 font-bold text-white">
+                Enviar
+              </button>
+            </div>
           </section>
         </div>
       `;
     } else if (state.mobileTab === "Analítica") {
+      const pendingCount = reports.filter((r) => r.status === "Pendiente").length;
+      const reviewCount = reports.filter((r) => r.status === "En revisión").length;
       content = `
         <div class="space-y-3">
-          ${[["Alertas hoy", "4"], ["En revisión", "9"], ["Tiempo resp. prom.", "18 min"]].map(([l, v]) => `
+          ${[
+            ["Total reportes activos", String(reports.length)],
+            ["Pendientes de triaje", String(pendingCount)],
+            ["En revisión", String(reviewCount)]
+          ].map(([l, v]) => `
             <article class="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
               <p class="text-[12px] text-slate-500">${l}</p>
               <strong class="mt-2 block text-[28px] text-slate-800">${v}</strong>
@@ -280,23 +309,26 @@
   }
 
   function renderDesktopDashboard() {
+    const reports = getReports();
+    const selectedReport = getSelectedReport();
+
     const navItems = [
       { label: "Panel general", icon: "dashboard" },
-      { label: "Buzón de alertas", icon: "inbox", count: 18 },
+      { label: "Buzón de alertas", icon: "inbox", count: reports.length },
       { label: "Gestión de tickets", icon: "ticket" },
       { label: "Métricas preventivas", icon: "chart" },
       { label: "Configuración", icon: "settings" }
     ];
 
-    const filteredOverview = REPORTS.filter((r) => {
+    const filteredOverview = reports.filter((r) => {
       const q = state.searchQuery.trim().toLowerCase();
-      return !q || r.id.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q);
+      return !q || r.id.toLowerCase().includes(q) || r.type.toLowerCase().includes(q);
     });
 
     let sectionHtml = "";
 
     if (state.activeSection === "Buzón de alertas") {
-      const visibleInbox = state.inboxTab === "spam" ? [] : INBOX_REPORTS.filter((r) => {
+      const visibleInbox = reports.filter((r) => {
         const q = state.searchQuery.trim().toLowerCase();
         return (state.filterSeverity === "Todas" || r.severity === state.filterSeverity) &&
           (!q || r.id.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
@@ -309,29 +341,14 @@
       };
 
       sectionHtml = `
-        <div class="flex min-h-11 items-start gap-8 border-b border-slate-200">
-          <button
-            type="button"
-            onclick="StaffApp.setInboxTab('main')"
-            class="flex min-h-11 items-start gap-3 border-b-[3px] px-1 text-[16px] font-semibold ${state.inboxTab === "main" ? "border-[#0284c7] text-[#0284c7]" : "border-transparent text-slate-500"}"
-          >
-            Bandeja principal
-            <span class="rounded-full bg-sky-50 px-2.5 py-1 text-[12px] leading-none">18</span>
-          </button>
-          <button
-            type="button"
-            onclick="StaffApp.setInboxTab('spam')"
-            class="flex min-h-11 items-start gap-3 border-b-[3px] px-1 text-[16px] font-medium ${state.inboxTab === "spam" ? "border-[#0284c7] text-[#0284c7]" : "border-transparent text-slate-500"}"
-          >
-            Posible spam
-            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[12px] leading-none">3</span>
-          </button>
-        </div>
-
-        <div class="my-5 flex flex-wrap gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div class="flex items-center gap-3">
+            <h2 class="text-[18px] font-bold text-slate-800">Bandeja principal de reportes</h2>
+            <span class="rounded-full bg-sky-100 px-3 py-1 text-[12px] font-bold text-[#0284c7]">${visibleInbox.length} casos</span>
+          </div>
           <select
             onchange="StaffApp.setFilterSeverity(this.value)"
-            class="h-[48px] min-w-[160px] rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-semibold text-slate-700 outline-none"
+            class="h-[46px] min-w-[180px] rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-semibold text-slate-700 outline-none"
           >
             <option value="Todas" ${state.filterSeverity === "Todas" ? "selected" : ""}>Severidad: Todas</option>
             <option value="Alta" ${state.filterSeverity === "Alta" ? "selected" : ""}>Alta</option>
@@ -340,9 +357,9 @@
           </select>
         </div>
 
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <table class="w-full border-collapse text-left">
-            <thead class="h-10 bg-slate-50 text-[12px] font-semibold uppercase tracking-[0.02em] text-slate-500">
+        <section class="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table class="w-full min-w-[780px] border-collapse text-left">
+            <thead class="h-11 bg-slate-50 text-[12px] font-semibold uppercase tracking-[0.02em] text-slate-500">
               <tr>
                 <th class="px-5">Código PIN</th>
                 <th>Remitente</th>
@@ -354,21 +371,21 @@
               </tr>
             </thead>
             <tbody>
-              ${visibleInbox.map((r) => `
-                <tr class="h-[80px] border-t border-slate-200 text-[14px] ${r.id === "SP-2041" ? "bg-rose-50/60" : "bg-white"}">
+              ${visibleInbox.map((r, idx) => `
+                <tr class="h-[80px] border-t border-slate-200 text-[14px] ${idx === 0 && r.severity === "Alta" ? "bg-rose-50/60" : "bg-white"}">
                   <td class="px-5">
                     <span class="font-bold text-slate-800">#${r.id}</span>
                     ${r.featured ? `<span class="mt-1 block w-fit rounded-full px-2.5 py-0.5 text-[11px] font-bold ${r.featured === "Atención Emocional" ? "bg-rose-600 text-white" : "bg-amber-100 text-amber-700"}">${r.featured}</span>` : ""}
                   </td>
-                  <td class="text-slate-500">Identidad oculta</td>
+                  <td class="text-slate-500">${r.anonymous ? "Identidad oculta" : "Colibrí Azul"}</td>
                   <td class="font-medium text-slate-800">${r.type}</td>
-                  <td><span class="rounded-full px-3 py-1 text-[12px] font-semibold ${sevBadge[r.severity]}">${r.severity}</span></td>
-                  <td class="text-slate-500">${r.received}</td>
+                  <td><span class="rounded-full px-3 py-1 text-[12px] font-semibold ${sevBadge[r.severity] || sevBadge.Media}">${r.severity}</span></td>
+                  <td class="font-medium text-slate-500" data-rel-time="${r.createdAt}">${SafePulse.formatRelativeTime(r.createdAt)}</td>
                   <td><span class="rounded-full bg-slate-100 px-3 py-1 text-[12px] font-medium text-slate-600">${r.status}</span></td>
                   <td class="px-5 text-right">
                     <button
                       type="button"
-                      onclick="StaffApp.setSection('Gestión de tickets')"
+                      onclick="StaffApp.openTicket('${r.id}')"
                       class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#0284c7] px-3.5 text-[13px] font-semibold text-[#0284c7] hover:bg-[#0284c7] hover:text-white"
                     >
                       Revisar ${SafePulse.svg("arrow", 16)}
@@ -378,29 +395,42 @@
               `).join("")}
             </tbody>
           </table>
-          ${visibleInbox.length === 0 ? `<div class="grid min-h-[200px] place-items-center text-slate-500">No hay reportes en esta vista.</div>` : ""}
+          ${visibleInbox.length === 0 ? `<div class="grid min-h-[200px] place-items-center text-slate-500">No hay reportes que coincidan con el filtro.</div>` : ""}
         </section>
       `;
-    } else if (state.activeSection === "Gestión de tickets") {
+    } else if (state.activeSection === "Gestión de tickets" && selectedReport) {
       sectionHtml = `
-        <p class="text-[14px] text-slate-500">Gestión de tickets › Caso #SP-2041</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[14px] text-slate-500">Gestión de tickets › Caso #${selectedReport.id}</p>
+          <select
+            onchange="StaffApp.openTicket(this.value)"
+            class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700"
+          >
+            ${reports.map((r) => `<option value="${r.id}" ${r.id === selectedReport.id ? "selected" : ""}>Caso #${r.id} · ${r.type}</option>`).join("")}
+          </select>
+        </div>
+
         <div class="mt-3 flex flex-wrap items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-3">
-            <h2 class="text-[25px] font-bold text-slate-800">Caso #SP-2041</h2>
-            <span class="rounded-full bg-rose-100 px-3 py-1 text-[12px] font-semibold text-rose-600">Alta</span>
-            <span class="flex items-center gap-1.5 rounded-full bg-rose-600 px-3 py-1.5 text-[12px] font-semibold text-white">
-              ${SafePulse.svg("heart", 13, "", true)} Atención Emocional
+            <h2 class="text-[25px] font-bold text-slate-800">Caso #${selectedReport.id}</h2>
+            <span class="rounded-full bg-rose-100 px-3 py-1 text-[12px] font-semibold text-rose-600">${selectedReport.severity}</span>
+            ${selectedReport.featured ? `
+              <span class="flex items-center gap-1.5 rounded-full bg-rose-600 px-3 py-1.5 text-[12px] font-semibold text-white">
+                ${SafePulse.svg("heart", 13, "", true)} ${selectedReport.featured}
+              </span>
+            ` : ""}
+            <span class="text-[14px] text-slate-500">
+              Recibido <span data-rel-time="${selectedReport.createdAt}">${SafePulse.formatRelativeTime(selectedReport.createdAt)}</span>
             </span>
-            <span class="text-[14px] text-slate-500">Remitente: Anónimo</span>
           </div>
           <div class="flex flex-wrap gap-3">
             <select
               onchange="StaffApp.setTicketStatus(this.value)"
               class="h-[44px] rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-semibold text-slate-700"
             >
-              <option ${state.ticketStatus === "En revisión" ? "selected" : ""}>En revisión</option>
-              <option ${state.ticketStatus === "Pendiente" ? "selected" : ""}>Pendiente</option>
-              <option ${state.ticketStatus === "Cerrado" ? "selected" : ""}>Cerrado</option>
+              <option ${selectedReport.status === "Pendiente" ? "selected" : ""}>Pendiente</option>
+              <option ${selectedReport.status === "En revisión" ? "selected" : ""}>En revisión</option>
+              <option ${selectedReport.status === "Atendido" ? "selected" : ""}>Atendido</option>
             </select>
             <button
               type="button"
@@ -422,20 +452,28 @@
         <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)]">
           <div class="space-y-4">
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 class="text-[18px] font-bold text-slate-800">Descripción del reporte</h3>
+              <div class="flex items-center justify-between">
+                <h3 class="text-[18px] font-bold text-slate-800">Descripción del reporte</h3>
+                <span class="rounded-full bg-sky-50 px-3 py-1 text-[12px] font-bold text-[#0284c7]">${selectedReport.type}</span>
+              </div>
               <p class="mt-3 text-[15px] leading-6 text-slate-700">
-                Desde hace dos semanas recibo mensajes en un grupo del colegio donde se burlan de mí y comparten capturas de mis chats. Ya no quiero ir a clases y me siento muy mal.
+                ${selectedReport.description}
               </p>
             </section>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h3 class="text-[18px] font-bold text-slate-800">Evidencia · Visor seguro</h3>
               <div class="mt-3 rounded-xl bg-gradient-to-br from-sky-100 via-sky-50 to-emerald-100 p-5">
-                <div class="grid h-[160px] place-items-center rounded-xl border border-white/80 bg-white/40">
-                  <span class="-rotate-[10deg] text-[26px] font-bold text-slate-400/60">SafePulse · Confidencial</span>
+                <div class="grid h-[150px] place-items-center rounded-xl border border-white/80 bg-white/50 text-center">
+                  <div>
+                    <span class="block text-[20px] font-bold text-slate-600">
+                      ${selectedReport.fileName ? `Archivo adjunto: ${selectedReport.fileName}` : "SafePulse · Sin archivo adjunto"}
+                    </span>
+                    <span class="mt-1 block text-[12px] text-slate-500">Marca de agua dinámica · I.E. San Martín</span>
+                  </div>
                 </div>
               </div>
-              <div class="mt-3 flex gap-2">
+              <div class="mt-3 flex flex-wrap gap-2">
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-[12px] text-slate-500">🔒 Descarga bloqueada</span>
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-[12px] text-slate-500">Metadatos EXIF eliminados</span>
               </div>
@@ -443,12 +481,13 @@
 
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h3 class="text-[18px] font-bold text-slate-800">Chat asíncrono con el denunciante</h3>
-              <p class="mt-1 text-[12px] text-slate-500">Conversación protegida · Código PIN #SP-2041</p>
+              <p class="mt-1 text-[12px] text-slate-500">Conversación protegida · Código PIN #${selectedReport.id}</p>
               <div class="mt-3 flex flex-col gap-2">
-                ${state.ticketMessages.map((m) => `
-                  <span class="w-fit max-w-[80%] rounded-2xl px-4 py-2.5 text-[14px] ${m.own ? "ml-auto bg-sky-100 text-sky-900" : "bg-slate-100 text-slate-700"}">
-                    ${m.text}
-                  </span>
+                ${(selectedReport.messages || []).map((m) => `
+                  <div class="w-fit max-w-[80%] rounded-2xl px-4 py-2.5 text-[14px] ${m.fromStaff ? "ml-auto bg-sky-100 text-sky-900" : "bg-slate-100 text-slate-700"}">
+                    <p>${m.text}</p>
+                    <span class="mt-1 block text-right text-[10px] opacity-60">${m.time || ""}</span>
+                  </div>
                 `).join("")}
               </div>
               <div class="mt-3 flex gap-3">
@@ -476,8 +515,9 @@
               <h3 class="text-[18px] font-bold text-slate-800">Notas clínicas privadas</h3>
               <textarea
                 oninput="StaffApp.setClinicalNotes(this.value)"
+                placeholder="Escribe observaciones clínicas confidenciales..."
                 class="mt-3 h-[160px] w-full resize-none rounded-xl border border-slate-200 p-4 text-[14px] leading-6 text-slate-700 outline-none focus:border-sky-400"
-              >${state.clinicalNotes}</textarea>
+              >${selectedReport.notes || ""}</textarea>
               <p class="mt-2 flex items-center gap-1.5 text-[12px] text-slate-500">
                 ${SafePulse.svg("cloud", 15, "text-emerald-600")}
                 Autoguardado · Solo visible para Psicología escolar
@@ -487,9 +527,15 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h3 class="text-[18px] font-bold text-slate-800">Bitácora de auditoría</h3>
               <ol class="mt-4 space-y-3 text-[14px]">
-                <li class="flex gap-3"><span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-[#0284c7]"></span><div><p class="text-[12px] text-slate-400">10:42</p><p>Estado actual: "${state.ticketStatus}"</p></div></li>
-                <li class="flex gap-3"><span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-[#0284c7]"></span><div><p class="text-[12px] text-slate-400">10:30</p><p>Severidad confirmada: Alta</p></div></li>
-                <li class="flex gap-3"><span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-[#0284c7]"></span><div><p class="text-[12px] text-slate-400">10:12</p><p>Reporte anónimo recibido</p></div></li>
+                ${(selectedReport.audit || []).map((a) => `
+                  <li class="flex gap-3">
+                    <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#0284c7]"></span>
+                    <div>
+                      <p class="text-[12px] text-slate-400">${a.time}</p>
+                      <p>${a.text}</p>
+                    </div>
+                  </li>
+                `).join("")}
               </ol>
             </section>
           </div>
@@ -589,6 +635,11 @@
         Baja: "bg-emerald-100 text-emerald-700"
       };
 
+      const totalCases = 38 + reports.length;
+      const pendingCases = reports.filter((r) => r.status === "Pendiente").length;
+      const inReviewCases = reports.filter((r) => r.status === "En revisión").length;
+      const closedCases = 33 + reports.filter((r) => r.status === "Atendido").length;
+
       sectionHtml = `
         <section class="grid gap-5 md:grid-cols-3">
           <article class="flex min-h-[120px] items-center gap-4 rounded-2xl border border-slate-200 bg-white px-6 shadow-sm">
@@ -597,8 +648,8 @@
             </span>
             <div>
               <p class="text-[15px] text-slate-500">Total de casos</p>
-              <p class="text-[36px] font-bold leading-none text-slate-800">42</p>
-              <p class="mt-1 text-[13px] text-slate-500">+6 este mes</p>
+              <p class="text-[36px] font-bold leading-none text-slate-800">${totalCases}</p>
+              <p class="mt-1 text-[13px] text-slate-500">Sincronizado en tiempo real</p>
             </div>
           </article>
           <article class="flex min-h-[120px] items-center gap-4 rounded-2xl border border-slate-200 bg-white px-6 shadow-sm">
@@ -607,8 +658,8 @@
             </span>
             <div>
               <p class="text-[15px] text-slate-500">Pendientes</p>
-              <p class="text-[36px] font-bold leading-none text-slate-800">9</p>
-              <p class="mt-1 text-[13px] text-slate-500">3 con prioridad alta</p>
+              <p class="text-[36px] font-bold leading-none text-slate-800">${pendingCases}</p>
+              <p class="mt-1 text-[13px] text-slate-500">Requieren atención inicial</p>
             </div>
           </article>
           <article class="flex min-h-[120px] items-center gap-4 rounded-2xl border border-slate-200 bg-white px-6 shadow-sm">
@@ -617,8 +668,8 @@
             </span>
             <div>
               <p class="text-[15px] text-slate-500">Cerrados</p>
-              <p class="text-[36px] font-bold leading-none text-slate-800">33</p>
-              <p class="mt-1 text-[13px] text-slate-500">79 % del total</p>
+              <p class="text-[36px] font-bold leading-none text-slate-800">${closedCases}</p>
+              <p class="mt-1 text-[13px] text-slate-500">Seguimiento completado</p>
             </div>
           </article>
         </section>
@@ -636,22 +687,22 @@
               </button>
             </div>
             <div class="space-y-3">
-              ${filteredOverview.map((r) => `
-                <article class="flex min-h-[108px] items-center gap-4 rounded-2xl border px-5 py-4 ${r.featured ? "border-rose-200 bg-rose-50/60" : "border-slate-200 bg-white"}">
+              ${filteredOverview.slice(0, 5).map((r, idx) => `
+                <article class="flex min-h-[108px] items-center gap-4 rounded-2xl border px-5 py-4 ${idx === 0 && r.severity === "Alta" ? "border-rose-200 bg-rose-50/60" : "border-slate-200 bg-white"}">
                   <span class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[#e0f2fe] text-[#0284c7]">
                     ${SafePulse.svg("eyeOff", 24)}
                   </span>
                   <div class="min-w-0 flex-1">
                     <p class="text-[16px] text-slate-500"><strong class="font-bold text-slate-800">Reporte #${r.id}</strong> · Anónimo</p>
-                    <p class="truncate text-[14px] text-slate-500">${r.detail} · ${r.time}</p>
+                    <p class="truncate text-[14px] text-slate-500">${r.type} · <span data-rel-time="${r.createdAt}">${SafePulse.formatRelativeTime(r.createdAt)}</span></p>
                     <div class="mt-1.5 flex flex-wrap gap-2">
-                      <span class="rounded-full px-3 py-1 text-[12px] font-semibold ${priorityBadge[r.priority]}">${r.priority}</span>
-                      ${r.featured ? `<span class="flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-[12px] font-semibold text-white">${SafePulse.svg("heart", 12, "", true)} Atención Emocional</span>` : ""}
+                      <span class="rounded-full px-3 py-1 text-[12px] font-semibold ${priorityBadge[r.severity] || priorityBadge.Media}">${r.severity}</span>
+                      ${r.featured ? `<span class="flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-[12px] font-semibold text-white">${SafePulse.svg("heart", 12, "", true)} ${r.featured}</span>` : ""}
                     </div>
                   </div>
                   <button
                     type="button"
-                    onclick="StaffApp.setSection('Gestión de tickets')"
+                    onclick="StaffApp.openTicket('${r.id}')"
                     class="flex min-h-11 min-w-[120px] items-center justify-center gap-2 rounded-xl border-2 border-[#0284c7] px-4 text-[14px] font-semibold text-[#0284c7] hover:bg-[#0284c7] hover:text-white"
                   >
                     Revisar ${SafePulse.svg("arrow", 17)}
@@ -665,11 +716,15 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 class="text-[20px] font-bold text-slate-800">Casos por estado</h2>
               <div class="mt-5 grid grid-cols-3 items-end gap-4">
-                ${[["Recibido", 7, "bg-amber-400"], ["En revisión", 9, "bg-[#0284c7]"], ["Atendido", 26, "bg-[#059669]"]].map(([lbl, val, col]) => `
+                ${[
+                  ["Pendiente", pendingCases, "bg-amber-400"],
+                  ["En revisión", inReviewCases, "bg-[#0284c7]"],
+                  ["Atendido", closedCases, "bg-[#059669]"]
+                ].map(([lbl, val, col]) => `
                   <div class="text-center">
                     <strong class="text-[18px]">${val}</strong>
                     <div class="mt-2 flex h-28 items-end rounded-xl bg-slate-50 p-2">
-                      <span class="w-full rounded-lg ${col}" style="height: ${Number(val) * 3.2}%"></span>
+                      <span class="w-full rounded-lg ${col}" style="height: ${Math.min(100, Math.max(12, Number(val) * 3))}%"></span>
                     </div>
                     <p class="mt-2 text-[12px] font-semibold text-slate-500">${lbl}</p>
                   </div>
@@ -722,7 +777,7 @@
                 >
                   ${SafePulse.svg(item.icon, 20)}
                   <span class="flex-1">${item.label}</span>
-                  ${item.count ? `<span class="grid h-6 min-w-6 place-items-center rounded-full bg-[#0284c7] px-1 text-[12px] font-bold text-white">${item.count}</span>` : ""}
+                  ${item.count !== undefined ? `<span class="grid h-6 min-w-6 place-items-center rounded-full bg-[#0284c7] px-1.5 text-[12px] font-bold text-white">${item.count}</span>` : ""}
                 </button>
               `;
             }).join("")}
@@ -800,6 +855,8 @@
         return;
       }
       state.authenticated = true;
+      const latest = getReports()[0];
+      if (latest) state.selectedReportId = latest.id;
       render();
     },
     logout() {
@@ -810,12 +867,18 @@
       state.activeSection = sec;
       render();
     },
-    setSearch(q) {
-      state.searchQuery = q;
+    openTicket(id) {
+      state.selectedReportId = id;
+      state.activeSection = "Gestión de tickets";
       render();
     },
-    setInboxTab(t) {
-      state.inboxTab = t;
+    openMobileCase(id) {
+      state.selectedReportId = id;
+      state.mobileTab = "Casos";
+      render();
+    },
+    setSearch(q) {
+      state.searchQuery = q;
       render();
     },
     setFilterSeverity(sev) {
@@ -823,20 +886,32 @@
       render();
     },
     setTicketStatus(st) {
-      state.ticketStatus = st;
+      const rep = getSelectedReport();
+      if (!rep) return;
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      SafePulse.updateReport(rep.id, (r) => ({
+        status: st,
+        audit: [{ time: timeStr, text: `Estado actualizado a "${st}"` }, ...(r.audit || [])]
+      }));
       SafePulse.showToast(`Estado actualizado a "${st}"`);
       render();
     },
     setClinicalNotes(val) {
-      state.clinicalNotes = val;
+      const rep = getSelectedReport();
+      if (!rep) return;
+      SafePulse.updateReport(rep.id, () => ({ notes: val }));
     },
     setTicketChatInput(val) {
       state.ticketChatInput = val;
     },
     sendTicketMessage() {
       const txt = state.ticketChatInput.trim();
-      if (!txt) return;
-      state.ticketMessages.push({ text: txt, own: false });
+      const rep = getSelectedReport();
+      if (!txt || !rep) return;
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      SafePulse.updateReport(rep.id, (r) => ({
+        messages: [...(r.messages || []), { text: txt, fromStaff: true, time: timeStr }]
+      }));
       state.ticketChatInput = "";
       SafePulse.showToast("Mensaje enviado al denunciante anónimo");
       render();

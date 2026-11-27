@@ -40,6 +40,165 @@ window.SafePulse = (function () {
     });
   }
 
+  // --- SISTEMA DE DATOS EN TIEMPO REAL (LOCALSTORAGE) ---
+  const STORAGE_KEY = "safepulse_db_v1";
+
+  function getDefaultData() {
+    const now = Date.now();
+    return {
+      sosActive: false,
+      sosTimestamp: now - 60000,
+      reports: [
+        {
+          id: "SP-2041",
+          type: "Ciberacoso por mensajería",
+          description: "Desde hace dos semanas recibo mensajes en un grupo del colegio donde se burlan de mí y comparten capturas de mis chats. Ya no quiero ir a clases y me siento muy mal.",
+          severity: "Alta",
+          status: "En revisión",
+          featured: "Atención Emocional",
+          anonymous: true,
+          fileName: "captura_grupo_aula.png",
+          createdAt: now - 2 * 60 * 1000,
+          notes: "Estudiante refiere aislamiento y malestar. Se programa entrevista individual y se coordina con el docente tutor de aula.",
+          messages: [
+            { text: "Hola, recibimos tu reporte de forma anónima. ¿Puedes contarnos más detalles cuando te sientas listo/a?", fromStaff: true, time: "10:15" },
+            { text: "Sí, pasó ayer por la noche en el grupo del salón...", fromStaff: false, time: "10:18" }
+          ],
+          audit: [
+            { time: "10:30", text: "Severidad confirmada: Alta" },
+            { time: "10:12", text: "Reporte anónimo recibido" }
+          ]
+        },
+        {
+          id: "SP-2040",
+          type: "Difusión de imágenes",
+          description: "Están reenviando fotos editadas de un compañero sin su permiso por WhatsApp.",
+          severity: "Alta",
+          status: "Pendiente",
+          featured: "Posible reincidente",
+          anonymous: true,
+          fileName: "",
+          createdAt: now - 18 * 60 * 1000,
+          notes: "Pendiente de evaluación inicial.",
+          messages: [],
+          audit: [{ time: "09:54", text: "Reporte anónimo recibido" }]
+        },
+        {
+          id: "SP-2039",
+          type: "Exclusión en grupos",
+          description: "Me sacan constantemente del grupo de trabajo del curso y no me pasan las tareas.",
+          severity: "Media",
+          status: "Pendiente",
+          featured: "",
+          anonymous: true,
+          fileName: "",
+          createdAt: now - 65 * 60 * 1000,
+          notes: "",
+          messages: [],
+          audit: [{ time: "09:05", text: "Reporte anónimo recibido" }]
+        },
+        {
+          id: "SP-2038",
+          type: "Insultos en redes",
+          description: "Comentarios ofensivos en publicaciones de Instagram desde cuentas falsas.",
+          severity: "Baja",
+          status: "En revisión",
+          featured: "",
+          anonymous: true,
+          fileName: "",
+          createdAt: now - 3 * 3600 * 1000,
+          notes: "Monitoreando situación con tutoría.",
+          messages: [],
+          audit: [{ time: "07:20", text: "Reporte anónimo recibido" }]
+        }
+      ]
+    };
+  }
+
+  function getDB() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const initial = getDefaultData();
+        saveDB(initial);
+        return initial;
+      }
+      return JSON.parse(raw);
+    } catch {
+      return getDefaultData();
+    }
+  }
+
+  function saveDB(data) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    window.dispatchEvent(new Event("safepulse-db-updated"));
+  }
+
+  function addReport({ type, description, anonymous, fileName }) {
+    const db = getDB();
+    const randomNum = Math.floor(2042 + Math.random() * 7900);
+    const id = `SP-${randomNum}`;
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+
+    const isHigh = /acoso|amenaza|golpe|miedo|llorar|suicid|mal|imagen|foto/i.test(description) || type === "Ciberacoso";
+
+    const newReport = {
+      id,
+      type,
+      description,
+      severity: isHigh ? "Alta" : "Media",
+      status: "Pendiente",
+      featured: isHigh ? "Atención Emocional" : "",
+      anonymous,
+      fileName: fileName || "",
+      createdAt: Date.now(),
+      notes: "",
+      messages: [
+        {
+          text: "Hemos recibido tu reporte de forma segura. Un especialista de psicología lo revisará a la brevedad.",
+          fromStaff: true,
+          time: timeStr
+        }
+      ],
+      audit: [
+        { time: timeStr, text: "Reporte enviado desde portal estudiantil" }
+      ]
+    };
+
+    db.reports.unshift(newReport);
+    saveDB(db);
+    return newReport;
+  }
+
+  function updateReport(id, updater) {
+    const db = getDB();
+    const idx = db.reports.findIndex((r) => r.id === id);
+    if (idx !== -1) {
+      db.reports[idx] = { ...db.reports[idx], ...updater(db.reports[idx]) };
+      saveDB(db);
+    }
+  }
+
+  function setSosState(active) {
+    const db = getDB();
+    db.sosActive = active;
+    if (active) db.sosTimestamp = Date.now();
+    saveDB(db);
+  }
+
+  function formatRelativeTime(timestamp) {
+    const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
+    if (diffSec < 60) return `hace ${diffSec} s`;
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `hace ${diffMin} min`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `hace ${diffHours} h`;
+    const diffDays = Math.floor(diffHours / 24);
+    return diffDays === 1 ? "ayer" : `hace ${diffDays} días`;
+  }
+
+  // --- MODO OSCURO Y UTILIDADES UI ---
   function isDarkMode() {
     return window.localStorage.getItem("safepulse-dark-mode") === "true";
   }
@@ -108,7 +267,7 @@ window.SafePulse = (function () {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.classList.add("hidden");
-    }, 2400);
+    }, 2600);
   }
 
   async function copyText(text, successMsg = "Copiado al portapapeles") {
@@ -133,6 +292,12 @@ window.SafePulse = (function () {
   return {
     svg,
     hydrateIcons,
+    getDB,
+    saveDB,
+    addReport,
+    updateReport,
+    setSosState,
+    formatRelativeTime,
     isDarkMode,
     applyDarkMode,
     renderDarkModeSwitch,

@@ -12,7 +12,7 @@
     nightBlock: true,
     // Seguridad (HU-038: mapa visible solo con alerta SOS activa)
     sosAlertActive: true,
-    mapScale: 1,
+    mapZoom: 16,
     mapDetails: true,
     // Casos / Expediente (HU-042 PIN)
     pinUnlocked: false,
@@ -580,21 +580,32 @@
     `;
   }
 
+// En state (línea ~14 de js/apoderado.js), cambia mapScale: 1 por:
+  // mapZoom: 16,
+
   function renderSafety() {
+    const db = SafePulse.getDB();
+    const isSos = state.sosAlertActive || db.sosActive;
+    const zoom = state.mapZoom || 16;
+    const delta = 0.004 * Math.pow(2, 16 - zoom);
+    // Coordenadas reales: Av. La Marina 1420, Pueblo Libre / San Miguel, Lima
+    const lat = -12.0776;
+    const lon = -77.0815;
+    const bbox = `${lon - delta},${lat - delta},${lon + delta},${lat + delta}`;
+
     return `
       <main class="min-h-0 flex-1 overflow-y-auto px-5 pb-4 lg:grid lg:grid-cols-12 lg:content-start lg:gap-5 lg:px-8 lg:py-6">
-        <!-- Banner estado SOS -->
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ring-1 lg:col-span-12 ${state.sosAlertActive ? "bg-[#fee2e2] text-rose-900 ring-rose-200" : "bg-[#d1fae5] text-emerald-900 ring-emerald-200"}">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ring-1 lg:col-span-12 ${isSos ? "bg-[#fee2e2] text-rose-900 ring-rose-200" : "bg-[#d1fae5] text-emerald-900 ring-emerald-200"}">
           <div class="flex items-center gap-3">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white ${state.sosAlertActive ? "text-[#b91c1c]" : "text-[#059669]"}">
-              <span class="material-symbols-rounded text-[26px]" aria-hidden="true">${state.sosAlertActive ? "sos" : "verified_user"}</span>
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white ${isSos ? "text-[#b91c1c]" : "text-[#059669]"}">
+              <span class="material-symbols-rounded text-[26px]" aria-hidden="true">${isSos ? "sos" : "verified_user"}</span>
             </span>
             <div>
               <p class="text-[14px] font-extrabold">
-                ${state.sosAlertActive ? "Alerta SOS activa de Martina" : "Sin alerta SOS activa · Ubicación GPS desactivada"}
+                ${isSos ? "Alerta SOS activa de Martina" : "Sin alerta SOS activa · Ubicación GPS desactivada"}
               </p>
               <p class="mt-0.5 text-[12px]">
-                ${state.sosAlertActive ? "Última actualización: hace 1 min · Av. La Marina 1420" : "Por privacidad (HU-038), el mapa GPS solo se activa durante una emergencia SOS."}
+                ${isSos ? `Última actualización: ${SafePulse.formatRelativeTime(db.sosTimestamp || Date.now() - 60000)} · Av. La Marina 1420` : "Por privacidad (HU-038), el mapa GPS solo se activa durante una emergencia SOS."}
               </p>
             </div>
           </div>
@@ -603,43 +614,36 @@
             onclick="GuardianApp.toggleSosSimulation()"
             class="h-10 rounded-xl bg-white px-4 text-[12px] font-bold text-slate-700 shadow-sm hover:bg-slate-50"
           >
-            ${state.sosAlertActive ? "Simular cierre de alerta SOS" : "Simular alerta SOS activa"}
+            ${isSos ? "Cerrar alerta SOS" : "Simular alerta SOS activa"}
           </button>
         </div>
 
-        ${state.sosAlertActive ? `
-          <!-- Mapa GPS visible SOLO mientras hay alerta SOS activa (HU-038) -->
-          <section class="relative mt-4 h-[330px] overflow-hidden rounded-[26px] bg-[#e0f2fe] ring-1 ring-sky-200 lg:col-span-8 lg:mt-0 lg:h-[460px]">
-            <div class="absolute inset-0 transition-transform duration-300" style="transform: scale(${state.mapScale})">
-              <svg class="h-full w-full" viewBox="0 0 350 342" aria-hidden="true">
-                <rect width="350" height="342" fill="#E0F2FE" />
-                <path d="M-20 74C71 31 122 117 206 78s110-25 170-7" fill="none" stroke="#fff" stroke-width="25" />
-                <path d="M57-20c35 84-3 139 38 206s59 98 50 178" fill="none" stroke="#fff" stroke-width="20" />
-                <path d="M198-10c-13 75 33 108 24 174s-4 115 78 194" fill="none" stroke="#fff" stroke-width="18" />
-                <path d="M-10 238c81-34 137-12 202 18s116 10 178-11" fill="none" stroke="#fff" stroke-width="24" />
-                <rect x="253" y="80" width="56" height="47" rx="9" fill="#D1FAE5" />
-                <rect x="21" y="267" width="73" height="45" rx="9" fill="#D1FAE5" />
-              </svg>
-            </div>
-            <button
-              type="button"
-              onclick="GuardianApp.toggleMapDetails()"
-              aria-label="Ver detalles de ubicación"
-              class="absolute left-[47%] top-[45%] grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#0284c7] text-white shadow-[0_5px_0_10px_rgba(2,132,199,0.18)]"
-            >
-              <span class="material-symbols-rounded text-[28px]" aria-hidden="true">person_pin_circle</span>
-            </button>
+        ${isSos ? `
+          <section class="relative mt-4 h-[350px] overflow-hidden rounded-[26px] bg-slate-200 ring-1 ring-slate-300 lg:col-span-8 lg:mt-0 lg:h-[460px]">
+            <iframe
+              title="Ubicación en tiempo real de Martina"
+              class="h-full w-full border-0"
+              loading="lazy"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}"
+            ></iframe>
+
             ${state.mapDetails ? `
-              <div class="absolute left-4 top-4 rounded-xl bg-white/95 px-3.5 py-2.5 shadow-md backdrop-blur">
-                <p class="text-[12px] font-extrabold text-slate-800">Av. La Marina 1420</p>
-                <p class="mt-0.5 text-[11px] text-slate-500">Última actualización: hace 1 min · Precisión: 15 m</p>
+              <div class="absolute left-4 top-4 z-10 max-w-[270px] rounded-xl bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 animate-ping rounded-full bg-rose-600"></span>
+                  <p class="text-[12px] font-extrabold text-slate-800">Av. La Marina 1420, Lima</p>
+                </div>
+                <p class="mt-0.5 text-[11px] text-slate-500">
+                  Actualizado ${SafePulse.formatRelativeTime(db.sosTimestamp || Date.now() - 60000)} · Precisión GPS: 12 m
+                </p>
               </div>
             ` : ""}
-            <div class="absolute bottom-4 right-4 flex flex-col overflow-hidden rounded-xl bg-white shadow-md">
-              <button type="button" onclick="GuardianApp.zoomMap(0.1)" aria-label="Acercar mapa" class="grid h-9 w-9 place-items-center border-b border-slate-100">
+
+            <div class="absolute bottom-4 right-4 z-10 flex flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-slate-200">
+              <button type="button" onclick="GuardianApp.zoomMap(1)" aria-label="Acercar mapa" class="grid h-10 w-10 place-items-center border-b border-slate-100 hover:bg-slate-50">
                 <span class="material-symbols-rounded text-[20px]" aria-hidden="true">add</span>
               </button>
-              <button type="button" onclick="GuardianApp.zoomMap(-0.1)" aria-label="Alejar mapa" class="grid h-9 w-9 place-items-center">
+              <button type="button" onclick="GuardianApp.zoomMap(-1)" aria-label="Alejar mapa" class="grid h-10 w-10 place-items-center hover:bg-slate-50">
                 <span class="material-symbols-rounded text-[20px]" aria-hidden="true">remove</span>
               </button>
             </div>
@@ -656,12 +660,11 @@
           </section>
         `}
 
-        <!-- Panel lateral de contacto y privacidad -->
         <div class="mt-4 space-y-3 lg:col-span-4 lg:mt-0">
           <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
             <p class="flex items-center gap-2 text-[13px] font-extrabold text-slate-800">
-              <span class="material-symbols-rounded text-[19px] text-[#0284c7]" aria-hidden="true">schedule</span>
-              Última actualización: hace 1 min · Av. La Marina 1420
+              <span class="material-symbols-rounded text-[19px] text-[#0284c7]" aria-hidden="true">location_on</span>
+              Av. La Marina 1420 · Pueblo Libre
             </p>
             <p class="mt-2 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-[12px] leading-relaxed text-slate-500">
               <span class="material-symbols-rounded text-[17px] text-[#059669]" aria-hidden="true">lock</span>
@@ -690,7 +693,6 @@
       </main>
     `;
   }
-
   function renderCasesOrPin() {
     if (!state.pinUnlocked) {
       const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -1325,10 +1327,11 @@
     },
     toggleSosSimulation() {
       state.sosAlertActive = !state.sosAlertActive;
+      SafePulse.setSosState(state.sosAlertActive);
       render();
     },
     zoomMap(delta) {
-      state.mapScale = Math.max(0.9, Math.min(1.35, state.mapScale + delta));
+      state.mapZoom = Math.max(13, Math.min(18, (state.mapZoom || 16) + delta));
       render();
     },
     toggleMapDetails() {

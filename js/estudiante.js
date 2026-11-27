@@ -5,7 +5,7 @@
     view: "containment", // containment | breathing | report | sent | camouflage
     profileOpen: false,
     privacyModal: window.localStorage.getItem("student-privacy-accepted") !== "true",
-    sosActive: false,
+    sosActive: SafePulse.getDB().sosActive || false,
     mood: "",
     lofiPlaying: false,
     contacts: [
@@ -23,14 +23,13 @@
     incidentType: "Ciberacoso",
     description: "",
     fileName: "",
+    lastSentReportId: "SP-2041",
     trackingCodeInput: "",
-    trackingVisible: false,
-    reportStage: 0,
+    foundReport: null,
+    trackingSearched: false,
     // Salida discreta (calculadora móvil)
     calcDisplay: "0"
   };
-
- 
 
   function renderDesktopHeader(activeTab) {
     const navItems = [
@@ -218,7 +217,8 @@
   function renderContainment() {
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderPrivacyModal()}
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+          ${renderPrivacyModal()}
           ${renderDesktopHeader(state.profileOpen ? "profile" : "containment")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
@@ -262,49 +262,34 @@
             <button
               type="button"
               onclick="StudentApp.startBreathing()"
-              class="mt-3 flex min-h-[64px] items-center justify-center gap-3 rounded-[22px] bg-[#078dca] text-white shadow-lg shadow-sky-200 transition-colors hover:bg-sky-700 sm:min-h-[72px]"
+              class="mt-3 flex min-h-[68px] items-center justify-center gap-3 rounded-[22px] bg-[#078dca] text-white shadow-lg shadow-sky-200 transition-colors hover:bg-sky-700 sm:min-h-[76px]"
             >
               <span class="material-symbols-rounded text-[32px]" aria-hidden="true">self_improvement</span>
-              <span class="text-[20px] font-bold sm:text-[23px]">Necesito calma</span>
+              <div class="text-left">
+                <span class="block text-[20px] font-bold leading-tight sm:text-[22px]">Necesito calma</span>
+                <span class="block text-[12px] font-medium text-sky-100">Respiración guiada 4-7-8 · 1 min</span>
+              </div>
             </button>
 
-            <div class="flex min-h-[200px] flex-1 items-center justify-center py-5 sm:min-h-[240px]">
+            <div class="flex min-h-[210px] flex-1 items-center justify-center py-5 sm:min-h-[250px]">
               <button
                 type="button"
                 onclick="StudentApp.toggleSos()"
                 aria-label="Iniciar ejercicio SOS inmediato"
-                class="sos-pulse grid h-[156px] w-[156px] place-items-center rounded-full bg-gradient-to-br from-[#25afe6] to-[#0086c6] text-white transition-transform sm:h-[184px] sm:w-[184px] ${state.sosActive ? "scale-110 ring-4 ring-emerald-300" : "hover:scale-105"}"
+                class="sos-pulse grid h-[164px] w-[164px] place-items-center rounded-full bg-gradient-to-br from-[#25afe6] to-[#0086c6] text-white transition-transform sm:h-[192px] sm:w-[192px] ${state.sosActive ? "scale-110 ring-4 ring-rose-400" : "hover:scale-105"}"
               >
                 <span class="text-center">
                   <strong class="block text-[42px] leading-none sm:text-[48px]">SOS</strong>
                   <small class="mt-2 block text-[13px] font-medium sm:text-[15px]">
-                    ${state.sosActive ? "Respira profundo · Activo" : "Ejercicio inmediato"}
+                    ${state.sosActive ? "Alerta SOS Activa · Toca para detener" : "Ejercicio inmediato"}
                   </small>
                 </span>
               </button>
             </div>
 
-            <button
-              type="button"
-              onclick="StudentApp.startBreathing()"
-              class="flex min-h-[78px] items-center justify-between rounded-[22px] bg-[#d1fae5] px-5 text-left transition-colors hover:bg-emerald-200 sm:min-h-[88px] sm:px-6"
-            >
-              <span>
-                <strong class="block text-[18px] leading-tight text-slate-700 sm:text-[21px]">
-                  Respiración guiada 4-7-8
-                </strong>
-                <small class="mt-1 block text-[14px] text-slate-600 sm:text-[16px]">
-                  1 min · Estímulos visuales y pulso háptico suave
-                </small>
-              </span>
-              <span class="grid h-12 w-12 place-items-center rounded-full bg-white text-[#059669] sm:h-14 sm:w-14">
-                <span class="material-symbols-rounded text-[28px]" aria-hidden="true">play_arrow</span>
-              </span>
-            </button>
-
             <a
               href="tel:+51987654321"
-              class="mt-3 flex min-h-[56px] items-center justify-center gap-3 rounded-[20px] border-2 border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 hover:bg-slate-50 sm:text-[16px]"
+              class="mt-2 flex min-h-[56px] items-center justify-center gap-3 rounded-[20px] border-2 border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 hover:bg-slate-50 sm:text-[16px]"
             >
               <span class="material-symbols-rounded text-[22px] text-[#0284c7]" aria-hidden="true">call</span>
               Llamar a mi contacto de confianza
@@ -378,7 +363,8 @@
 
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderDesktopHeader("containment")}
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+          ${renderDesktopHeader("containment")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
             <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
@@ -482,7 +468,8 @@
   function renderReport() {
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderDesktopHeader("report")}
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+          ${renderDesktopHeader("report")}
 
           <div class="mx-auto flex w-full max-w-[1140px] flex-1 gap-8 lg:px-8 lg:py-4">
             <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:px-0">
@@ -580,19 +567,22 @@
                 </span>
               </label>
 
-              <div class="mt-4 flex min-h-[64px] items-center gap-3 rounded-[18px] bg-sky-100 px-4 text-[13px] leading-5 text-sky-800 sm:text-[15px]">
-                ${SafePulse.svg("lock", 24, "shrink-0")}
-                Tu reporte se envía cifrado y sin datos personales
-              </div>
+              <button
+                type="button"
+                onclick="StudentApp.submitReport()"
+                class="mt-5 flex min-h-[60px] items-center justify-center gap-3 rounded-[20px] border border-emerald-300 bg-[#d1fae5] text-[18px] font-bold text-emerald-800 hover:bg-emerald-200 sm:min-h-[68px] sm:text-[20px]"
+              >
+                ${SafePulse.svg("send", 24, "", true)} Enviar reporte
+              </button>
 
-              <div class="mt-4 grid gap-3 lg:grid-cols-3">
+              <div class="mt-6 grid gap-3 lg:grid-cols-3">
                 <section class="rounded-xl bg-white p-4 ring-1 ring-slate-200">
                   <h3 class="font-bold">Consultar estado</h3>
-                  <p class="mt-1 text-[12px] text-slate-500">Ingresa tu código PIN de seguimiento.</p>
+                  <p class="mt-1 text-[12px] text-slate-500">Ingresa tu código PIN (ej. ${state.lastSentReportId}).</p>
                   <input
                     value="${state.trackingCodeInput}"
                     oninput="StudentApp.setTrackingInput(this.value)"
-                    placeholder="SP-8492-X"
+                    placeholder="${state.lastSentReportId}"
                     class="mt-3 h-11 w-full rounded-xl border border-slate-200 px-3 font-bold uppercase"
                   />
                   <button
@@ -602,7 +592,19 @@
                   >
                     Consultar
                   </button>
-                  ${state.trackingVisible ? `<p class="mt-2 text-[12px] font-bold text-[#059669]">Estado: En revisión por Psicología</p>` : ""}
+                  ${state.trackingSearched ? (
+                    state.foundReport ? `
+                      <div class="mt-3 rounded-lg bg-emerald-50 p-2.5 text-[12px]">
+                        <p class="font-bold text-[#059669]">Estado: ${state.foundReport.status}</p>
+                        <p class="mt-1 text-slate-600">${state.foundReport.type}</p>
+                        ${state.foundReport.messages && state.foundReport.messages.length ? `
+                          <p class="mt-1 border-t border-emerald-200 pt-1 text-[11px] text-slate-700">
+                            <strong>Último mensaje:</strong> "${state.foundReport.messages[state.foundReport.messages.length - 1].text}"
+                          </p>
+                        ` : ""}
+                      </div>
+                    ` : `<p class="mt-2 text-[12px] font-bold text-rose-600">Código no encontrado</p>`
+                  ) : ""}
                 </section>
                 <section class="rounded-xl bg-[#e0f2fe] p-4">
                   <h3 class="font-bold">Guía para espectadores</h3>
@@ -624,14 +626,6 @@
                   </button>
                 </section>
               </div>
-
-              <button
-                type="button"
-                onclick="StudentApp.submitReport()"
-                class="mb-2 mt-5 flex min-h-[60px] items-center justify-center gap-3 rounded-[20px] border border-emerald-300 bg-[#d1fae5] text-[18px] font-bold text-emerald-800 hover:bg-emerald-200 sm:min-h-[68px] sm:text-[20px]"
-              >
-                ${SafePulse.svg("send", 24, "", true)} Enviar reporte
-              </button>
             </main>
 
             <aside class="hidden w-[300px] shrink-0 space-y-3 pt-6 lg:block">
@@ -639,13 +633,7 @@
                 ${SafePulse.svg("lock", 24, "text-[#059669]")}
                 <h3 class="mt-3 font-bold">Tu privacidad primero</h3>
                 <p class="mt-2 text-[13px] leading-5 text-slate-500">
-                  El reporte se envía con alias anónimo. Las capturas pierden sus metadatos EXIF antes de adjuntarse.
-                </p>
-              </section>
-              <section class="rounded-2xl bg-[#e0f2fe] p-5">
-                <h3 class="font-bold text-[#0369a1]">Seguimiento protegido</h3>
-                <p class="mt-2 text-[13px] leading-5 text-slate-600">
-                  Conserva el código PIN para revisar el avance sin revelar tu identidad.
+                  El reporte se envía directo al equipo de Psicología de la I.E. San Martín con código PIN anónimo.
                 </p>
               </section>
             </aside>
@@ -658,10 +646,15 @@
   }
 
   function renderSent() {
-    const steps = ["Recibido", "En revisión", "Atendido"];
+    const reports = SafePulse.getDB().reports || [];
+    const currentRep = reports.find((r) => r.id === state.lastSentReportId) || reports[0];
+    const stageIdx = currentRep?.status === "Atendido" ? 2 : currentRep?.status === "En revisión" ? 1 : 0;
+    const steps = ["Pendiente", "En revisión", "Atendido"];
+
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-<div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">          ${renderDesktopHeader("report")}
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+          ${renderDesktopHeader("report")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
             <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
@@ -688,17 +681,17 @@
             </div>
 
             <h2 class="mx-auto mt-4 max-w-[520px] text-center text-[25px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-700 sm:text-[31px]">
-              Tu reporte fue enviado de forma segura
+              Tu reporte ya está en el panel del psicólogo
             </h2>
 
             <section class="mt-6 rounded-[24px] border-[3px] border-emerald-300 bg-[#d1fae5] p-4 text-center sm:p-6">
               <p class="text-[15px] text-slate-500 sm:text-[17px]">Tu código de seguimiento</p>
               <strong class="mt-2 block text-[31px] tracking-[0.06em] text-slate-700 sm:text-[40px] sm:tracking-[0.09em]">
-                SP-8492-X
+                ${state.lastSentReportId}
               </strong>
               <button
                 type="button"
-                onclick="SafePulse.copyText('SP-8492-X', 'Código SP-8492-X copiado')"
+                onclick="SafePulse.copyText('${state.lastSentReportId}', 'Código ${state.lastSentReportId} copiado')"
                 class="mx-auto mt-4 flex min-h-11 items-center gap-3 rounded-[16px] border-2 border-[#0284c7] bg-white px-5 text-[14px] font-semibold text-[#0284c7] sm:min-h-[52px] sm:text-[16px]"
               >
                 <span class="material-symbols-rounded text-[20px]" aria-hidden="true">content_copy</span>
@@ -707,17 +700,17 @@
             </section>
 
             <p class="mx-auto mt-4 max-w-[570px] text-center text-[13px] leading-5 text-slate-500 sm:text-[15px]">
-              Guárdalo: es la única forma de consultar el estado de tu reporte.
+              Guárdalo: podrás consultar el avance o leer respuestas de psicología usando este PIN.
             </p>
 
             <div class="mx-auto mt-6 grid w-[470px] max-w-full grid-cols-3">
               ${steps.map((label, idx) => `
                 <div class="relative text-center">
                   ${idx < 2 ? `<span class="absolute left-1/2 top-[18px] h-[3px] w-full bg-slate-200"></span>` : ""}
-                  <span class="relative z-10 mx-auto grid h-[38px] w-[38px] place-items-center rounded-full border-[3px] ${idx <= state.reportStage ? "border-[#059669] bg-[#059669] text-white" : "border-slate-300 bg-white text-transparent"}">
+                  <span class="relative z-10 mx-auto grid h-[38px] w-[38px] place-items-center rounded-full border-[3px] ${idx <= stageIdx ? "border-[#059669] bg-[#059669] text-white" : "border-slate-300 bg-white text-transparent"}">
                     ${SafePulse.svg("check", 22)}
                   </span>
-                  <strong class="mt-3 block text-[12px] sm:text-[15px] ${idx <= state.reportStage ? "text-slate-700" : "font-medium text-slate-500"}">
+                  <strong class="mt-3 block text-[12px] sm:text-[15px] ${idx <= stageIdx ? "text-slate-700" : "font-medium text-slate-500"}">
                     ${label}
                   </strong>
                 </div>
@@ -727,10 +720,10 @@
             <div class="mb-2 mt-6 sm:mt-auto">
               <button
                 type="button"
-                onclick="StudentApp.advanceStage()"
+                onclick="StudentApp.refreshSentStatus()"
                 class="min-h-[56px] w-full rounded-[20px] bg-[#078dca] text-[18px] font-bold text-white shadow-xl shadow-sky-200 sm:min-h-[64px] sm:text-[20px]"
               >
-                Actualizar estado de seguimiento
+                Comprobar estado actual
               </button>
               <button
                 type="button"
@@ -752,7 +745,6 @@
     const keys = ["C", "÷", "×", "−", "7", "8", "9", "+", "4", "5", "6", ".", "1", "2", "3", "0", "="];
     return `
       <main class="min-h-screen bg-[#f8fafc] text-[#334155]">
-        <!-- Calculadora móvil -->
         <section class="mx-auto flex min-h-screen max-w-[390px] flex-col bg-white p-5 lg:hidden">
           <div class="flex items-center justify-between">
             <p class="text-[12px] font-bold text-slate-400">Calculadora</p>
@@ -774,7 +766,6 @@
           </div>
         </section>
 
-        <!-- Apuntes escolares en desktop -->
         <article class="hidden min-h-screen bg-[#f8fafc] px-10 py-8 lg:block">
           <div class="mx-auto max-w-[960px] rounded-xl border border-slate-200 bg-white p-10 shadow-sm">
             <div class="flex items-center justify-between">
@@ -849,7 +840,8 @@
     },
     toggleSos() {
       state.sosActive = !state.sosActive;
-      SafePulse.showToast(state.sosActive ? "Ejercicio SOS iniciado · Respira conmigo" : "Ejercicio SOS finalizado");
+      SafePulse.setSosState(state.sosActive);
+      SafePulse.showToast(state.sosActive ? "Alerta SOS activada · Ubicación compartida con apoderado" : "Alerta SOS desactivada");
       render();
     },
     setMood(emoji) {
@@ -925,7 +917,10 @@
       state.trackingCodeInput = val;
     },
     checkTracking() {
-      state.trackingVisible = true;
+      const code = (state.trackingCodeInput.trim() || state.lastSentReportId).toUpperCase();
+      const reports = SafePulse.getDB().reports || [];
+      state.foundReport = reports.find((r) => r.id.toUpperCase() === code) || null;
+      state.trackingSearched = true;
       render();
     },
     submitReport() {
@@ -933,12 +928,21 @@
         SafePulse.showToast("Cuéntanos qué ocurrió antes de enviar");
         return;
       }
-      state.reportStage = 0;
+      const created = SafePulse.addReport({
+        type: state.incidentType,
+        description: state.description.trim(),
+        anonymous: state.anonymous,
+        fileName: state.fileName
+      });
+      state.lastSentReportId = created.id;
+      state.trackingCodeInput = created.id;
+      state.description = "";
+      state.fileName = "";
       state.view = "sent";
       render();
     },
-    advanceStage() {
-      state.reportStage = Math.min(2, state.reportStage + 1);
+    refreshSentStatus() {
+      SafePulse.showToast("Estado sincronizado con Psicología");
       render();
     },
     calcInput(key) {
