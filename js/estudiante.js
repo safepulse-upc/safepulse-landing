@@ -487,7 +487,7 @@
                 type="button"
                 onclick="StudentApp.setView('camouflage')"
                 aria-label="Salida discreta"
-                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md lg:hidden"
+                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md"
               >
                 <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
                 <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
@@ -597,7 +597,7 @@
                   type="button"
                   onclick="StudentApp.setView('camouflage')"
                   aria-label="Salida discreta"
-                  class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md lg:hidden"
+                  class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md"
                 >
                   <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
                   <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
@@ -772,7 +772,7 @@
                 type="button"
                 onclick="StudentApp.setView('camouflage')"
                 aria-label="Salida discreta"
-                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md lg:hidden"
+                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md"
               >
                 <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
                 <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>

@@ -10,7 +10,7 @@ html.text-large {
 }
 
 html.text-large body {
-  zoom: 1.08;
+  font-size: 1.08rem;
 }
 
 * {
