@@ -2,14 +2,27 @@
   const root = document.getElementById("staff-root");
   const esc = SafePulse.escapeHTML;
 
-  if (!SafePulse.getSession("staff")) {
-    SafePulse.setSession("staff", {
-      name: "Dra. Valeria Torres",
-      role: "Psicología Escolar"
-    });
+  function getSession() {
+    return SafePulse.getSession("staff");
+  }
+
+  function clearStaffSession() {
+    if (typeof SafePulse.clearSession === "function") {
+      SafePulse.clearSession("staff");
+    } else {
+      try {
+        const raw = window.localStorage.getItem("safepulse_sessions_v1");
+        const sessions = raw ? JSON.parse(raw) : {};
+        delete sessions.staff;
+        window.localStorage.setItem("safepulse_sessions_v1", JSON.stringify(sessions));
+      } catch {}
+    }
   }
 
   const state = {
+    loginEmail: "valeria.torres@colegio.edu.pe",
+    loginPassword: "••••••••••••",
+    loginError: "",
     view: "inbox",
     sidebarOpen: false,
     filter: "Todos",
@@ -40,9 +53,111 @@
   }
 
   window.addEventListener("storage", (e) => {
-    if (e.key === "safepulse_db_v1") syncFromDB();
+    if (e.key === "safepulse_db_v1" || e.key === "safepulse_sessions_v1") syncFromDB();
   });
   window.addEventListener("safepulse-db-updated", syncFromDB);
+
+  function renderLogin() {
+    return `
+      <div class="flex min-h-screen flex-col bg-[#f8fafc] text-slate-700">
+        <header class="border-b border-slate-200 bg-white px-5 py-4 lg:px-8">
+          <div class="mx-auto flex max-w-[1040px] items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#334155] text-white">
+                ${SafePulse.svg("shield", 22)}
+              </span>
+              <div>
+                <span class="block text-[19px] font-extrabold leading-none text-slate-800">SafePulse</span>
+                <span class="mt-0.5 block text-[11px] font-semibold text-slate-500">Convivencia y Psicología Escolar</span>
+              </div>
+            </div>
+            <a
+              href="../index.html"
+              class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
+            >
+              <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
+              Cambiar de rol
+            </a>
+          </div>
+        </header>
+
+        <main class="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center p-5">
+          <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-[#334155]">
+              <span class="material-symbols-rounded text-[28px]" aria-hidden="true">psychology</span>
+            </span>
+            <h1 class="mt-4 text-[24px] font-extrabold tracking-[-0.02em] text-slate-800">
+              Acceso Institucional
+            </h1>
+            <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">
+              Panel confidencial de triaje por PIN, visor seguro de evidencias sin descarga y seguimiento preventivo.
+            </p>
+
+            <div class="mt-5 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onclick="StaffApp.demoLogin('psychologist')"
+                class="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-[#334155] px-3 text-[12px] font-bold text-white shadow-sm hover:bg-slate-800"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">bolt</span>
+                Demo Psicóloga
+              </button>
+              <button
+                type="button"
+                onclick="StaffApp.demoLogin('tutor')"
+                class="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 text-[12px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">school</span>
+                Demo Tutor
+              </button>
+            </div>
+
+            <div class="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span class="h-px flex-1 bg-slate-200"></span>
+              o correo institucional
+              <span class="h-px flex-1 bg-slate-200"></span>
+            </div>
+
+            <form onsubmit="event.preventDefault(); StaffApp.submitLogin();" class="space-y-3.5">
+              <div>
+                <label for="sp-staff-email" class="block text-[13px] font-bold text-slate-700">Correo institucional</label>
+                <input
+                  id="sp-staff-email"
+                  type="email"
+                  required
+                  value="${esc(state.loginEmail)}"
+                  oninput="StaffApp.setLoginField('loginEmail', this.value)"
+                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
+                />
+              </div>
+              <div>
+                <label for="sp-staff-pass" class="block text-[13px] font-bold text-slate-700">Contraseña</label>
+                <input
+                  id="sp-staff-pass"
+                  type="password"
+                  required
+                  value="${esc(state.loginPassword)}"
+                  oninput="StaffApp.setLoginField('loginPassword', this.value)"
+                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
+                />
+              </div>
+              ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
+              <button
+                type="submit"
+                class="h-11 w-full rounded-xl bg-[#0369a1] text-[13px] font-bold text-white hover:bg-sky-900"
+              >
+                Iniciar sesión institucional
+              </button>
+            </form>
+
+            <div class="mt-5 border-t border-slate-100 pt-3">
+              ${SafePulse.renderDarkModeSwitch()}
+            </div>
+          </section>
+        </main>
+      </div>
+    `;
+  }
 
   function renderTopBar(title, subtitle = "") {
     return `
@@ -71,12 +186,24 @@
             <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
             <span class="hidden sm:inline">Cambiar de rol</span>
           </a>
+          <button
+            type="button"
+            onclick="StaffApp.logout()"
+            class="flex h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+          >
+            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">logout</span>
+            <span class="hidden sm:inline">Cerrar sesión</span>
+          </button>
         </div>
       </header>
     `;
   }
 
   function renderSidebar() {
+    const session = getSession() || {
+      name: "Dra. Valeria Torres",
+      role: "Psicología Escolar · C.Ps.P. 41890"
+    };
     const reports = getReports();
     const pendingCount = reports.filter((r) => r.status === "Pendiente").length;
     const nav = [
@@ -113,8 +240,8 @@
         <div class="border-b border-slate-100 p-4">
           <div class="rounded-2xl bg-slate-50 p-3.5">
             <p class="text-[12px] font-bold text-slate-500">Especialista en turno</p>
-            <p class="mt-0.5 text-[15px] font-extrabold text-slate-800">Dra. Valeria Torres</p>
-            <p class="mt-1 text-[12px] font-medium text-slate-500">Psicología Escolar · C.Ps.P. 41890</p>
+            <p class="mt-0.5 text-[15px] font-extrabold text-slate-800">${esc(session.name)}</p>
+            <p class="mt-1 text-[12px] font-medium text-slate-500">${esc(session.role || "Psicología Escolar · C.Ps.P. 41890")}</p>
           </div>
         </div>
 
@@ -136,8 +263,16 @@
           }).join("")}
         </nav>
 
-        <div class="border-t border-slate-200 p-4">
+        <div class="space-y-2 border-t border-slate-200 p-4">
           ${SafePulse.renderDarkModeSwitch()}
+          <button
+            type="button"
+            onclick="StaffApp.logout()"
+            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+          >
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
+            Cerrar sesión
+          </button>
         </div>
       </aside>
     `;
@@ -157,6 +292,7 @@
 
   function renderEvidenceModal(rep) {
     if (!state.evidenceModalOpen || !rep) return "";
+    const session = getSession() || { name: "Dra. Valeria Torres" };
     return `
       <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/60 p-4 backdrop-blur-sm">
         <section
@@ -197,7 +333,7 @@
                 </div>
               </div>
               <p class="mt-4 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
-                Marca de agua institucional: Dra. Valeria Torres · Acceso auditado
+                Marca de agua institucional: ${esc(session.name)} · Acceso auditado
               </p>
             </div>
           </div>
@@ -413,10 +549,11 @@
                   <h3 class="text-[14px] font-bold text-slate-700">Derivación externa</h3>
                   <p class="mt-1 text-[12px] text-slate-500">Coordina atención especializada cuando corresponda.</p>
                   <select
+                    aria-label="Entidad de derivación externa"
                     onchange="StaffApp.setReferralTarget(this.value)"
                     class="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold"
                   >
-                    <option ${state.referralTarget === "DEMUNA" ? "selected" : ""}>DEMUNA Distrital</option>
+                    <option ${state.referralTarget === "DEMUNA Distrital" ? "selected" : ""}>DEMUNA Distrital</option>
                     <option ${state.referralTarget === "Portal SíseVe - MINEDU" ? "selected" : ""}>Portal SíseVe - MINEDU</option>
                     <option ${state.referralTarget === "Línea 100 - MIMP" ? "selected" : ""}>Línea 100 - MIMP</option>
                   </select>
@@ -557,16 +694,20 @@
     const selStart = canSelect && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
     const selEnd = canSelect && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
 
-    const bodyHTML = state.view === "metrics" ? renderMetrics() : renderInbox();
+    if (!getSession()) {
+      root.innerHTML = renderLogin();
+    } else {
+      const bodyHTML = state.view === "metrics" ? renderMetrics() : renderInbox();
 
-    root.innerHTML = `
-      <div class="min-h-screen bg-[#f8fafc] text-slate-700">
-        ${renderSidebar()}
-        <div class="flex min-h-screen flex-col lg:pl-[264px]">
-          ${bodyHTML}
+      root.innerHTML = `
+        <div class="min-h-screen bg-[#f8fafc] text-slate-700">
+          ${renderSidebar()}
+          <div class="flex min-h-screen flex-col lg:pl-[264px]">
+            ${bodyHTML}
+          </div>
         </div>
-      </div>
-    `;
+      `;
+    }
 
     if (activeId) {
       const nextEl = document.getElementById(activeId);
@@ -582,6 +723,44 @@
   }
 
   window.StaffApp = {
+    setLoginField(field, val) {
+      state[field] = val;
+      state.loginError = "";
+    },
+    demoLogin(profile) {
+      if (profile === "tutor") {
+        SafePulse.setSession("staff", {
+          name: "Prof. Diego Morales",
+          role: "Tutoría de Aula · 3.º Sec."
+        });
+        SafePulse.showToast("Bienvenido, Prof. Diego Morales");
+      } else {
+        SafePulse.setSession("staff", {
+          name: "Dra. Valeria Torres",
+          role: "Psicología Escolar · C.Ps.P. 41890"
+        });
+        SafePulse.showToast("Bienvenida, Dra. Valeria Torres");
+      }
+      state.view = "inbox";
+      render();
+    },
+    submitLogin() {
+      if (!state.loginEmail.trim() || !state.loginPassword.trim()) {
+        state.loginError = "Ingresa correo institucional y contraseña.";
+        render();
+        return;
+      }
+      const isTutor = state.loginEmail.toLowerCase().includes("diego") || state.loginEmail.toLowerCase().includes("tutor");
+      this.demoLogin(isTutor ? "tutor" : "psychologist");
+    },
+    logout() {
+      state.sidebarOpen = false;
+      state.evidenceModalOpen = false;
+      state.view = "inbox";
+      clearStaffSession();
+      SafePulse.showToast("Sesión institucional cerrada");
+      render();
+    },
     toggleSidebar() {
       state.sidebarOpen = !state.sidebarOpen;
       render();

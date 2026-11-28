@@ -3,11 +3,28 @@
   const esc = SafePulse.escapeHTML;
   const initialDB = SafePulse.getDB();
 
-  if (!SafePulse.getSession("student")) {
-    SafePulse.setSession("student", {
-      alias: initialDB.studentAlias || "Colibrí Azul"
-    });
+  function ensureStudentSession() {
+    if (!SafePulse.getSession("student")) {
+      SafePulse.setSession("student", {
+        alias: SafePulse.getDB().studentAlias || "Colibrí Azul"
+      });
+    }
   }
+
+  function clearStudentSession() {
+    if (typeof SafePulse.clearSession === "function") {
+      SafePulse.clearSession("student");
+    } else {
+      try {
+        const raw = window.localStorage.getItem("safepulse_sessions_v1");
+        const sessions = raw ? JSON.parse(raw) : {};
+        delete sessions.student;
+        window.localStorage.setItem("safepulse_sessions_v1", JSON.stringify(sessions));
+      } catch {}
+    }
+  }
+
+  ensureStudentSession();
 
   function getStudentAlias() {
     return SafePulse.getDB().studentAlias || "Colibrí Azul";
@@ -25,6 +42,12 @@
     try {
       window.localStorage.setItem("student-privacy-accepted", "true");
     } catch {}
+  }
+
+  function normalizeReportCode(rawCode) {
+    const cleaned = String(rawCode || "").trim().toUpperCase().replace(/^#/, "");
+    if (!cleaned) return "";
+    return cleaned.startsWith("SP-") ? cleaned : `SP-${cleaned}`;
   }
 
   const state = {
@@ -78,7 +101,7 @@
       state.contacts = db.studentContacts.slice(0, 3);
     }
     if (state.trackingSearched && state.trackingCodeInput) {
-      const code = state.trackingCodeInput.trim().toUpperCase();
+      const code = normalizeReportCode(state.trackingCodeInput);
       state.foundReport = (db.reports || []).find((r) => r.id.toUpperCase() === code) || null;
     }
     render();
@@ -242,7 +265,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-[20px] font-bold text-slate-800">Perfil anónimo</h2>
-            <p class="mt-0.5 text-[12px] text-slate-500">Alias: <strong>${esc(getStudentAlias())}</strong> · Sin nombre ni login</p>
+            <p class="mt-0.5 text-[12px] text-slate-500">Alias: <strong>${esc(getStudentAlias())}</strong> · Sin nombre ni contraseña</p>
           </div>
           <button
             type="button"
@@ -376,15 +399,25 @@
         </div>
 
         <div class="mt-4 border-t border-slate-200 pt-3">
-          <p class="mb-1 text-[12px] font-bold text-slate-500">Accesibilidad y visualización</p>
+          <p class="mb-1 text-[12px] font-bold text-slate-500">Accesibilidad y dispositivo compartido</p>
           ${SafePulse.renderDarkModeSwitch()}
-          <a
-            href="../index.html"
-            class="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-[13px] font-bold text-slate-700 hover:bg-slate-100"
-          >
-            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
-            Cambiar de rol
-          </a>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <a
+              href="../index.html"
+              class="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[12px] font-bold text-slate-700 hover:bg-slate-100"
+            >
+              <span class="material-symbols-rounded text-[18px]" aria-hidden="true">switch_account</span>
+              Cambiar de rol
+            </a>
+            <button
+              type="button"
+              onclick="StudentApp.clearDevice()"
+              class="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 text-[12px] font-bold text-rose-700 hover:bg-rose-100"
+            >
+              <span class="material-symbols-rounded text-[18px]" aria-hidden="true">delete_sweep</span>
+              Limpiar dispositivo
+            </button>
+          </div>
         </div>
       </section>
     `;
@@ -730,9 +763,10 @@
                 </button>
               </section>
 
-              <label class="mt-5 text-[17px] font-bold text-slate-700 sm:text-[20px]">
+              <label for="sp-incident-type" class="mt-5 text-[17px] font-bold text-slate-700 sm:text-[20px]">
                 Tipo de incidente
                 <select
+                  id="sp-incident-type"
                   onchange="StudentApp.setIncidentType(this.value)"
                   class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-[15px] font-semibold outline-none focus:border-sky-400"
                 >
@@ -1036,7 +1070,27 @@
   });
 
   window.StudentApp = {
+    clearDevice() {
+      clearInterval(state.breathingTimer);
+      state.lofiPlaying = false;
+      state.profileOpen = false;
+      state.addingContact = false;
+      state.trackingSearched = false;
+      state.trackingCodeInput = "";
+      state.foundReport = null;
+      state.view = "containment";
+      SafePulse.setLofiAudio(false);
+      SafePulse.setCamouflageVisibility(false);
+      clearStudentSession();
+      try {
+        window.localStorage.removeItem("student-privacy-accepted");
+      } catch {}
+      state.privacyModal = true;
+      SafePulse.showToast("Espacio temporal limpiado en este dispositivo");
+      render();
+    },
     setView(v) {
+      ensureStudentSession();
       if (v === "camouflage") {
         enterCamouflage();
         return;
@@ -1048,6 +1102,7 @@
       render();
     },
     navDesktop(id) {
+      ensureStudentSession();
       clearInterval(state.breathingTimer);
       SafePulse.setCamouflageVisibility(false);
       if (id === "profile") {
@@ -1060,6 +1115,7 @@
       render();
     },
     navMobile(id) {
+      ensureStudentSession();
       clearInterval(state.breathingTimer);
       SafePulse.setCamouflageVisibility(false);
       if (id === "profile") {
@@ -1082,6 +1138,7 @@
       render();
     },
     acceptPrivacy() {
+      ensureStudentSession();
       setPrivacyAccepted();
       state.privacyModal = false;
       render();
@@ -1223,7 +1280,7 @@
       state.trackingCodeInput = val;
     },
     checkTracking() {
-      const code = (state.trackingCodeInput.trim() || state.lastSentReportId).toUpperCase();
+      const code = normalizeReportCode(state.trackingCodeInput || state.lastSentReportId);
       const reports = SafePulse.getDB().reports || [];
       state.foundReport = reports.find((r) => r.id.toUpperCase() === code) || null;
       state.trackingSearched = true;

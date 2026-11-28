@@ -3,14 +3,27 @@
   const esc = SafePulse.escapeHTML;
   const initialDB = SafePulse.getDB();
 
-  if (!SafePulse.getSession("guardian")) {
-    SafePulse.setSession("guardian", {
-      name: "Carolina Mendoza",
-      student: "Martina"
-    });
+  function getSession() {
+    return SafePulse.getSession("guardian");
+  }
+
+  function clearGuardianSession() {
+    if (typeof SafePulse.clearSession === "function") {
+      SafePulse.clearSession("guardian");
+    } else {
+      try {
+        const raw = window.localStorage.getItem("safepulse_sessions_v1");
+        const sessions = raw ? JSON.parse(raw) : {};
+        delete sessions.guardian;
+        window.localStorage.setItem("safepulse_sessions_v1", JSON.stringify(sessions));
+      } catch {}
+    }
   }
 
   const state = {
+    loginEmail: "carolina.mendoza@familia.pe",
+    loginPassword: "••••••••••••",
+    loginError: "",
     screen: "home",
     sidebarOpen: false,
     nightBlock: initialDB.nightBlockEnabled !== false,
@@ -60,7 +73,7 @@
   }
 
   window.addEventListener("storage", (e) => {
-    if (e.key === "safepulse_db_v1") {
+    if (e.key === "safepulse_db_v1" || e.key === "safepulse_sessions_v1") {
       syncFromDB();
     }
   });
@@ -84,6 +97,98 @@
 
   function getUnreadCount() {
     return state.messages.filter((m) => m.author === "school" && !m.read).length;
+  }
+
+  function renderLogin() {
+    return `
+      <div class="flex min-h-screen flex-col bg-[#f8fafc] text-slate-700">
+        <header class="border-b border-slate-200 bg-white px-5 py-4 lg:px-8">
+          <div class="mx-auto flex max-w-[1040px] items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#059669] text-white">
+                ${SafePulse.svg("shield", 22)}
+              </span>
+              <div>
+                <span class="block text-[19px] font-extrabold leading-none text-slate-800">SafePulse</span>
+                <span class="mt-0.5 block text-[11px] font-semibold text-[#059669]">Portal Familiar · Apoderados</span>
+              </div>
+            </div>
+            <a
+              href="../index.html"
+              class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
+            >
+              <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
+              Cambiar de rol
+            </a>
+          </div>
+        </header>
+
+        <main class="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center p-5">
+          <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#d1fae5] text-[#059669]">
+              <span class="material-symbols-rounded text-[28px]" aria-hidden="true">family_restroom</span>
+            </span>
+            <h1 class="mt-4 text-[24px] font-extrabold tracking-[-0.02em] text-slate-800">
+              Ingreso Portal Familiar
+            </h1>
+            <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">
+              Accede al acompañamiento semanal, alertas SOS condicionales y comunicación directa con Tutoría.
+            </p>
+
+            <button
+              type="button"
+              onclick="GuardianApp.demoLogin()"
+              class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 text-[13px] font-bold text-white shadow-sm hover:bg-emerald-700"
+            >
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">bolt</span>
+              Entrar rápido con cuenta demo (Carolina Mendoza)
+            </button>
+
+            <div class="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span class="h-px flex-1 bg-slate-200"></span>
+              o con credenciales
+              <span class="h-px flex-1 bg-slate-200"></span>
+            </div>
+
+            <form onsubmit="event.preventDefault(); GuardianApp.submitLogin();" class="space-y-3.5">
+              <div>
+                <label for="sp-guardian-email" class="block text-[13px] font-bold text-slate-700">Correo familiar</label>
+                <input
+                  id="sp-guardian-email"
+                  type="email"
+                  required
+                  value="${esc(state.loginEmail)}"
+                  oninput="GuardianApp.setLoginField('loginEmail', this.value)"
+                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
+                />
+              </div>
+              <div>
+                <label for="sp-guardian-pass" class="block text-[13px] font-bold text-slate-700">Contraseña</label>
+                <input
+                  id="sp-guardian-pass"
+                  type="password"
+                  required
+                  value="${esc(state.loginPassword)}"
+                  oninput="GuardianApp.setLoginField('loginPassword', this.value)"
+                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
+                />
+              </div>
+              ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
+              <button
+                type="submit"
+                class="h-11 w-full rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
+              >
+                Iniciar sesión familiar
+              </button>
+            </form>
+
+            <div class="mt-5 border-t border-slate-100 pt-3">
+              ${SafePulse.renderDarkModeSwitch()}
+            </div>
+          </section>
+        </main>
+      </div>
+    `;
   }
 
   function renderTopBar(title, subtitle = "") {
@@ -113,12 +218,21 @@
             <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
             <span class="hidden sm:inline">Cambiar de rol</span>
           </a>
+          <button
+            type="button"
+            onclick="GuardianApp.logout()"
+            class="flex h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+          >
+            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">logout</span>
+            <span class="hidden sm:inline">Cerrar sesión</span>
+          </button>
         </div>
       </header>
     `;
   }
 
   function renderSidebar() {
+    const session = getSession() || { name: "Carolina Mendoza", student: "Martina" };
     const unread = getUnreadCount();
     const nav = [
       { id: "home", label: "Inicio familiar", icon: "dashboard" },
@@ -157,10 +271,10 @@
         <div class="border-b border-slate-100 p-4">
           <div class="rounded-2xl bg-slate-50 p-3.5">
             <p class="text-[12px] font-bold text-slate-500">Apoderada vinculada</p>
-            <p class="mt-0.5 text-[15px] font-extrabold text-slate-800">Carolina Mendoza</p>
+            <p class="mt-0.5 text-[15px] font-extrabold text-slate-800">${esc(session.name)}</p>
             <p class="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#059669]">
               <span class="h-2 w-2 rounded-full bg-[#059669]"></span>
-              Estudiante: Martina (Colibrí Azul)
+              Estudiante: ${esc(session.student || "Martina")} (Colibrí Azul)
             </p>
           </div>
         </div>
@@ -183,8 +297,16 @@
           }).join("")}
         </nav>
 
-        <div class="border-t border-slate-200 p-4">
+        <div class="space-y-2 border-t border-slate-200 p-4">
           ${SafePulse.renderDarkModeSwitch()}
+          <button
+            type="button"
+            onclick="GuardianApp.logout()"
+            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+          >
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
+            Cerrar sesión
+          </button>
         </div>
       </aside>
     `;
@@ -646,21 +768,25 @@
     const selStart = canSelect && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
     const selEnd = canSelect && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
 
-    let bodyHTML = "";
-    if (state.screen === "link") bodyHTML = renderLink();
-    else if (state.screen === "sos") bodyHTML = renderSos();
-    else if (state.screen === "cases") bodyHTML = renderCases();
-    else if (state.screen === "messages") bodyHTML = renderMessages();
-    else bodyHTML = renderHome();
+    if (!getSession()) {
+      root.innerHTML = renderLogin();
+    } else {
+      let bodyHTML = "";
+      if (state.screen === "link") bodyHTML = renderLink();
+      else if (state.screen === "sos") bodyHTML = renderSos();
+      else if (state.screen === "cases") bodyHTML = renderCases();
+      else if (state.screen === "messages") bodyHTML = renderMessages();
+      else bodyHTML = renderHome();
 
-    root.innerHTML = `
-      <div class="min-h-screen bg-[#f8fafc] text-slate-700">
-        ${renderSidebar()}
-        <div class="flex min-h-screen flex-col lg:pl-[264px]">
-          ${bodyHTML}
+      root.innerHTML = `
+        <div class="min-h-screen bg-[#f8fafc] text-slate-700">
+          ${renderSidebar()}
+          <div class="flex min-h-screen flex-col lg:pl-[264px]">
+            ${bodyHTML}
+          </div>
         </div>
-      </div>
-    `;
+      `;
+    }
 
     if (activeId) {
       const nextEl = document.getElementById(activeId);
@@ -681,7 +807,7 @@
     state.countdownTimer = setInterval(() => {
       if (state.countdown > 0) {
         state.countdown -= 1;
-        if (state.screen === "link") render();
+        if (state.screen === "link" && getSession()) render();
       } else {
         clearInterval(state.countdownTimer);
       }
@@ -689,6 +815,37 @@
   }
 
   window.GuardianApp = {
+    setLoginField(field, val) {
+      state[field] = val;
+      state.loginError = "";
+    },
+    demoLogin() {
+      SafePulse.setSession("guardian", {
+        name: "Carolina Mendoza",
+        student: "Martina"
+      });
+      state.screen = "home";
+      SafePulse.showToast("Bienvenida, Carolina Mendoza");
+      render();
+    },
+    submitLogin() {
+      if (!state.loginEmail.trim() || !state.loginPassword.trim()) {
+        state.loginError = "Ingresa correo y contraseña para continuar.";
+        render();
+        return;
+      }
+      this.demoLogin();
+    },
+    logout() {
+      clearInterval(state.countdownTimer);
+      state.sidebarOpen = false;
+      state.casesUnlocked = false;
+      state.pinValue = "";
+      state.screen = "home";
+      clearGuardianSession();
+      SafePulse.showToast("Sesión familiar cerrada");
+      render();
+    },
     toggleSidebar() {
       state.sidebarOpen = !state.sidebarOpen;
       render();

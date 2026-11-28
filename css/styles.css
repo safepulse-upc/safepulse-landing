@@ -163,6 +163,10 @@ html.dark .bg-sky-100\/80 {
   background-image: none;
 }
 
+html.dark .bg-sky-200 {
+  background-color: #0284c7;
+}
+
 html.dark [class*="bg-[#d1fae5]"],
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-100,
