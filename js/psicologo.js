@@ -1,8 +1,15 @@
 (function () {
   const root = document.getElementById("staff-root");
   const esc = SafePulse.escapeHTML;
+  const initialSession = SafePulse.getSession("staff");
 
   const state = {
+    session: initialSession,
+    loginEmail: initialSession?.email || "lucia.rojas@colegio.edu.pe",
+    loginPassword: "••••••••",
+    loginRoleTitle: initialSession?.roleTitle || "Psicología Escolar",
+    loginName: initialSession?.name || "Lic. Lucía Rojas",
+
     view: "inbox",
     selectedId: "SP-2041",
     search: "",
@@ -15,23 +22,13 @@
     mobileDrawerOpen: false,
     exportNotice: "",
     metricsPeriod: "30d",
-    metricsGrade: "all",
-    toast: ""
+    metricsGrade: "all"
   };
 
-  let toastTimer = null;
-  function showToast(msg) {
-    state.toast = msg;
-    render();
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      state.toast = "";
-      render();
-    }, 2400);
-  }
-
   function handleDBSync() {
-    render();
+    if (state.session) {
+      render();
+    }
   }
 
   window.addEventListener("storage", (e) => {
@@ -41,6 +38,99 @@
   });
 
   window.addEventListener("safepulse-db-updated", handleDBSync);
+
+  function renderLogin() {
+    return `
+      <div class="min-h-screen bg-gradient-to-br from-sky-100 via-white to-emerald-100 px-4 py-6 text-slate-700 sm:grid sm:place-items-center">
+        <section class="mx-auto w-full max-w-[470px] rounded-[28px] border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#334155] text-white">
+                ${SafePulse.svg("shield", 24)}
+              </span>
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0284c7]">SafePulse Institucional</p>
+                <h1 class="text-[20px] font-extrabold text-slate-800">Acceso Psicólogo / Tutor</h1>
+              </div>
+            </div>
+            <a href="../index.html" class="rounded-xl border border-slate-200 px-3 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-50">
+              Roles
+            </a>
+          </div>
+
+          <p class="mt-4 rounded-2xl bg-[#e0f2fe] p-3.5 text-[13px] leading-relaxed text-[#0369a1]">
+            Ingresa con tu cuenta institucional verificada para gestionar alertas anonimizadas, evidencias sin EXIF y seguimiento preventivo.
+          </p>
+
+          <form onsubmit="event.preventDefault(); StaffApp.submitLogin()" class="mt-5 space-y-4">
+            <div>
+              <label for="sp-staff-email" class="block text-[13px] font-bold text-slate-700">
+                Correo institucional
+              </label>
+              <input
+                id="sp-staff-email"
+                type="email"
+                required
+                value="${esc(state.loginEmail)}"
+                oninput="StaffApp.setLoginField('email', this.value)"
+                placeholder="lucia.rojas@colegio.edu.pe"
+                class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-800 outline-none focus:border-[#0284c7]"
+              />
+            </div>
+
+            <div>
+              <label for="sp-staff-pass" class="block text-[13px] font-bold text-slate-700">
+                Contraseña institucional
+              </label>
+              <input
+                id="sp-staff-pass"
+                type="password"
+                required
+                value="${esc(state.loginPassword)}"
+                oninput="StaffApp.setLoginField('password', this.value)"
+                placeholder="••••••••"
+                class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-800 outline-none focus:border-[#0284c7]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#334155] text-[14px] font-bold text-white shadow-md hover:bg-slate-800"
+            >
+              Iniciar sesión institucional
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <div class="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onclick="StaffApp.quickDemoLogin('psicologa')"
+                class="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-emerald-300 bg-[#d1fae5] px-3 text-[12px] font-bold text-[#047857] hover:bg-emerald-200"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">bolt</span>
+                Demo Psicóloga
+              </button>
+              <button
+                type="button"
+                onclick="StaffApp.quickDemoLogin('tutor')"
+                class="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-sky-200 bg-[#e0f2fe] px-3 text-[12px] font-bold text-[#0369a1] hover:bg-sky-200"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">school</span>
+                Demo Tutor
+              </button>
+            </div>
+          </form>
+
+          <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[12px]">
+            <span class="text-slate-500">Bitácora de auditoría activa</span>
+            <button type="button" onclick="SafePulse.resetDemo()" class="font-bold text-amber-700 hover:underline">
+              Reiniciar demo
+            </button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
 
   function getReports() {
     return SafePulse.getDB().reports || [];
@@ -78,6 +168,8 @@
 
   function renderSidebar() {
     const pendingCount = getReports().filter((r) => r.status === "Pendiente").length;
+    const staffName = (state.session && state.session.name) || "Lic. Lucía Rojas";
+    const staffRole = (state.session && state.session.roleTitle) || "Psicología Escolar";
     const navItems = [
       { id: "inbox", label: "Buzón de alertas", icon: "inbox", badge: pendingCount },
       { id: "cases", label: "Casos y seguimiento", icon: "folder" },
@@ -114,8 +206,8 @@
         </nav>
 
         <div class="mt-8 rounded-2xl bg-[#d1fae5] p-3.5 text-[#047857]">
-          <p class="text-[13px] font-extrabold">Lic. Lucía Rojas</p>
-          <p class="mt-0.5 text-[11px]">Psicología Escolar · Institución Educativa</p>
+          <p class="text-[13px] font-extrabold">${esc(staffName)}</p>
+          <p class="mt-0.5 text-[11px]">${esc(staffRole)} · Institución Educativa</p>
           <div class="mt-3 border-t border-emerald-200 pt-2.5 text-[#334155]">
             <p class="mb-1 text-[12px] font-extrabold">Accesibilidad</p>
             ${SafePulse.renderDarkModeSwitch()}
@@ -127,6 +219,14 @@
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">switch_account</span>
             Cambiar de rol
           </a>
+          <button
+            type="button"
+            onclick="StaffApp.logout()"
+            class="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#fee2e2] text-[12px] font-bold text-[#b91c1c] hover:bg-rose-200"
+          >
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
+            Cerrar sesión
+          </button>
         </div>
       </aside>
     `;
@@ -452,6 +552,11 @@
   }
 
   function render() {
+    if (!state.session) {
+      root.innerHTML = renderLogin();
+      return;
+    }
+
     const activeEl = document.activeElement;
     const activeId = activeEl && activeEl.id ? activeEl.id : null;
     const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
@@ -485,7 +590,15 @@
               </h1>
             </div>
             <div class="flex items-center gap-2">
-              <span class="rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857]">Modo confidencial activo</span>
+              <span class="hidden rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857] sm:inline">Modo confidencial activo</span>
+              <button
+                type="button"
+                onclick="StaffApp.logout()"
+                class="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[12px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
+                <span class="hidden sm:inline">Cerrar sesión</span>
+              </button>
             </div>
           </header>
 
@@ -495,7 +608,6 @@
         </div>
       </div>
       ${renderEvidenceModal(sel)}
-      ${state.toast ? `<div class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-800 px-5 py-3 text-[13px] font-semibold text-white shadow-xl">${esc(state.toast)}</div>` : ""}
     `;
 
     if (activeId) {
@@ -512,6 +624,47 @@
   }
 
   window.StaffApp = {
+    setLoginField(field, val) {
+      if (field === "email") state.loginEmail = val;
+      else state.loginPassword = val;
+    },
+    submitLogin() {
+      const email = state.loginEmail.trim() || "lucia.rojas@colegio.edu.pe";
+      const isTutor = /diego|tutor/i.test(email);
+      const name = isTutor ? "Prof. Diego Morales" : "Lic. Lucía Rojas";
+      const roleTitle = isTutor ? "Docente Tutor · 3.º B" : "Psicología Escolar";
+      state.session = SafePulse.setSession("staff", { email, name, roleTitle });
+      SafePulse.showToast(`Sesión iniciada como ${name}`);
+      render();
+    },
+    quickDemoLogin(preset) {
+      if (preset === "tutor") {
+        state.loginEmail = "diego.morales@colegio.edu.pe";
+        state.loginPassword = "••••••••";
+        state.session = SafePulse.setSession("staff", {
+          email: state.loginEmail,
+          name: "Prof. Diego Morales",
+          roleTitle: "Docente Tutor · 3.º B"
+        });
+      } else {
+        state.loginEmail = "lucia.rojas@colegio.edu.pe";
+        state.loginPassword = "••••••••";
+        state.session = SafePulse.setSession("staff", {
+          email: state.loginEmail,
+          name: "Lic. Lucía Rojas",
+          roleTitle: "Psicología Escolar"
+        });
+      }
+      SafePulse.showToast(`Sesión iniciada como ${state.session.name}`);
+      render();
+    },
+    logout() {
+      SafePulse.clearSession("staff");
+      state.session = null;
+      state.mobileDrawerOpen = false;
+      SafePulse.showToast("Sesión institucional cerrada");
+      render();
+    },
     setView(v) {
       state.view = v;
       state.mobileDrawerOpen = false;
@@ -554,7 +707,7 @@
         severity,
         audit: [{ time, text: `Severidad actualizada a: ${severity}` }, ...(r.audit || [])]
       }));
-      showToast(`Severidad actualizada a ${severity}`);
+      SafePulse.showToast(`Severidad actualizada a ${severity}`);
     },
     updateStatus(id, status) {
       const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
@@ -562,11 +715,11 @@
         status,
         audit: [{ time, text: `Estado cambiado a: ${status}` }, ...(r.audit || [])]
       }));
-      showToast(`Estado actualizado a ${status}`);
+      SafePulse.showToast(`Estado actualizado a ${status}`);
     },
     saveNotes(id, notes) {
-      SafePulse.updateReport(id, () => ({ notes }));
-      showToast("Notas guardadas");
+      SafePulse.updateReport(id, () => ({ notes }), { silent: true });
+      SafePulse.showToast("Notas guardadas");
     },
     setReplyText(val) {
       state.replyText = val;
@@ -579,7 +732,7 @@
         messages: [...(r.messages || []), { text, fromStaff: true, time }]
       }));
       state.replyText = "";
-      showToast("Mensaje enviado al canal anónimo");
+      SafePulse.showToast("Mensaje enviado al canal anónimo");
       render();
     },
     openEvidenceModal() {

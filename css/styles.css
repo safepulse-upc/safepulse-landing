@@ -134,6 +134,7 @@ html.dark .bg-emerald-100 {
   background-image: none !important;
 }
 
+html.dark .bg-amber-50,
 html.dark .bg-amber-100 {
   background-color: #451a03 !important;
 }
@@ -197,6 +198,7 @@ html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-300,
 html.dark .border-amber-200,
+html.dark .border-amber-300,
 html.dark .border-rose-200,
 html.dark [class*="ring-slate-200"],
 html.dark .ring-amber-200,

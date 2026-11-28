@@ -50,10 +50,57 @@ window.SafePulse = (function () {
   }
 
   const STORAGE_KEY = "safepulse_db_v1";
+  const SESSIONS_KEY = "safepulse_sessions_v1";
+
+  function getSessionsMap() {
+    try {
+      const raw = window.localStorage.getItem(SESSIONS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function getSession(role) {
+    const map = getSessionsMap();
+    return map[role] || null;
+  }
+
+  function setSession(role, data) {
+    const map = getSessionsMap();
+    map[role] = { ...data, loggedInAt: Date.now() };
+    window.localStorage.setItem(SESSIONS_KEY, JSON.stringify(map));
+    if (role === "student" && data && data.alias) {
+      const db = getDB();
+      db.studentAlias = data.alias;
+      saveDB(db, { silent: true });
+    }
+    return map[role];
+  }
+
+  function clearSession(role) {
+    const map = getSessionsMap();
+    delete map[role];
+    window.localStorage.setItem(SESSIONS_KEY, JSON.stringify(map));
+  }
+
+  function resetDemo() {
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(SESSIONS_KEY);
+    window.localStorage.removeItem("student-privacy-accepted");
+    window.localStorage.removeItem("safepulse-dark-mode");
+    window.localStorage.removeItem("safepulse-large-text");
+    saveDB(getDefaultData(), { silent: true });
+    showToast("Demo reiniciada al estado inicial");
+    setTimeout(() => {
+      window.location.reload();
+    }, 450);
+  }
 
   function getDefaultData() {
     const now = Date.now();
     return {
+      studentAlias: "Colibrí Azul",
       sosActive: false,
       sosTimestamp: now - 60000,
       linkCode: "482 - 915",
@@ -139,10 +186,11 @@ window.SafePulse = (function () {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         const initial = getDefaultData();
-        saveDB(initial);
+        saveDB(initial, { silent: true });
         return initial;
       }
       const parsed = JSON.parse(raw);
+      if (!parsed.studentAlias) parsed.studentAlias = "Colibrí Azul";
       if (!parsed.moodHistory) parsed.moodHistory = getDefaultData().moodHistory;
       if (!parsed.linkCode) parsed.linkCode = "482 - 915";
       if (typeof parsed.linkAccepted !== "boolean") parsed.linkAccepted = false;
@@ -152,9 +200,11 @@ window.SafePulse = (function () {
     }
   }
 
-  function saveDB(data) {
+  function saveDB(data, options = {}) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    window.dispatchEvent(new Event("safepulse-db-updated"));
+    if (!options.silent) {
+      window.dispatchEvent(new Event("safepulse-db-updated"));
+    }
   }
 
   function generateLinkCode() {
@@ -232,12 +282,12 @@ window.SafePulse = (function () {
     return newReport;
   }
 
-  function updateReport(id, updater) {
+  function updateReport(id, updater, options = {}) {
     const db = getDB();
     const idx = db.reports.findIndex((r) => r.id === id);
     if (idx !== -1) {
       db.reports[idx] = { ...db.reports[idx], ...updater(db.reports[idx]) };
-      saveDB(db);
+      saveDB(db, options);
     }
   }
 
@@ -352,8 +402,8 @@ window.SafePulse = (function () {
     const enabled = isDarkMode();
     const large = isLargeText();
     return `
-      <div class="space-y-1">
-        <div data-dark-row class="flex min-h-12 items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <div data-dark-row class="flex min-h-11 items-center justify-between gap-4">
           <span class="flex items-center gap-2 text-[13px] font-bold">
             <span data-dark-icon class="material-symbols-rounded text-[20px]" aria-hidden="true">${enabled ? "dark_mode" : "light_mode"}</span>
             Modo oscuro
@@ -385,6 +435,14 @@ window.SafePulse = (function () {
             ${large ? "Activado" : "Activar"}
           </button>
         </div>
+        <button
+          type="button"
+          onclick="SafePulse.resetDemo()"
+          class="mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-[12px] font-bold text-amber-800 hover:bg-amber-100"
+        >
+          <span class="material-symbols-rounded text-[18px]" aria-hidden="true">restart_alt</span>
+          Reiniciar datos de demo
+        </button>
       </div>
     `;
   }
@@ -443,27 +501,28 @@ window.SafePulse = (function () {
 
   function getBotWelcome() {
     const role = getCurrentRoleContext();
+    const alias = getDB().studentAlias || "Colibrí Azul";
     if (role === "student") {
       return {
-        greeting: "Hola, Colibrí Azul. Soy tu guía de acompañamiento en SafePulse. Aquí estás seguro/a y todo es confidencial. ¿Cómo puedo ayudarte hoy?",
-        chips: ["Necesito calmarme", "Hacer un reporte anónimo", "Consultar mi código PIN", "Líneas de ayuda 24/7"]
+        greeting: `Hola, ${alias}. Soy tu guía de acompañamiento en SafePulse. Aquí estás seguro/a y todo es confidencial. ¿Cómo puedo ayudarte hoy?`,
+        chips: ["Necesito calmarme", "Hacer un reporte anónimo", "Consultar mi código PIN", "Reiniciar datos demo"]
       };
     }
     if (role === "guardian") {
       return {
-        greeting: "Hola. Soy el asistente de orientación familiar de SafePulse. Puedo ayudarte con el código de vinculación, el descanso nocturno o señales de alerta.",
-        chips: ["¿Cómo funciona la vinculación?", "Privacidad del diario", "Señales de ciberacoso", "Línea 100 / DEMUNA"]
+        greeting: "Hola. Soy el asistente de orientación familiar de SafePulse. Puedo ayudarte con el código de vinculación, el PIN de expediente (1234) o el descanso nocturno.",
+        chips: ["¿Cómo funciona la vinculación?", "PIN de expediente", "Señales de ciberacoso", "Reiniciar datos demo"]
       };
     }
     if (role === "staff") {
       return {
         greeting: "Bienvenido/a al asistente institucional de triaje. Puedo orientarte sobre priorización de casos, visor sin EXIF o protocolos de derivación.",
-        chips: ["Criterios de severidad", "Seguridad de evidencias", "Protocolo de derivación", "Resumen de casos"]
+        chips: ["Criterios de severidad", "Seguridad de evidencias", "Protocolo de derivación", "Reiniciar datos demo"]
       };
     }
     return {
-      greeting: "Hola. Soy el asistente de SafePulse. Selecciona tu rol o pregúntame cómo funciona la plataforma de convivencia y bienestar escolar.",
-      chips: ["Soy estudiante", "Soy apoderado", "Soy psicólogo/tutor", "Privacidad y anonimato"]
+      greeting: "Hola. Soy el asistente de SafePulse. Elige un rol para iniciar sesión o pregúntame cómo probar la plataforma.",
+      chips: ["Soy estudiante", "Soy apoderado", "Soy psicólogo/tutor", "Reiniciar datos demo"]
     };
   }
 
@@ -471,22 +530,33 @@ window.SafePulse = (function () {
     const q = userText.toLowerCase();
     const role = getCurrentRoleContext();
 
+    if (/reiniciar|reset/.test(q)) {
+      return {
+        text: "Puedes restablecer todos los reportes, sesiones y alertas al estado inicial cuando quieras.",
+        action: { label: "Reiniciar demo ahora", fn: "SafePulse.resetDemo()" }
+      };
+    }
     if (/respir|calm|ansied|nervi|panico|pánico|llor|trist|mal|solo|sola/.test(q)) {
       return {
         text: "Respira un momento. No tienes que cargar con esto solo/a. Puedes iniciar el ejercicio guiado de respiración 4-7-8 de 1 minuto o hablar con un contacto de confianza.",
-        action: role === "student" ? { label: "Iniciar respiración 4-7-8", fn: "StudentApp.startBreathing(); SafePulse.toggleChatbot(false)" } : null
+        action: role === "student" && window.StudentApp ? { label: "Iniciar respiración 4-7-8", fn: "StudentApp.startBreathing(); SafePulse.toggleChatbot(false)" } : null
       };
     }
     if (/report|denunc|acoso|ciberacoso|burla|amenaz/.test(q)) {
       return {
         text: "Puedes enviar un reporte 100 % anónimo bajo tu alias sin que aparezca tu nombre. Al enviarlo recibirás un código PIN (como #SP-2041) para hacer seguimiento y chatear con psicología.",
-        action: role === "student" ? { label: "Ir a Reporte anónimo", fn: "StudentApp.setView('report'); SafePulse.toggleChatbot(false)" } : null
+        action: role === "student" && window.StudentApp ? { label: "Ir a Reporte anónimo", fn: "StudentApp.setView('report'); SafePulse.toggleChatbot(false)" } : null
       };
     }
-    if (/pin|codigo|código|seguimiento|estado/.test(q)) {
+    if (/pin|codigo|código|seguimiento|estado|expediente/.test(q)) {
+      if (role === "guardian") {
+        return {
+          text: "El PIN de demostración para desbloquear el expediente y las actas de acuerdo es 1234. También tienes un botón rápido de autocompletado en la pantalla de Casos."
+        };
+      }
       return {
-        text: "Con tu código PIN de seguimiento puedes revisar si tu reporte está Pendiente, En revisión o Atendido, y leer las respuestas del equipo de psicología en la pestaña Reportes.",
-        action: role === "student" ? { label: "Consultar mi PIN", fn: "StudentApp.setView('report'); SafePulse.toggleChatbot(false)" } : null
+        text: "Con tu código PIN de seguimiento puedes revisar si tu reporte está Pendiente, En revisión o Atendido, y leer las respuestas del equipo de psicología.",
+        action: role === "student" && window.StudentApp ? { label: "Consultar mi PIN", fn: "StudentApp.setView('report'); SafePulse.toggleChatbot(false)" } : null
       };
     }
     if (/linea 100|línea 100|demuna|siseve|emergencia|ayuda 24|telefono|teléfono/.test(q)) {
@@ -506,24 +576,24 @@ window.SafePulse = (function () {
     }
     if (/estudiante/.test(q) && role === "home") {
       return {
-        text: "Como estudiante entras directo con un alias anónimo, sin registro ni contraseña, con botón SOS, respiración 4-7-8 y salida discreta con la tecla Esc.",
-        action: { label: "Entrar como Estudiante", fn: "window.location.href='./pages/estudiante.html'" }
+        text: "Como estudiante ingresas con un alias anónimo, sin nombre real ni contraseña, con botón SOS, respiración 4-7-8 y salida discreta con la tecla Esc.",
+        action: { label: "Ir a Login Estudiante", fn: "window.location.href='./pages/estudiante.html'" }
       };
     }
     if (/apoderado/.test(q) && role === "home") {
       return {
-        text: "En el portal de Apoderado puedes vincular tu cuenta con consentimiento, configurar el descanso nocturno y firmar actas de acuerdo.",
-        action: { label: "Entrar como Apoderado", fn: "window.location.href='./pages/apoderado.html'" }
+        text: "En el portal de Apoderado inicias sesión con credenciales familiares, vinculas tu cuenta con consentimiento y accedes al expediente con PIN 1234.",
+        action: { label: "Ir a Login Apoderado", fn: "window.location.href='./pages/apoderado.html'" }
       };
     }
     if (/psicologo|psicólogo|tutor/.test(q) && role === "home") {
       return {
         text: "El panel institucional permite gestionar el buzón de alertas anonimizadas, revisar evidencias sin EXIF y consultar métricas preventivas.",
-        action: { label: "Entrar como Psicólogo/Tutor", fn: "window.location.href='./pages/psicologo.html'" }
+        action: { label: "Ir a Login Psicólogo/Tutor", fn: "window.location.href='./pages/psicologo.html'" }
       };
     }
     return {
-      text: "Estoy aquí para orientarte sobre SafePulse: contención emocional, reportes anónimos, vinculación familiar o gestión de casos. ¿Sobre cuál de estos temas deseas ayuda?"
+      text: "Estoy aquí para orientarte sobre SafePulse: inicio de sesión por rol, contención emocional, reportes anónimos, vinculación familiar o gestión de casos. ¿Qué deseas probar?"
     };
   }
 
@@ -687,6 +757,10 @@ window.SafePulse = (function () {
     escapeHTML,
     getDB,
     saveDB,
+    getSession,
+    setSession,
+    clearSession,
+    resetDemo,
     generateLinkCode,
     setLinkAccepted,
     recordStudentMood,

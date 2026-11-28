@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SafePulse · Selecciona tu rol</title>
+  <title>SafePulse · Convivencia y Bienestar Escolar</title>
   <link rel="icon" href="./favicon.ico" type="image/x-icon" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,94 +15,148 @@
   </script>
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
-<body class="bg-[#f8fafc] text-[#334155]">
+<body class="min-h-screen bg-[#f8fafc] text-[#334155]">
   <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
-  <main id="main-content" class="min-h-screen bg-gradient-to-br from-[#e0f2fe] via-[#f8fafc] to-[#d1fae5] px-5 py-10 text-[#334155] sm:grid sm:place-items-center sm:px-8">
-    <section class="w-full max-w-[1040px]">
-      <div class="flex items-center justify-center gap-3">
-        <span class="grid h-[44px] w-[44px] place-items-center rounded-xl bg-[#20a7df] text-white shadow-sm" data-icon="shield" data-size="24"></span>
-        <span class="text-[26px] font-bold tracking-[-0.03em] text-slate-700">SafePulse</span>
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-[1140px] flex-wrap items-center justify-between gap-3 px-5 py-4 lg:px-8">
+      <div class="flex items-center gap-3">
+        <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#0284c7] text-white shadow-sm">
+          <span data-icon="shield" data-size="24"></span>
+        </span>
+        <div>
+          <span class="block text-[21px] font-extrabold leading-none tracking-[-0.03em] text-slate-800">SafePulse</span>
+          <span class="mt-0.5 block text-[12px] font-medium text-slate-500">Prevención de ciberacoso y apoyo emocional escolar</span>
+        </div>
       </div>
 
-      <div class="mx-auto mt-10 max-w-[620px] text-center">
-        <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-[#0284c7]">
-          Bienvenido a SafePulse · Convivencia Escolar
-        </p>
-        <h1 class="mt-3 text-[34px] font-extrabold tracking-[-0.04em] text-slate-700 sm:text-[44px]">
-          Selecciona tu rol
-        </h1>
-        <p class="mt-3 text-[15px] leading-relaxed text-slate-500 sm:text-[17px]">
-          Elige cómo quieres ingresar para acceder a tu experiencia.
-        </p>
+      <div class="flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="SafePulse.toggleDarkMode()"
+          class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
+        >
+          <span class="material-symbols-rounded text-[19px]" aria-hidden="true">contrast</span>
+          Tema
+        </button>
+        <button
+          type="button"
+          onclick="SafePulse.resetDemo()"
+          class="flex h-11 items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-[13px] font-bold text-amber-800 hover:bg-amber-100"
+        >
+          <span class="material-symbols-rounded text-[19px]" aria-hidden="true">restart_alt</span>
+          Reiniciar demo
+        </button>
       </div>
+    </div>
+  </header>
 
-      <div class="mt-9 grid gap-5 md:grid-cols-3">
+  <main id="main-content" class="mx-auto max-w-[1140px] px-5 py-10 lg:px-8 lg:py-14">
+    <section class="max-w-[720px]">
+      <span class="inline-flex items-center gap-2 rounded-full bg-[#e0f2fe] px-3.5 py-1.5 text-[12px] font-bold text-[#0369a1]">
+        <span class="material-symbols-rounded text-[17px]" aria-hidden="true">verified_user</span>
+        Plataforma multirol · Acceso con inicio de sesión de demostración
+      </span>
+      <h1 class="mt-4 text-[30px] font-extrabold leading-[1.12] tracking-[-0.04em] text-slate-800 sm:text-[40px]">
+        Elige tu portal para iniciar sesión y explorar SafePulse
+      </h1>
+      <p class="mt-3 text-[15px] leading-relaxed text-slate-600 sm:text-[17px]">
+        Cada portal cuenta con inicio de sesión propio, credenciales de demostración de un clic, cierre de sesión y sincronización en tiempo real entre roles.
+      </p>
+    </section>
+
+    <section class="mt-8 grid gap-5 md:grid-cols-3" aria-label="Portales por rol">
+      <article class="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#e0f2fe] text-[#0284c7]">
+              <span class="material-symbols-rounded text-[28px]" aria-hidden="true">spa</span>
+            </span>
+            <span id="badge-student" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+              Alias anónimo
+            </span>
+          </div>
+          <h2 class="mt-5 text-[21px] font-extrabold text-slate-800">Estudiante</h2>
+          <p class="mt-2 text-[14px] leading-relaxed text-slate-600">
+            Ingreso anónimo con alias protector, botón SOS, respiración 4-7-8, reporte sin metadatos EXIF y salida discreta con tecla <kbd class="rounded bg-slate-100 px-1.5 py-0.5 text-[12px] font-bold">Esc</kbd>.
+          </p>
+        </div>
         <a
           href="./pages/estudiante.html"
-          class="group flex min-h-[280px] flex-col items-start rounded-[28px] border border-slate-200 bg-white p-7 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-sky-200 hover:shadow-xl hover:shadow-sky-100/70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284c7]"
+          class="mt-6 flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#0284c7] text-[14px] font-bold text-white shadow-sm hover:bg-sky-700"
         >
-          <span class="grid h-16 w-16 place-items-center rounded-2xl bg-[#e0f2fe] text-[#0284c7]">
-            <span class="material-symbols-rounded text-[32px]" aria-hidden="true">school</span>
-          </span>
-          <h2 class="mt-7 text-[22px] font-extrabold tracking-[-0.02em] text-slate-700">
-            Estudiante
-          </h2>
-          <p class="mt-2 text-[14px] leading-relaxed text-slate-500">
-            Entra directo a Contención emocional con tu alias anónimo, sin registro ni contraseña.
-          </p>
-          <span class="mt-auto flex items-center gap-2 pt-6 text-[14px] font-bold text-[#0284c7]">
-            Continuar
-            <span class="material-symbols-rounded text-[19px] transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
-          </span>
+          Entrar como Estudiante
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">arrow_forward</span>
         </a>
+      </article>
 
+      <article class="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#d1fae5] text-[#059669]">
+              <span class="material-symbols-rounded text-[28px]" aria-hidden="true">family_restroom</span>
+            </span>
+            <span id="badge-guardian" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+              Login familiar
+            </span>
+          </div>
+          <h2 class="mt-5 text-[21px] font-extrabold text-slate-800">Apoderado</h2>
+          <p class="mt-2 text-[14px] leading-relaxed text-slate-600">
+            Inicio de sesión familiar, vinculación consentida por código temporal, descanso nocturno, mapa SOS condicional y expediente protegido por PIN (<code class="font-bold">1234</code>).
+          </p>
+        </div>
         <a
           href="./pages/apoderado.html"
-          class="group flex min-h-[280px] flex-col items-start rounded-[28px] border border-slate-200 bg-white p-7 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-sky-200 hover:shadow-xl hover:shadow-sky-100/70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284c7]"
+          class="mt-6 flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#059669] text-[14px] font-bold text-white shadow-sm hover:bg-emerald-700"
         >
-          <span class="grid h-16 w-16 place-items-center rounded-2xl bg-[#d1fae5] text-[#059669]">
-            <span class="material-symbols-rounded text-[32px]" aria-hidden="true">family_restroom</span>
-          </span>
-          <h2 class="mt-7 text-[22px] font-extrabold tracking-[-0.02em] text-slate-700">
-            Apoderado
-          </h2>
-          <p class="mt-2 text-[14px] leading-relaxed text-slate-500">
-            Registro y validación institucional, vinculación consentida y resumen de bienestar.
-          </p>
-          <span class="mt-auto flex items-center gap-2 pt-6 text-[14px] font-bold text-[#0284c7]">
-            Continuar
-            <span class="material-symbols-rounded text-[19px] transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
-          </span>
+          Entrar como Apoderado
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">arrow_forward</span>
         </a>
+      </article>
 
+      <article class="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-[#334155]">
+              <span class="material-symbols-rounded text-[28px]" aria-hidden="true">psychology</span>
+            </span>
+            <span id="badge-staff" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+              Login institucional
+            </span>
+          </div>
+          <h2 class="mt-5 text-[21px] font-extrabold text-slate-800">Psicólogo / Tutor</h2>
+          <p class="mt-2 text-[14px] leading-relaxed text-slate-600">
+            Acceso institucional para triaje de alertas anonimizadas, visor seguro de evidencias sin descarga, respuesta por PIN y métricas preventivas.
+          </p>
+        </div>
         <a
           href="./pages/psicologo.html"
-          class="group flex min-h-[280px] flex-col items-start rounded-[28px] border border-slate-200 bg-white p-7 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-sky-200 hover:shadow-xl hover:shadow-sky-100/70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284c7]"
+          class="mt-6 flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#334155] text-[14px] font-bold text-white shadow-sm hover:bg-slate-800"
         >
-          <span class="grid h-16 w-16 place-items-center rounded-2xl bg-slate-100 text-[#334155]">
-            <span class="material-symbols-rounded text-[32px]" aria-hidden="true">clinical_notes</span>
-          </span>
-          <h2 class="mt-7 text-[22px] font-extrabold tracking-[-0.02em] text-slate-700">
-            Psicólogo/Tutor
-          </h2>
-          <p class="mt-2 text-[14px] leading-relaxed text-slate-500">
-            Acceso institucional para triaje escolar, buzón anónimo y gestión de casos.
-          </p>
-          <span class="mt-auto flex items-center gap-2 pt-6 text-[14px] font-bold text-[#0284c7]">
-            Continuar
-            <span class="material-symbols-rounded text-[19px] transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
-          </span>
+          Entrar como Psicólogo / Tutor
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">arrow_forward</span>
         </a>
-      </div>
-
-      <p class="mt-8 flex items-center justify-center gap-2 text-center text-[12px] text-slate-500">
-        <span class="material-symbols-rounded text-[17px] text-[#059669]" aria-hidden="true">verified_user</span>
-        Acceso seguro y datos protegidos · Sin acceso a notas privadas del estudiante
-      </p>
+      </article>
     </section>
   </main>
 
   <script src="./js/utils.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const roles = [
+        { key: "student", id: "badge-student" },
+        { key: "guardian", id: "badge-guardian" },
+        { key: "staff", id: "badge-staff" }
+      ];
+      roles.forEach(({ key, id }) => {
+        const session = SafePulse.getSession(key);
+        const el = document.getElementById(id);
+        if (session && el) {
+          el.textContent = "Sesión activa";
+          el.className = "rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857]";
+        }
+      });
+    });
+  </script>
 </body>
 </html>

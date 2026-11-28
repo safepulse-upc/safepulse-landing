@@ -2,8 +2,14 @@
   const root = document.getElementById("guardian-root");
   const esc = SafePulse.escapeHTML;
   const initialDB = SafePulse.getDB();
+  const initialSession = SafePulse.getSession("guardian");
 
   const state = {
+    session: initialSession,
+    loginEmail: initialSession?.email || "carolina.rojas@correo.com",
+    loginPassword: "••••••••",
+    loginName: initialSession?.name || "Carolina Andrea Rojas Fuentes",
+
     screen: "registration",
     linked: Boolean(initialDB.linkAccepted),
     trialMode: false,
@@ -87,7 +93,9 @@
     state.code = db.linkCode || state.code;
     state.linked = Boolean(db.linkAccepted);
     if (state.linked) clearInterval(state.countdownTimer);
-    render();
+    if (state.session) {
+      render();
+    }
   }
 
   window.addEventListener("storage", (e) => {
@@ -98,14 +106,104 @@
 
   window.addEventListener("safepulse-db-updated", handleDBSync);
 
+  document.addEventListener("click", (e) => {
+    if (state.profileMenuOpen && !e.target.closest("[data-guardian-profile-wrap]")) {
+      state.profileMenuOpen = false;
+      render();
+    }
+  });
+
   function startCountdown() {
     clearInterval(state.countdownTimer);
     state.countdownTimer = setInterval(() => {
-      if (state.screen === "link" && !state.linked && state.secondsLeft > 0) {
+      if (state.session && state.screen === "link" && !state.linked && state.secondsLeft > 0) {
         state.secondsLeft -= 1;
         render();
       }
     }, 1000);
+  }
+
+  function renderLogin() {
+    return `
+      <div class="min-h-screen bg-gradient-to-br from-sky-100 via-white to-emerald-100 px-4 py-6 text-slate-700 sm:grid sm:place-items-center">
+        <section class="mx-auto w-full max-w-[470px] rounded-[28px] border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#059669] text-white">
+                <span class="material-symbols-rounded text-[24px]" aria-hidden="true">family_restroom</span>
+              </span>
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#059669]">SafePulse Familiar</p>
+                <h1 class="text-[20px] font-extrabold text-slate-800">Portal Apoderado</h1>
+              </div>
+            </div>
+            <a href="../index.html" class="rounded-xl border border-slate-200 px-3 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-50">
+              Roles
+            </a>
+          </div>
+
+          <p class="mt-4 rounded-2xl bg-[#d1fae5] p-3.5 text-[13px] leading-relaxed text-[#047857]">
+            Accede con tu cuenta familiar validada por la institución para acompañar el bienestar emocional sin invadir diarios privados.
+          </p>
+
+          <form onsubmit="event.preventDefault(); GuardianApp.submitLogin()" class="mt-5 space-y-4">
+            <div>
+              <label for="sp-guardian-email" class="block text-[13px] font-bold text-slate-700">
+                Correo familiar registrado
+              </label>
+              <input
+                id="sp-guardian-email"
+                type="email"
+                required
+                value="${esc(state.loginEmail)}"
+                oninput="GuardianApp.setLoginField('email', this.value)"
+                placeholder="carolina.rojas@correo.com"
+                class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-800 outline-none focus:border-[#0284c7]"
+              />
+            </div>
+
+            <div>
+              <label for="sp-guardian-pass" class="block text-[13px] font-bold text-slate-700">
+                Contraseña
+              </label>
+              <input
+                id="sp-guardian-pass"
+                type="password"
+                required
+                value="${esc(state.loginPassword)}"
+                oninput="GuardianApp.setLoginField('password', this.value)"
+                placeholder="••••••••"
+                class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-800 outline-none focus:border-[#0284c7]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] text-[14px] font-bold text-white shadow-md shadow-emerald-200 hover:bg-emerald-700"
+            >
+              Iniciar sesión familiar
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="GuardianApp.quickDemoLogin()"
+              class="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-[#e0f2fe] text-[13px] font-bold text-[#0369a1] hover:bg-sky-200"
+            >
+              <span class="material-symbols-rounded text-[19px]" aria-hidden="true">bolt</span>
+              Entrar rápido con cuenta demo (Carolina Rojas)
+            </button>
+          </form>
+
+          <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[12px]">
+            <span class="text-slate-500">PIN expediente demo: <strong class="text-slate-700">1234</strong></span>
+            <button type="button" onclick="SafePulse.resetDemo()" class="font-bold text-amber-700 hover:underline">
+              Reiniciar demo
+            </button>
+          </div>
+        </section>
+      </div>
+    `;
   }
 
   function renderDesktopTrialBanner() {
@@ -192,6 +290,14 @@
               <span class="material-symbols-rounded text-[18px]" aria-hidden="true">switch_account</span>
               Cambiar de rol
             </a>
+            <button
+              type="button"
+              onclick="GuardianApp.logout()"
+              class="mt-1 flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#fee2e2] px-3 text-[12px] font-bold text-[#b91c1c] hover:bg-rose-200"
+            >
+              <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
+              Cerrar sesión
+            </button>
           </div>
         </div>
       </aside>
@@ -254,7 +360,7 @@
           <dl class="mt-5 space-y-3 border-t border-slate-100 pt-4 text-[13px]">
             <div class="flex items-start justify-between gap-4">
               <dt class="font-semibold text-slate-400">Correo familiar registrado</dt>
-              <dd class="text-right font-bold text-slate-700">carolina.rojas@correo.com</dd>
+              <dd class="text-right font-bold text-slate-700">${esc(state.loginEmail)}</dd>
             </div>
             <div class="flex items-start justify-between gap-4">
               <dt class="font-semibold text-slate-400">Estudiante</dt>
@@ -682,11 +788,22 @@
           <h1 class="mt-4 text-[23px] font-extrabold tracking-[-0.04em] text-slate-800">
             Verificación en dos pasos / PIN (HU-042)
           </h1>
-          <p class="mt-2 max-w-[320px] text-[13px] leading-relaxed text-slate-500">
+          <p class="mt-2 max-w-[340px] text-[13px] leading-relaxed text-slate-500">
             Ingresa tu PIN de seguridad o usa biometría para acceder al expediente, incidentes y actas de acuerdo.
           </p>
 
-          <div class="mt-5 flex h-8 items-center justify-center gap-4">
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-[#e0f2fe] px-4 py-2.5 text-[#0369a1]">
+            <span class="text-[12px] font-bold">PIN de demostración: <strong class="text-[14px] tracking-widest">1234</strong></span>
+            <button
+              type="button"
+              onclick="GuardianApp.autofillDemoPin()"
+              class="min-h-8 rounded-xl bg-[#0284c7] px-3 py-1 text-[11px] font-extrabold text-white shadow-sm hover:bg-sky-700"
+            >
+              Autocompletar PIN (1234)
+            </button>
+          </div>
+
+          <div class="mt-4 flex h-8 items-center justify-center gap-4">
             ${[0, 1, 2, 3].map((i) => `
               <span class="h-3.5 w-3.5 rounded-full border-2 ${state.pinInput.length > i ? "border-[#0284c7] bg-[#0284c7]" : state.pinError ? "border-rose-400" : "border-slate-300"}"></span>
             `).join("")}
@@ -737,7 +854,6 @@
             <span class="material-symbols-rounded text-[19px]" aria-hidden="true">fingerprint</span>
             Desbloquear con biometría
           </button>
-          <p class="mt-1 text-[11px] text-slate-400">PIN de demostración: 1234</p>
         </main>
       `;
     }
@@ -1141,6 +1257,11 @@
   }
 
   function render() {
+    if (!state.session) {
+      root.innerHTML = renderLogin();
+      return;
+    }
+
     const activeEl = document.activeElement;
     const activeId = activeEl && activeEl.id ? activeEl.id : null;
     const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
@@ -1193,7 +1314,7 @@
                 ${headerStatusBadge}
               </div>
 
-              <div class="relative">
+              <div class="relative" data-guardian-profile-wrap>
                 <button
                   type="button"
                   onclick="GuardianApp.toggleProfileMenu()"
@@ -1224,6 +1345,14 @@
                       <span class="material-symbols-rounded text-[18px]" aria-hidden="true">switch_account</span>
                       Cambiar de rol
                     </a>
+                    <button
+                      type="button"
+                      onclick="GuardianApp.logout()"
+                      class="mt-1 flex min-h-10 w-full items-center gap-2 rounded-xl bg-[#fee2e2] px-3 text-left text-[12px] font-bold text-[#b91c1c] hover:bg-rose-200"
+                    >
+                      <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
+                      Cerrar sesión
+                    </button>
                   </div>
                 ` : ""}
               </div>
@@ -1251,6 +1380,34 @@
   }
 
   window.GuardianApp = {
+    setLoginField(field, val) {
+      if (field === "email") state.loginEmail = val;
+      else state.loginPassword = val;
+    },
+    submitLogin() {
+      const email = state.loginEmail.trim() || "carolina.rojas@correo.com";
+      state.session = SafePulse.setSession("guardian", {
+        email,
+        name: "Carolina Andrea Rojas Fuentes"
+      });
+      SafePulse.showToast("Sesión familiar iniciada como Carolina Rojas");
+      render();
+    },
+    quickDemoLogin() {
+      state.loginEmail = "carolina.rojas@correo.com";
+      state.loginPassword = "••••••••";
+      this.submitLogin();
+    },
+    logout() {
+      clearInterval(state.countdownTimer);
+      SafePulse.clearSession("guardian");
+      state.session = null;
+      state.pinUnlocked = false;
+      state.profileMenuOpen = false;
+      state.screen = "registration";
+      SafePulse.showToast("Sesión familiar cerrada");
+      render();
+    },
     setScreen(s) {
       state.profileMenuOpen = false;
       state.screen = s;
@@ -1327,6 +1484,17 @@
       state.mapDetails = !state.mapDetails;
       render();
     },
+    autofillDemoPin() {
+      state.pinInput = "1234";
+      state.pinError = false;
+      render();
+      setTimeout(() => {
+        state.pinUnlocked = true;
+        state.pinInput = "";
+        SafePulse.showToast("PIN 1234 verificado · Expediente desbloqueado");
+        render();
+      }, 180);
+    },
     enterPin(digit) {
       if (state.pinInput.length >= 4) return;
       state.pinInput += digit;
@@ -1337,6 +1505,7 @@
           if (state.pinInput === "1234") {
             state.pinUnlocked = true;
             state.pinInput = "";
+            SafePulse.showToast("PIN 1234 verificado · Expediente desbloqueado");
           } else {
             state.pinError = true;
             state.pinInput = "";
@@ -1352,6 +1521,7 @@
     },
     unlockPin() {
       state.pinUnlocked = true;
+      SafePulse.showToast("Acceso biométrico verificado");
       render();
     },
     setCaseTab(tab) {
