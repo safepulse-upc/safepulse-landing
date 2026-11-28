@@ -62,7 +62,7 @@
     return `
       <header class="hidden h-[72px] shrink-0 items-center border-b border-slate-200 bg-white px-8 lg:flex">
         <div class="flex items-center gap-3">
-          <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#0284c7] text-white">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#0369a1] text-white">
             ${SafePulse.svg("shield", 22)}
           </span>
           <span class="text-[22px] font-extrabold text-slate-700">SafePulse</span>
@@ -120,7 +120,7 @@
               onclick="StudentApp.navMobile('${item.id}')"
               class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] sm:text-[14px] ${selected ? "bg-[#d1fae5] font-bold text-emerald-800" : "text-slate-500"}"
             >
-              <span class="text-[22px] ${selected ? "text-[#0284c7]" : ""}" aria-hidden="true">${item.icon}</span>${item.label}
+              <span class="text-[22px] ${selected ? "text-[#0369a1]" : ""}" aria-hidden="true">${item.icon}</span>${item.label}
             </button>
           `;
         }).join("")}
@@ -178,7 +178,7 @@
                   <div class="mt-2 flex gap-2">
                     <button
                       type="button"
-                      onclick="SafePulse.copyText('${esc(c.phone)}', 'Teléfono copiado')"
+                      onclick="StudentApp.copyContactPhone(${index})"
                       class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-bold"
                     >
                       Copiar teléfono
@@ -203,7 +203,7 @@
                 placeholder="Nombre (ej. Tía Ana)"
                 value="${esc(state.newContactName)}"
                 oninput="StudentApp.setNewContactField('name', this.value)"
-                class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-[#0284c7]"
+                class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-[#0369a1]"
               />
               <input
                 id="sp-contact-phone"
@@ -211,13 +211,13 @@
                 placeholder="Teléfono (ej. +51 999 888 777)"
                 value="${esc(state.newContactPhone)}"
                 oninput="StudentApp.setNewContactField('phone', this.value)"
-                class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-[#0284c7]"
+                class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-[#0369a1]"
               />
               <div class="flex gap-2">
                 <button type="button" onclick="StudentApp.cancelAddContact()" class="h-10 flex-1 rounded-lg border border-slate-200 bg-white text-[12px] font-bold">
                   Cancelar
                 </button>
-                <button type="button" onclick="StudentApp.saveNewContact()" class="h-10 flex-1 rounded-lg bg-[#0284c7] text-[12px] font-bold text-white">
+                <button type="button" onclick="StudentApp.saveNewContact()" class="h-10 flex-1 rounded-lg bg-[#0369a1] text-[12px] font-bold text-white">
                   Guardar
                 </button>
               </div>
@@ -227,7 +227,7 @@
               type="button"
               onclick="StudentApp.openAddContact()"
               ${state.contacts.length >= 3 ? "disabled" : ""}
-              class="mt-2 h-11 w-full rounded-xl border border-dashed border-sky-300 text-[12px] font-bold text-[#0284c7] disabled:cursor-default disabled:opacity-50"
+              class="mt-2 h-11 w-full rounded-xl border border-dashed border-sky-300 text-[12px] font-bold text-[#0369a1] disabled:cursor-default disabled:opacity-50"
             >
               ${state.contacts.length < 3 ? `+ Agregar contacto (${state.contacts.length} de 3)` : "Máximo de 3 contactos alcanzado"}
             </button>
@@ -266,7 +266,7 @@
             <button
               type="button"
               onclick="StudentApp.toggleGuardianLink(true)"
-              class="mt-2.5 h-10 w-full rounded-xl bg-[#0284c7] text-[12px] font-bold text-white hover:bg-sky-700"
+              class="mt-2.5 h-10 w-full rounded-xl bg-[#0369a1] text-[12px] font-bold text-white hover:bg-sky-900"
             >
               Aceptar vinculación (${esc(currentCode)})
             </button>
@@ -293,7 +293,7 @@
     return `
       <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-5 backdrop-blur-sm">
         <section class="w-full max-w-[480px] rounded-2xl bg-white p-6 shadow-xl">
-          <span class="grid h-12 w-12 place-items-center rounded-xl bg-[#e0f2fe] text-[#0284c7]">
+          <span class="grid h-12 w-12 place-items-center rounded-xl bg-[#e0f2fe] text-[#0369a1]">
             ${SafePulse.svg("lock", 25)}
           </span>
           <h1 class="mt-5 text-[22px] font-extrabold text-slate-800">
@@ -305,7 +305,7 @@
           <button
             type="button"
             onclick="StudentApp.acceptPrivacy()"
-            class="mt-6 h-12 w-full rounded-xl bg-[#0284c7] font-bold text-white shadow-md shadow-sky-200"
+            class="mt-6 h-12 w-full rounded-xl bg-[#0369a1] font-bold text-white shadow-md shadow-sky-200"
           >
             Entendido, continuar
           </button>
@@ -326,7 +326,7 @@
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
             <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur lg:hidden">
               <div class="flex items-center gap-3">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#20a7df] text-white">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#0369a1] text-white">
                   ${SafePulse.svg("shield", 24)}
                 </span>
                 <span class="text-[26px] font-bold tracking-[-0.04em] text-slate-700">SafePulse</span>
@@ -344,11 +344,11 @@
 
             <div class="mt-2 flex items-center justify-between">
               <p class="text-[15px] font-bold text-[#0369a1]">Hola, Colibrí Azul · Este es tu espacio seguro</p>
-              <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0284c7]">Alias anónimo</span>
+              <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">Alias anónimo</span>
             </div>
 
             <section class="mt-3 flex min-h-[92px] items-center gap-3 rounded-[24px] bg-gradient-to-r from-emerald-100 to-sky-100 px-4 sm:min-h-[108px] sm:gap-5 sm:px-6">
-              <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-[#059669] sm:h-16 sm:w-16">
+              <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-[#047857] sm:h-16 sm:w-16">
                 <span class="material-symbols-rounded text-[34px]" aria-hidden="true">spa</span>
               </span>
               <div>
@@ -364,7 +364,7 @@
             <button
               type="button"
               onclick="StudentApp.startBreathing()"
-              class="mt-3 flex min-h-[68px] items-center justify-center gap-3 rounded-[22px] bg-[#078dca] text-white shadow-lg shadow-sky-200 transition-colors hover:bg-sky-700 sm:min-h-[76px]"
+              class="mt-3 flex min-h-[68px] items-center justify-center gap-3 rounded-[22px] bg-[#0369a1] text-white shadow-lg shadow-sky-200 transition-colors hover:bg-sky-900 sm:min-h-[76px]"
             >
               <span class="material-symbols-rounded text-[32px]" aria-hidden="true">self_improvement</span>
               <div class="text-left">
@@ -378,7 +378,7 @@
                 type="button"
                 onclick="StudentApp.toggleSos()"
                 aria-label="Iniciar ejercicio SOS inmediato"
-                class="sos-pulse grid h-[164px] w-[164px] place-items-center rounded-full bg-gradient-to-br from-[#25afe6] to-[#0086c6] text-white transition-transform sm:h-[192px] sm:w-[192px] ${state.sosActive ? "scale-110 ring-4 ring-rose-400" : "hover:scale-105"}"
+                class="sos-pulse grid h-[164px] w-[164px] place-items-center rounded-full bg-gradient-to-br from-[#0284c7] to-[#0369a1] text-white transition-transform sm:h-[192px] sm:w-[192px] ${state.sosActive ? "scale-110 ring-4 ring-rose-400" : "hover:scale-105"}"
               >
                 <span class="text-center">
                   <strong class="block text-[42px] leading-none sm:text-[48px]">SOS</strong>
@@ -393,7 +393,7 @@
               href="tel:${safePrimaryTel}"
               class="mt-2 flex min-h-[56px] items-center justify-center gap-3 rounded-[20px] border-2 border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 hover:bg-slate-50 sm:text-[16px]"
             >
-              <span class="material-symbols-rounded text-[22px] text-[#0284c7]" aria-hidden="true">call</span>
+              <span class="material-symbols-rounded text-[22px] text-[#0369a1]" aria-hidden="true">call</span>
               Llamar a ${esc(primaryContact.name)}
             </a>
 
@@ -403,7 +403,7 @@
                   <h3 class="text-[16px] font-bold">¿Cómo te sientes hoy?</h3>
                   <p class="mt-0.5 text-[12px] text-slate-500">Tu registro es privado y usa tu alias.</p>
                 </div>
-                <span class="material-symbols-rounded text-[#0284c7]" aria-hidden="true">mood</span>
+                <span class="material-symbols-rounded text-[#0369a1]" aria-hidden="true">mood</span>
               </div>
               <div class="mt-3 grid grid-cols-5 gap-2">
                 ${["😢", "😔", "😐", "🙂", "😄"].map((emoji) => `
@@ -411,7 +411,7 @@
                     type="button"
                     onclick="StudentApp.setMood('${emoji}')"
                     aria-label="Registrar ánimo ${emoji}"
-                    class="grid h-12 place-items-center rounded-xl text-[24px] transition-all ${state.mood === emoji ? "bg-[#e0f2fe] ring-2 ring-[#0284c7] scale-105" : "bg-slate-50 hover:bg-slate-100"}"
+                    class="grid h-12 place-items-center rounded-xl text-[24px] transition-all ${state.mood === emoji ? "bg-[#e0f2fe] ring-2 ring-[#0369a1] scale-105" : "bg-slate-50 hover:bg-slate-100"}"
                   >
                     ${emoji}
                   </button>
@@ -501,7 +501,7 @@
             <div class="flex min-h-[292px] items-center justify-center sm:min-h-[360px]">
               <div class="grid h-[250px] w-[250px] place-items-center rounded-full bg-sky-50 transition-transform duration-1000 sm:h-[310px] sm:w-[310px] ${scaleClass}">
                 <div class="grid h-[200px] w-[200px] place-items-center rounded-full border border-emerald-300 bg-emerald-100/80 sm:h-[250px] sm:w-[250px]">
-                  <div class="grid h-[160px] w-[160px] place-items-center rounded-full border-4 border-[#0284c7] bg-sky-100/80 text-center sm:h-[200px] sm:w-[200px]">
+                  <div class="grid h-[160px] w-[160px] place-items-center rounded-full border-4 border-[#0369a1] bg-sky-100/80 text-center sm:h-[200px] sm:w-[200px]">
                     <span>
                       <strong class="block text-[32px] leading-none text-sky-700 sm:text-[40px]">
                         ${state.breathingRemaining === 0 ? "Listo" : phase}
@@ -519,7 +519,7 @@
               ${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}
             </strong>
             <div class="mt-4 h-3 overflow-hidden rounded-full bg-slate-200">
-              <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-[#0284c7] transition-[width] duration-1000" style="width: ${progress}%"></div>
+              <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-[#0369a1] transition-[width] duration-1000" style="width: ${progress}%"></div>
             </div>
 
             <div class="mt-6 grid grid-cols-3 gap-2 sm:gap-5">
@@ -528,7 +528,7 @@
                 onclick="StudentApp.toggleVibration()"
                 class="flex min-h-11 flex-col items-center gap-2 text-[12px] font-semibold sm:text-[15px] ${state.vibration ? "text-sky-700" : "text-slate-500"}"
               >
-                <span class="grid h-16 w-16 place-items-center rounded-full text-[28px] sm:h-[76px] sm:w-[76px] ${state.vibration ? "bg-sky-100 text-[#0284c7]" : "bg-slate-100"}">▮</span>
+                <span class="grid h-16 w-16 place-items-center rounded-full text-[28px] sm:h-[76px] sm:w-[76px] ${state.vibration ? "bg-sky-100 text-[#0369a1]" : "bg-slate-100"}">▮</span>
                 <span>Pulso háptico</span>
               </button>
               <button
@@ -536,7 +536,7 @@
                 onclick="StudentApp.toggleBreathingLofi()"
                 class="flex min-h-11 flex-col items-center gap-2 text-[12px] font-semibold sm:text-[15px] ${state.breathingLofi ? "text-sky-700" : "text-slate-500"}"
               >
-                <span class="grid h-16 w-16 place-items-center rounded-full text-[31px] sm:h-[76px] sm:w-[76px] ${state.breathingLofi ? "bg-sky-100 text-[#0284c7]" : "bg-slate-100"}">♪</span>
+                <span class="grid h-16 w-16 place-items-center rounded-full text-[31px] sm:h-[76px] sm:w-[76px] ${state.breathingLofi ? "bg-sky-100 text-[#0369a1]" : "bg-slate-100"}">♪</span>
                 Lo-fi
               </button>
               <button
@@ -554,7 +554,7 @@
             <button
               type="button"
               onclick="StudentApp.extendBreathing()"
-              class="mx-auto mt-6 flex min-h-11 items-center gap-2 text-[15px] font-semibold text-[#0284c7] sm:text-[17px]"
+              class="mx-auto mt-6 flex min-h-11 items-center gap-2 text-[15px] font-semibold text-[#0369a1] sm:text-[17px]"
             >
               <span class="grid h-7 w-7 place-items-center rounded-full border-2 border-current text-[24px] leading-none">+</span>
               Extender 1 minuto más
@@ -605,7 +605,7 @@
               </header>
 
               <section class="mt-2 flex min-h-[88px] items-center gap-3 rounded-[22px] border-2 border-slate-200 px-4 sm:min-h-[104px] sm:gap-5 sm:px-6">
-                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#d1fae5] text-[#059669] sm:h-14 sm:w-14">
+                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#d1fae5] text-[#047857] sm:h-14 sm:w-14">
                   ${SafePulse.svg("eyeOff", 28)}
                 </span>
                 <div class="min-w-0 flex-1">
@@ -622,7 +622,7 @@
                   aria-checked="${state.anonymous}"
                   aria-label="Enviar como anónimo"
                   onclick="StudentApp.toggleAnonymous()"
-                  class="relative h-11 w-[76px] shrink-0 rounded-full transition-colors ${state.anonymous ? "bg-[#059669]" : "bg-slate-300"}"
+                  class="relative h-11 w-[76px] shrink-0 rounded-full transition-colors ${state.anonymous ? "bg-[#047857]" : "bg-slate-300"}"
                 >
                   <span class="absolute top-1 h-9 w-9 rounded-full bg-white shadow transition-all ${state.anonymous ? "left-9" : "left-1"}"></span>
                 </button>
@@ -657,7 +657,7 @@
                 <span class="text-[17px] font-bold text-slate-700 sm:text-[20px]">Evidencia</span>
                 <span class="text-[12px] text-slate-500 sm:text-[14px]">Opcional</span>
               </div>
-              <label class="mt-2 grid min-h-[108px] cursor-pointer place-items-center rounded-[20px] border-[3px] border-dashed border-sky-200 bg-sky-50 text-center text-[#0284c7] hover:bg-sky-100 sm:min-h-[128px]">
+              <label class="mt-2 grid min-h-[108px] cursor-pointer place-items-center rounded-[20px] border-[3px] border-dashed border-sky-200 bg-sky-50 text-center text-[#0369a1] hover:bg-sky-100 sm:min-h-[128px]">
                 <input
                   type="file"
                   accept="image/*,video/*,.pdf"
@@ -695,14 +695,14 @@
                   <button
                     type="button"
                     onclick="StudentApp.checkTracking()"
-                    class="mt-2 h-11 w-full rounded-xl bg-[#0284c7] text-[12px] font-bold text-white"
+                    class="mt-2 h-11 w-full rounded-xl bg-[#0369a1] text-[12px] font-bold text-white"
                   >
                     Consultar
                   </button>
                   ${state.trackingSearched ? (
                     state.foundReport ? `
                       <div class="mt-3 rounded-lg bg-emerald-50 p-2.5 text-[12px]">
-                        <p class="font-bold text-[#059669]">Estado: ${esc(state.foundReport.status)}</p>
+                        <p class="font-bold text-[#047857]">Estado: ${esc(state.foundReport.status)}</p>
                         <p class="mt-1 text-slate-600">${esc(state.foundReport.type)}</p>
                         ${lastMsg ? `
                           <p class="mt-1 border-t border-emerald-200 pt-1 text-[11px] text-slate-700">
@@ -737,7 +737,7 @@
 
             <aside class="hidden w-[300px] shrink-0 space-y-3 pt-6 lg:block">
               <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                ${SafePulse.svg("lock", 24, "text-[#059669]")}
+                ${SafePulse.svg("lock", 24, "text-[#047857]")}
                 <h3 class="mt-3 font-bold">Tu privacidad primero</h3>
                 <p class="mt-2 text-[13px] leading-5 text-slate-500">
                   El reporte se envía directo al equipo de Psicología de tu institución educativa con código PIN anónimo.
@@ -781,7 +781,7 @@
 
             <div class="mt-3 flex justify-center sm:mt-5">
               <span class="grid h-[112px] w-[112px] place-items-center rounded-full bg-emerald-50 shadow-[inset_0_0_0_14px_rgba(209,250,229,0.75)] sm:h-[140px] sm:w-[140px]">
-                <span class="grid h-14 w-14 place-items-center rounded-full bg-[#059669] text-white sm:h-16 sm:w-16">
+                <span class="grid h-14 w-14 place-items-center rounded-full bg-[#047857] text-white sm:h-16 sm:w-16">
                   ${SafePulse.svg("check", 38)}
                 </span>
               </span>
@@ -798,8 +798,8 @@
               </strong>
               <button
                 type="button"
-                onclick="SafePulse.copyText('${esc(state.lastSentReportId)}', 'Código ${esc(state.lastSentReportId)} copiado')"
-                class="mx-auto mt-4 flex min-h-11 items-center gap-3 rounded-[16px] border-2 border-[#0284c7] bg-white px-5 text-[14px] font-semibold text-[#0284c7] sm:min-h-[52px] sm:text-[16px]"
+                onclick="StudentApp.copyLastReportId()"
+                class="mx-auto mt-4 flex min-h-11 items-center gap-3 rounded-[16px] border-2 border-[#0369a1] bg-white px-5 text-[14px] font-semibold text-[#0369a1] sm:min-h-[52px] sm:text-[16px]"
               >
                 <span class="material-symbols-rounded text-[20px]" aria-hidden="true">content_copy</span>
                 Copiar código
@@ -814,7 +814,7 @@
               ${steps.map((label, idx) => `
                 <div class="relative text-center">
                   ${idx < 2 ? `<span class="absolute left-1/2 top-[18px] h-[3px] w-full bg-slate-200"></span>` : ""}
-                  <span class="relative z-10 mx-auto grid h-[38px] w-[38px] place-items-center rounded-full border-[3px] ${idx <= stageIdx ? "border-[#059669] bg-[#059669] text-white" : "border-slate-300 bg-white text-transparent"}">
+                  <span class="relative z-10 mx-auto grid h-[38px] w-[38px] place-items-center rounded-full border-[3px] ${idx <= stageIdx ? "border-[#047857] bg-[#047857] text-white" : "border-slate-300 bg-white text-transparent"}">
                     ${SafePulse.svg("check", 22)}
                   </span>
                   <strong class="mt-3 block text-[12px] sm:text-[15px] ${idx <= stageIdx ? "text-slate-700" : "font-medium text-slate-500"}">
@@ -828,14 +828,14 @@
               <button
                 type="button"
                 onclick="StudentApp.refreshSentStatus()"
-                class="min-h-[56px] w-full rounded-[20px] bg-[#078dca] text-[18px] font-bold text-white shadow-xl shadow-sky-200 sm:min-h-[64px] sm:text-[20px]"
+                class="min-h-[56px] w-full rounded-[20px] bg-[#0369a1] text-[18px] font-bold text-white shadow-xl shadow-sky-200 sm:min-h-[64px] sm:text-[20px]"
               >
                 Comprobar estado actual
               </button>
               <button
                 type="button"
                 onclick="StudentApp.setView('containment')"
-                class="mt-2 min-h-11 w-full text-[15px] font-semibold text-[#0284c7] sm:text-[17px]"
+                class="mt-2 min-h-11 w-full text-[15px] font-semibold text-[#0369a1] sm:text-[17px]"
               >
                 Volver al inicio
               </button>
@@ -851,7 +851,7 @@
   function renderCamouflage() {
     const keys = ["C", "÷", "×", "−", "7", "8", "9", "+", "4", "5", "6", ".", "1", "2", "3", "0", "="];
     return `
-      <main class="min-h-screen bg-[#f8fafc] text-[#334155]">
+      <main class="min-h-screen bg-[#f8fafc] text-slate-700">
         <section class="mx-auto flex min-h-screen max-w-[390px] flex-col bg-white p-5 lg:hidden">
           <div class="flex items-center justify-between">
             <p class="text-[12px] font-bold text-slate-400">Calculadora</p>
@@ -865,7 +865,7 @@
               <button
                 type="button"
                 onclick="StudentApp.calcInput('${k}')"
-                class="h-14 rounded-xl text-[18px] font-bold ${k === "=" ? "col-span-4 bg-[#0284c7] text-white" : "bg-slate-100"}"
+                class="h-14 rounded-xl text-[18px] font-bold ${k === "=" ? "col-span-4 bg-[#0369a1] text-white" : "bg-slate-100"}"
               >
                 ${k}
               </button>
@@ -1025,6 +1025,15 @@
       state.newContactPhone = "";
       SafePulse.showToast("Contacto de confianza guardado");
       render();
+    },
+    copyContactPhone(idx) {
+      const contact = state.contacts[idx];
+      if (contact) {
+        SafePulse.copyText(contact.phone, "Teléfono copiado");
+      }
+    },
+    copyLastReportId() {
+      SafePulse.copyText(state.lastSentReportId, `Código ${state.lastSentReportId} copiado`);
     },
     removeContact(idx) {
       state.contacts.splice(idx, 1);

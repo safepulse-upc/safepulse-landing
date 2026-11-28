@@ -1,33 +1,42 @@
-# SafePulse · Plataforma de Convivencia y Bienestar Escolar 🛡️
+# SafePulse · Plataforma Web de Bienestar y Prevención Escolar
 
-![GitHub Pages Deployment](https://img.shields.io/badge/Status-Live-success?style=for-the-badge)
-![Proyecto UPC](https://img.shields.io/badge/UPC-Ingenier%C3%ADa%20de%20Sistemas-blue?style=for-the-badge)
+![Estado](https://img.shields.io/badge/Estado-Prototipo_Web_Funcional-047857?style=flat-square)
+![Accesibilidad](https://img.shields.io/badge/WCAG_2.2-AA_Compliant-0369a1?style=flat-square)
+![Despliegue](https://img.shields.io/badge/GitHub_Pages-Activo-334155?style=flat-square)
 
-Aplicación web responsiva multi-rol (versión escritorio y móvil) para la prevención, contención emocional y atención del ciberacoso escolar en tu institución educativa.
+**SafePulse** es una aplicación web responsiva diseñada para prevenir, detectar tempranamente y atender situaciones de ciberacoso escolar mediante contención emocional inmediata, reportes anónimos sin metadatos EXIF y acompañamiento familiar e institucional.
 
-## Vistas y segmentos incluidos
-- **Selector de rol (`index.html`):** Acceso diferenciado por perfil institucional y familiar.
-- **Portal y App Estudiante (`pages/estudiante.html`):** Contención emocional con alias anónimo, botón SOS, respiración guiada 4-7-8, reporte anónimo con código PIN y salida discreta.
-- **Portal y App Apoderado (`pages/apoderado.html`):** Validación institucional, vinculación consentida por código de 6 dígitos, resumen semanal de bienestar, alerta SOS con mapa condicional, expediente protegido con PIN y firma de actas.
-- **Panel Web y App Triaje Psicólogo / Tutor (`pages/psicologo.html`):** Tablero de clima escolar, buzón de alertas anonimizadas, gestión de tickets con visor seguro sin metadatos EXIF, chat asíncrono y métricas preventivas.
-
-
-🌐 **Landing Page Oficial:** [https://safepulse-upc.github.io/safepulse-landing/](https://safepulse-upc.github.io/safepulse-landing/)
+**Enlace activo en GitHub Pages:** https://safepulse-upc.github.io/safepulse-landing/
 
 ---
 
-## 🛠️ Tecnologías Utilizadas
+## Arquitectura Multirol
 
-- **HTML5 Semántico:** Estructuración accesible y compatible con lectores de pantalla.
-- **CSS3 (Mobile-First):** Diseño adaptable con Flexbox, CSS Grid y variables globales WCAG AA.
-- **Vanilla JavaScript (ES6+):** Lógica interactiva de respiración guiada y manipulación del DOM sin dependencias externas.
+La plataforma segmenta el acceso y las funcionalidades en tres vistas especializadas:
+
+1. **Estudiante (`pages/estudiante.html`):** Acceso anónimo sin contraseña bajo el alias **Colibrí Azul**, ejercicio de respiración guiada 4-7-8 de 1 minuto, botón SOS sincronizado, registro emocional diario, reporte anónimo con seguimiento por código PIN (`#SP-XXXX`), eliminación automática de metadatos EXIF y salida discreta con la tecla `Esc` (calculadora en móvil y apuntes escolares en escritorio).
+2. **Apoderado (`pages/apoderado.html`):** Portal familiar con validación institucional, vinculación consentida mediante código temporal de 6 dígitos y modo prueba parental, visualización de tendencias semanales por emojis sin acceso a diarios privados, descanso nocturno programado (20:00 a 06:00), mapa GPS condicional únicamente ante alerta SOS, expediente bloqueado por PIN (`1234`), firma digital de actas y canal de mensajería trazable.
+3. **Psicólogo / Tutor (`pages/psicologo.html`):** Panel institucional con inicio de sesión diferenciado, buzón de alertas anonimizadas, filtros por código, severidad y estado, bitácora de auditoría en tiempo real, visor seguro de evidencias sin descarga local, mensajería bidireccional hacia el PIN del estudiante y métricas preventivas por aula.
 
 ---
 
-## 📂 Arquitectura del Proyecto
+## Stack Tecnológico
+
+* **HTML5 semántico:** Landmarks (`<header>`, `<nav>`, `<main>`, `<aside>`, `<section>`, `<article>`), etiquetas ARIA y enlaces de salto por teclado (`.skip-link`).
+* **Tailwind CSS (CDN) + CSS3 personalizado (`css/styles.css`):** Diseño *mobile-first*, contraste WCAG 2.2 AA (`>= 4.5:1`), objetivos táctiles mínimos de `44 × 44 px`, modo oscuro (`html.dark`), texto ampliado (`A+`), soporte para `prefers-reduced-motion` y estilos de impresión (`@media print`).
+* **Vanilla JavaScript (ES6+):** Arquitectura modular sin frameworks pesados, persistencia reactiva y sincronización entre pestañas mediante `localStorage` (`safepulse_db_v1`), síntesis de audio ambiental con Web Audio API y asistente virtual contextual por rol.
+
+---
+
+## Estructura del Repositorio (13 archivos)
 
 ```text
 safepulse-landing/
+├── .gitattributes
+├── .gitignore
+├── favicon.ico
+├── index.html
+├── README.md
 ├── css/
 │   └── styles.css
 ├── js/
@@ -35,12 +44,7 @@ safepulse-landing/
 │   ├── estudiante.js
 │   ├── psicologo.js
 │   └── utils.js
-├── pages/
-│   ├── apoderado.html
-│   ├── estudiante.html
-│   └── psicologo.html
-├── .gitignore
-├── favicon.ico
-├── index.html
-└── README.md
-```
+└── pages/
+    ├── apoderado.html
+    ├── estudiante.html
+    └── psicologo.html

@@ -9,6 +9,10 @@ html.text-large {
   font-size: 112.5%;
 }
 
+html.text-large body {
+  zoom: 1.08;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -26,7 +30,7 @@ body {
   top: -100px;
   left: 16px;
   z-index: 100;
-  background: #0284c7;
+  background: #0369a1;
   color: #ffffff;
   padding: 12px 18px;
   border-radius: 12px;
@@ -118,6 +122,9 @@ html.dark body {
 }
 
 html.dark .bg-white,
+html.dark .bg-white\/80,
+html.dark .bg-white\/90,
+html.dark .bg-white\/95,
 html.dark .bg-slate-50,
 html.dark .bg-slate-100,
 html.dark .bg-slate-200,
