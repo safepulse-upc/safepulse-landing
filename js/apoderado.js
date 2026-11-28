@@ -188,7 +188,7 @@
             <button
               type="button"
               onclick="GuardianApp.quickDemoLogin()"
-              class="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-[#e0f2fe] text-[13px] font-bold text-[#0369a1] hover:bg-sky-200"
+              class="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-[#e0f2fe] px-3 text-[13px] font-bold text-[#0369a1] hover:bg-sky-200"
             >
               <span class="material-symbols-rounded text-[19px]" aria-hidden="true">bolt</span>
               Entrar rápido con cuenta demo (Carolina Rojas)
@@ -1379,6 +1379,19 @@
     }
   }
 
+  function evaluatePin() {
+    if (state.pinInput === "1234") {
+      state.pinUnlocked = true;
+      state.pinInput = "";
+      state.pinError = false;
+      SafePulse.showToast("PIN 1234 verificado · Expediente desbloqueado");
+    } else {
+      state.pinError = true;
+      state.pinInput = "";
+    }
+    render();
+  }
+
   window.GuardianApp = {
     setLoginField(field, val) {
       if (field === "email") state.loginEmail = val;
@@ -1488,12 +1501,7 @@
       state.pinInput = "1234";
       state.pinError = false;
       render();
-      setTimeout(() => {
-        state.pinUnlocked = true;
-        state.pinInput = "";
-        SafePulse.showToast("PIN 1234 verificado · Expediente desbloqueado");
-        render();
-      }, 180);
+      setTimeout(evaluatePin, 180);
     },
     enterPin(digit) {
       if (state.pinInput.length >= 4) return;
@@ -1501,17 +1509,7 @@
       state.pinError = false;
       render();
       if (state.pinInput.length === 4) {
-        setTimeout(() => {
-          if (state.pinInput === "1234") {
-            state.pinUnlocked = true;
-            state.pinInput = "";
-            SafePulse.showToast("PIN 1234 verificado · Expediente desbloqueado");
-          } else {
-            state.pinError = true;
-            state.pinInput = "";
-          }
-          render();
-        }, 180);
+        setTimeout(evaluatePin, 180);
       }
     },
     backspacePin() {
@@ -1521,6 +1519,8 @@
     },
     unlockPin() {
       state.pinUnlocked = true;
+      state.pinInput = "";
+      state.pinError = false;
       SafePulse.showToast("Acceso biométrico verificado");
       render();
     },
