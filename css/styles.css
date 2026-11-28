@@ -148,15 +148,31 @@ html.dark .bg-slate-50,
 html.dark .bg-slate-100,
 html.dark .bg-slate-200,
 html.dark .bg-slate-200\/70,
-html.dark [class*="bg-[#f8fafc]"],
-html.dark [class*="bg-[#e0f2fe]"],
-html.dark [class*="bg-[#d1fae5]"],
-html.dark [class*="bg-[#fff1f2]"],
-html.dark .bg-sky-50,
-html.dark .bg-sky-100,
-html.dark .bg-emerald-50,
-html.dark .bg-emerald-100 {
+html.dark [class*="bg-[#f8fafc]"] {
   background-color: #1e293b;
+  background-image: none;
+}
+
+html.dark [class*="bg-[#e0f2fe]"],
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/50,
+html.dark .bg-sky-50\/70,
+html.dark .bg-sky-100,
+html.dark .bg-sky-100\/80 {
+  background-color: #0c4a6e;
+  background-image: none;
+}
+
+html.dark [class*="bg-[#d1fae5]"],
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-100\/80 {
+  background-color: #064e3b;
+  background-image: none;
+}
+
+html.dark [class*="bg-[#fff1f2]"] {
+  background-color: #4c0519;
   background-image: none;
 }
 
@@ -183,6 +199,7 @@ html.dark [class*="bg-[#fee2e2]"] {
 
 html.dark .text-rose-600,
 html.dark .text-rose-700,
+html.dark .text-rose-800,
 html.dark .text-rose-900,
 html.dark [class*="text-[#b91c1c]"] {
   color: #fecdd3;
@@ -193,7 +210,7 @@ html.dark [class*="text-[#0369a1]"],
 html.dark [class*="text-[#036b9d]"],
 html.dark .text-sky-700,
 html.dark .text-sky-900 {
-  color: #7dd3fc;
+  color: #bae6fd;
 }
 
 html.dark [class*="text-[#047857]"],
@@ -201,10 +218,12 @@ html.dark [class*="text-[#059669]"],
 html.dark .text-emerald-700,
 html.dark .text-emerald-800,
 html.dark .text-emerald-900 {
-  color: #6ee7b7;
+  color: #a7f3d0;
 }
 
+html.dark [class*="from-sky-50"],
 html.dark [class*="from-sky-100"],
+html.dark [class*="from-slate-50"],
 html.dark [class*="from-[#e0f2fe]"],
 html.dark [class*="via-white"] {
   background-color: #0f172a;
@@ -231,6 +250,9 @@ html.dark .border-slate-300,
 html.dark .border-amber-200,
 html.dark .border-amber-300,
 html.dark .border-rose-200,
+html.dark .border-sky-200,
+html.dark .border-emerald-200,
+html.dark .border-emerald-300,
 html.dark [class*="ring-slate-200"],
 html.dark .ring-amber-200,
 html.dark .ring-rose-200,

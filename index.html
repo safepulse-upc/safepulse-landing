@@ -32,16 +32,20 @@
 
       <div class="flex flex-wrap items-center gap-2.5">
         <button
+          id="btn-theme-toggle"
           type="button"
-          onclick="SafePulse.toggleDarkMode()"
+          aria-pressed="false"
+          onclick="SafePulse.toggleDarkMode(); updateHomeUI();"
           class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
         >
-          <span class="material-symbols-rounded text-[19px]" aria-hidden="true">contrast</span>
-          Tema
+          <span id="icon-theme-toggle" class="material-symbols-rounded text-[19px]" aria-hidden="true">contrast</span>
+          <span id="label-theme-toggle">Tema</span>
         </button>
         <button
+          id="btn-text-toggle"
           type="button"
-          onclick="SafePulse.toggleLargeText()"
+          aria-pressed="false"
+          onclick="SafePulse.toggleLargeText(); updateHomeUI();"
           class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
         >
           <span class="material-symbols-rounded text-[19px]" aria-hidden="true">format_size</span>
@@ -150,20 +154,44 @@
 
   <script src="./js/utils.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    function updateHomeUI() {
+      const dark = SafePulse.isDarkMode();
+      const themeBtn = document.getElementById("btn-theme-toggle");
+      const themeIcon = document.getElementById("icon-theme-toggle");
+      const themeLabel = document.getElementById("label-theme-toggle");
+      if (themeBtn) themeBtn.setAttribute("aria-pressed", String(dark));
+      if (themeIcon) themeIcon.textContent = dark ? "light_mode" : "dark_mode";
+      if (themeLabel) themeLabel.textContent = dark ? "Claro" : "Oscuro";
+
+      const large = document.documentElement.classList.contains("text-large");
+      const textBtn = document.getElementById("btn-text-toggle");
+      if (textBtn) textBtn.setAttribute("aria-pressed", String(large));
+
       const roles = [
-        { key: "student", id: "badge-student" },
-        { key: "guardian", id: "badge-guardian" },
-        { key: "staff", id: "badge-staff" }
+        { key: "student", id: "badge-student", fallback: "Alias anónimo" },
+        { key: "guardian", id: "badge-guardian", fallback: "Login familiar" },
+        { key: "staff", id: "badge-staff", fallback: "Login institucional" }
       ];
-      roles.forEach(({ key, id }) => {
+      roles.forEach(({ key, id, fallback }) => {
         const session = SafePulse.getSession(key);
         const el = document.getElementById(id);
-        if (session && el) {
+        if (!el) return;
+        if (session) {
           el.textContent = "Sesión activa";
           el.className = "rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857]";
+        } else {
+          el.textContent = fallback;
+          el.className = "rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600";
         }
       });
+    }
+
+    document.addEventListener("DOMContentLoaded", updateHomeUI);
+    window.addEventListener("safepulse-db-updated", updateHomeUI);
+    window.addEventListener("storage", (e) => {
+      if (e.key === "safepulse_sessions_v1" || e.key === "safepulse_db_v1" || e.key === "safepulse-dark-mode" || e.key === "safepulse-large-text") {
+        updateHomeUI();
+      }
     });
   </script>
 </body>

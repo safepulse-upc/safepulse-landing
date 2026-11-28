@@ -57,3 +57,4 @@ safepulse-landing/
     ├── apoderado.html
     ├── estudiante.html
     └── psicologo.html
+```

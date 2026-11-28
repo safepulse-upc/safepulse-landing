@@ -263,27 +263,27 @@ window.SafePulse = (function () {
   function saveDB(data, options = {}) {
     writeStorage(STORAGE_KEY, JSON.stringify(data));
     if (!options.silent) {
-      window.dispatchEvent(new Event("safepulse-db-updated"));
+      window.dispatchEvent(new CustomEvent("safepulse-db-updated", { detail: { source: options.source || "app" } }));
     }
   }
 
-  function generateLinkCode() {
+  function generateLinkCode(options = {}) {
     const db = getDB();
     const n1 = Math.floor(100 + Math.random() * 900);
     const n2 = Math.floor(100 + Math.random() * 900);
     db.linkCode = `${n1} - ${n2}`;
     db.linkAccepted = false;
-    saveDB(db);
+    saveDB(db, options);
     return db.linkCode;
   }
 
-  function setLinkAccepted(accepted) {
+  function setLinkAccepted(accepted, options = {}) {
     const db = getDB();
     db.linkAccepted = Boolean(accepted);
-    saveDB(db);
+    saveDB(db, options);
   }
 
-  function recordStudentMood(emoji) {
+  function recordStudentMood(emoji, options = {}) {
     const db = getDB();
     const map = {
       "😢": { label: "Muy triste", height: 78 },
@@ -303,10 +303,10 @@ window.SafePulse = (function () {
         height: info.height
       };
     }
-    saveDB(db);
+    saveDB(db, options);
   }
 
-  function addReport({ type, description, anonymous, fileName }) {
+  function addReport({ type, description, anonymous, fileName }, options = {}) {
     const db = getDB();
     const randomNum = Math.floor(2042 + Math.random() * 7900);
     const id = `SP-${randomNum}`;
@@ -338,7 +338,7 @@ window.SafePulse = (function () {
     };
 
     db.reports.unshift(newReport);
-    saveDB(db);
+    saveDB(db, options);
     return newReport;
   }
 
@@ -351,11 +351,11 @@ window.SafePulse = (function () {
     }
   }
 
-  function setSosState(active) {
+  function setSosState(active, options = {}) {
     const db = getDB();
     db.sosActive = Boolean(active);
     if (active) db.sosTimestamp = Date.now();
-    saveDB(db);
+    saveDB(db, options);
   }
 
   async function stripImageExif(file) {
@@ -401,6 +401,16 @@ window.SafePulse = (function () {
     if (diffHours < 24) return `hace ${diffHours} h`;
     const diffDays = Math.floor(diffHours / 24);
     return diffDays === 1 ? "ayer" : `hace ${diffDays} días`;
+  }
+
+  function isTextSelectableInput(el) {
+    if (!el) return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName === "INPUT") {
+      const type = (el.type || "text").toLowerCase();
+      return ["text", "search", "url", "tel", "password"].includes(type);
+    }
+    return false;
   }
 
   let audioCtx = null;
@@ -869,6 +879,7 @@ window.SafePulse = (function () {
     svg,
     hydrateIcons,
     escapeHTML,
+    isTextSelectableInput,
     getDB,
     saveDB,
     getSession,

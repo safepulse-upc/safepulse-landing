@@ -3,6 +3,16 @@
   const esc = SafePulse.escapeHTML;
   const initialDB = SafePulse.getDB();
 
+  if (!SafePulse.getSession("student")) {
+    SafePulse.setSession("student", {
+      alias: initialDB.studentAlias || "Colibrí Azul"
+    });
+  }
+
+  function getStudentAlias() {
+    return SafePulse.getDB().studentAlias || "Colibrí Azul";
+  }
+
   function getPrivacyAccepted() {
     try {
       return window.localStorage.getItem("student-privacy-accepted") === "true";
@@ -35,6 +45,7 @@
     newContactPhone: "",
 
     breathingRemaining: 60,
+    breathingElapsed: 0,
     breathingPaused: false,
     vibration: true,
     breathingLofi: true,
@@ -56,10 +67,11 @@
     state.contacts = nextContacts.slice(0, 3);
     const db = SafePulse.getDB();
     db.studentContacts = state.contacts;
-    SafePulse.saveDB(db);
+    SafePulse.saveDB(db, { source: "student" });
   }
 
-  function syncFromDB() {
+  function syncFromDB(e) {
+    if (e && e.detail && e.detail.source === "student") return;
     const db = SafePulse.getDB();
     state.sosActive = Boolean(db.sosActive);
     if (Array.isArray(db.studentContacts) && db.studentContacts.length) {
@@ -230,7 +242,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-[20px] font-bold text-slate-800">Perfil anónimo</h2>
-            <p class="mt-0.5 text-[12px] text-slate-500">Alias: <strong>Colibrí Azul</strong> · Sin nombre ni login</p>
+            <p class="mt-0.5 text-[12px] text-slate-500">Alias: <strong>${esc(getStudentAlias())}</strong> · Sin nombre ni login</p>
           </div>
           <button
             type="button"
@@ -390,7 +402,7 @@
             Tu privacidad es nuestro compromiso
           </h1>
           <p class="mt-3 text-[15px] leading-6 text-slate-600">
-            Usas el alias anónimo <strong>Colibrí Azul</strong>. Tu nombre no aparece en reportes y las evidencias se procesan sin metadatos personales.
+            Usas el alias anónimo <strong>${esc(getStudentAlias())}</strong>. Tu nombre no aparece en reportes y las evidencias se procesan sin metadatos personales.
           </p>
           <button
             type="button"
@@ -433,7 +445,7 @@
             </header>
 
             <div class="mt-2 flex items-center justify-between">
-              <p class="text-[15px] font-bold text-[#0369a1]">Hola, Colibrí Azul · Este es tu espacio seguro</p>
+              <p class="text-[15px] font-bold text-[#0369a1]">Hola, ${esc(getStudentAlias())} · Este es tu espacio seguro</p>
               <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">Alias anónimo</span>
             </div>
 
@@ -539,9 +551,9 @@
   }
 
   function renderBreathing() {
-    const cycle = state.breathingRemaining % 19;
-    const phase = cycle > 15 ? "Inhala" : cycle > 8 ? "Sostén" : "Exhala";
-    const phaseSeconds = cycle > 15 ? cycle - 15 : cycle > 8 ? cycle - 8 : cycle || 8;
+    const cycle = state.breathingElapsed % 19;
+    const phase = cycle < 4 ? "Inhala" : cycle < 11 ? "Sostén" : "Exhala";
+    const phaseSeconds = cycle < 4 ? 4 - cycle : cycle < 11 ? 11 - cycle : 19 - cycle;
     const minutes = Math.floor(state.breathingRemaining / 60);
     const seconds = state.breathingRemaining % 60;
     const progress = Math.max(3, Math.min(100, (state.breathingRemaining / 60) * 100));
@@ -984,8 +996,9 @@
   function render() {
     const activeEl = document.activeElement;
     const activeId = activeEl && activeEl.id ? activeEl.id : null;
-    const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
-    const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+    const canSelect = SafePulse.isTextSelectableInput(activeEl);
+    const selStart = canSelect && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+    const selEnd = canSelect && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
 
     if (state.view === "breathing") root.innerHTML = renderBreathing();
     else if (state.view === "report") root.innerHTML = renderReport();
@@ -997,7 +1010,7 @@
       const nextEl = document.getElementById(activeId);
       if (nextEl && typeof nextEl.focus === "function") {
         nextEl.focus({ preventScroll: true });
-        if (selStart !== null && selEnd !== null && typeof nextEl.setSelectionRange === "function") {
+        if (selStart !== null && selEnd !== null && SafePulse.isTextSelectableInput(nextEl) && typeof nextEl.setSelectionRange === "function") {
           try {
             nextEl.setSelectionRange(selStart, selEnd);
           } catch {}
@@ -1064,8 +1077,9 @@
       render();
     },
     toggleGuardianLink(accepted) {
-      SafePulse.setLinkAccepted(accepted);
+      SafePulse.setLinkAccepted(accepted, { source: "student" });
       SafePulse.showToast(accepted ? "Vinculación familiar aceptada con éxito" : "Vinculación familiar revocada");
+      render();
     },
     acceptPrivacy() {
       setPrivacyAccepted();
@@ -1075,13 +1089,15 @@
     toggleSos() {
       const nextSos = !state.sosActive;
       state.sosActive = nextSos;
-      SafePulse.setSosState(nextSos);
+      SafePulse.setSosState(nextSos, { source: "student" });
       SafePulse.showToast(nextSos ? "Alerta SOS activada · Ubicación compartida con apoderado" : "Alerta SOS desactivada");
+      render();
     },
     setMood(emoji) {
       state.mood = emoji;
-      SafePulse.recordStudentMood(emoji);
+      SafePulse.recordStudentMood(emoji, { source: "student" });
       SafePulse.showToast(`Estado de ánimo ${emoji} registrado y sincronizado`);
+      render();
     },
     toggleLofi() {
       state.lofiPlaying = !state.lofiPlaying;
@@ -1112,6 +1128,7 @@
       state.newContactName = "";
       state.newContactPhone = "";
       SafePulse.showToast("Contacto de confianza guardado");
+      render();
     },
     copyContactPhone(idx) {
       const contact = state.contacts[idx];
@@ -1127,6 +1144,7 @@
       const next = state.contacts.filter((_, i) => i !== idx);
       persistContacts(next);
       SafePulse.showToast("Contacto eliminado");
+      render();
     },
     startBreathingTimerLoop() {
       clearInterval(state.breathingTimer);
@@ -1134,6 +1152,7 @@
         if (state.breathingPaused) return;
         if (state.breathingRemaining > 0) {
           state.breathingRemaining -= 1;
+          state.breathingElapsed += 1;
           if (state.breathingRemaining === 0) {
             clearInterval(state.breathingTimer);
             if (!state.lofiPlaying) SafePulse.setLofiAudio(false);
@@ -1144,6 +1163,7 @@
     },
     startBreathing() {
       state.breathingRemaining = 60;
+      state.breathingElapsed = 0;
       state.breathingPaused = false;
       state.view = "breathing";
       SafePulse.setCamouflageVisibility(false);
@@ -1219,7 +1239,7 @@
         description: state.description.trim(),
         anonymous: state.anonymous,
         fileName: state.fileName
-      });
+      }, { source: "student" });
       state.lastSentReportId = created.id;
       state.trackingCodeInput = created.id;
       state.description = "";
