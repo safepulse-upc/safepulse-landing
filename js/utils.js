@@ -25,6 +25,30 @@ window.SafePulse = (function () {
     ticket: '<path d="M2.5 3h11v3a2 2 0 0 0 0 4v3h-11v-3a2 2 0 0 0 0-4Zm5.5.5v1m0 2v1m0 2v1m0 2v.5" />'
   };
 
+  const memoryFallback = new Map();
+
+  function readStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return memoryFallback.has(key) ? memoryFallback.get(key) : null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    memoryFallback.set(key, String(value));
+    try {
+      window.localStorage.setItem(key, String(value));
+    } catch {}
+  }
+
+  function removeStorage(key) {
+    memoryFallback.delete(key);
+    try {
+      window.localStorage.removeItem(key);
+    } catch {}
+  }
+
   function escapeHTML(value) {
     return String(value ?? "")
       .replace(/&/g, "&amp;")
@@ -54,7 +78,7 @@ window.SafePulse = (function () {
 
   function getSessionsMap() {
     try {
-      const raw = window.localStorage.getItem(SESSIONS_KEY);
+      const raw = readStorage(SESSIONS_KEY);
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
@@ -69,7 +93,7 @@ window.SafePulse = (function () {
   function setSession(role, data) {
     const map = getSessionsMap();
     map[role] = { ...data, loggedInAt: Date.now() };
-    window.localStorage.setItem(SESSIONS_KEY, JSON.stringify(map));
+    writeStorage(SESSIONS_KEY, JSON.stringify(map));
     if (role === "student" && data && data.alias) {
       const db = getDB();
       db.studentAlias = data.alias;
@@ -81,15 +105,15 @@ window.SafePulse = (function () {
   function clearSession(role) {
     const map = getSessionsMap();
     delete map[role];
-    window.localStorage.setItem(SESSIONS_KEY, JSON.stringify(map));
+    writeStorage(SESSIONS_KEY, JSON.stringify(map));
   }
 
   function resetDemo() {
-    window.localStorage.removeItem(STORAGE_KEY);
-    window.localStorage.removeItem(SESSIONS_KEY);
-    window.localStorage.removeItem("student-privacy-accepted");
-    window.localStorage.removeItem("safepulse-dark-mode");
-    window.localStorage.removeItem("safepulse-large-text");
+    removeStorage(STORAGE_KEY);
+    removeStorage(SESSIONS_KEY);
+    removeStorage("student-privacy-accepted");
+    removeStorage("safepulse-dark-mode");
+    removeStorage("safepulse-large-text");
     saveDB(getDefaultData(), { silent: true });
     showToast("Demo reiniciada al estado inicial");
     setTimeout(() => {
@@ -183,7 +207,7 @@ window.SafePulse = (function () {
 
   function getDB() {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = readStorage(STORAGE_KEY);
       if (!raw) {
         const initial = getDefaultData();
         saveDB(initial, { silent: true });
@@ -201,7 +225,7 @@ window.SafePulse = (function () {
   }
 
   function saveDB(data, options = {}) {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    writeStorage(STORAGE_KEY, JSON.stringify(data));
     if (!options.silent) {
       window.dispatchEvent(new Event("safepulse-db-updated"));
     }
@@ -313,12 +337,36 @@ window.SafePulse = (function () {
   let lofiNodes = null;
   let lofiActive = false;
 
+  function stopLofiNodes() {
+    if (lofiNodes) {
+      lofiNodes.oscs.forEach((o) => {
+        try { o.stop(); } catch {}
+        try { o.disconnect(); } catch {}
+      });
+      lofiNodes.filters.forEach((f) => {
+        try { f.disconnect(); } catch {}
+      });
+      try { lofiNodes.masterGain.disconnect(); } catch {}
+    }
+    lofiNodes = null;
+    lofiActive = false;
+  }
+
   function setLofiAudio(play) {
-    if (play && !lofiActive) {
+    if (play) {
+      if (lofiActive && lofiNodes) {
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return true;
+      }
+      stopLofiNodes();
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === "suspended") audioCtx.resume();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
 
         const masterGain = audioCtx.createGain();
         masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
@@ -326,6 +374,7 @@ window.SafePulse = (function () {
         masterGain.connect(audioCtx.destination);
 
         const freqs = [174.61, 220.0, 261.63, 329.63];
+        const filters = [];
         const oscs = freqs.map((f) => {
           const osc = audioCtx.createOscillator();
           const filter = audioCtx.createBiquadFilter();
@@ -336,40 +385,32 @@ window.SafePulse = (function () {
           osc.connect(filter);
           filter.connect(masterGain);
           osc.start();
+          filters.push(filter);
           return osc;
         });
 
-        lofiNodes = { masterGain, oscs };
+        lofiNodes = { masterGain, oscs, filters };
         lofiActive = true;
       } catch {
         lofiActive = true;
       }
-    } else if (!play && lofiActive) {
-      try {
-        if (lofiNodes) {
-          lofiNodes.oscs.forEach((o) => {
-            try { o.stop(); } catch {}
-          });
-          lofiNodes.masterGain.disconnect();
-        }
-      } catch {}
-      lofiNodes = null;
-      lofiActive = false;
+    } else {
+      stopLofiNodes();
     }
     return lofiActive;
   }
 
   function isDarkMode() {
-    return window.localStorage.getItem("safepulse-dark-mode") === "true";
+    return readStorage("safepulse-dark-mode") === "true";
   }
 
   function isLargeText() {
-    return window.localStorage.getItem("safepulse-large-text") === "true";
+    return readStorage("safepulse-large-text") === "true";
   }
 
   function applyLargeText(enabled) {
     document.documentElement.classList.toggle("text-large", enabled);
-    window.localStorage.setItem("safepulse-large-text", String(enabled));
+    writeStorage("safepulse-large-text", String(enabled));
   }
 
   function toggleLargeText() {
@@ -380,7 +421,7 @@ window.SafePulse = (function () {
 
   function applyDarkMode(enabled) {
     document.documentElement.classList.toggle("dark", enabled);
-    window.localStorage.setItem("safepulse-dark-mode", String(enabled));
+    writeStorage("safepulse-dark-mode", String(enabled));
     document.querySelectorAll("[data-dark-switch]").forEach((btn) => {
       btn.setAttribute("aria-checked", String(enabled));
       const track = btn.querySelector("[data-dark-track]");
@@ -510,8 +551,8 @@ window.SafePulse = (function () {
     }
     if (role === "guardian") {
       return {
-        greeting: "Hola. Soy el asistente de orientación familiar de SafePulse. Puedo ayudarte con el código de vinculación, el PIN de expediente (1234) o el descanso nocturno.",
-        chips: ["¿Cómo funciona la vinculación?", "PIN de expediente", "Señales de ciberacoso", "Reiniciar datos demo"]
+        greeting: "Hola. Soy el asistente de orientación familiar de SafePulse. Puedo ayudarte con la vinculación consentida, el acceso al expediente o el descanso nocturno.",
+        chips: ["¿Cómo funciona la vinculación?", "Acceso al expediente", "Señales de ciberacoso", "Reiniciar datos demo"]
       };
     }
     if (role === "staff") {
@@ -551,7 +592,7 @@ window.SafePulse = (function () {
     if (/pin|codigo|código|seguimiento|estado|expediente/.test(q)) {
       if (role === "guardian") {
         return {
-          text: "El PIN de demostración para desbloquear el expediente y las actas de acuerdo es 1234. También tienes un botón rápido de autocompletado en la pantalla de Casos."
+          text: "El expediente de casos y actas requiere verificación en dos pasos o PIN. En la pantalla de Casos puedes ingresar tu clave o usar el acceso biométrico y el botón de demostración disponible."
         };
       }
       return {
@@ -582,7 +623,7 @@ window.SafePulse = (function () {
     }
     if (/apoderado/.test(q) && role === "home") {
       return {
-        text: "En el portal de Apoderado inicias sesión con credenciales familiares, vinculas tu cuenta con consentimiento y accedes al expediente con PIN 1234.",
+        text: "En el portal de Apoderado inicias sesión con credenciales familiares, vinculas tu cuenta con consentimiento y accedes al expediente protegido por PIN.",
         action: { label: "Ir a Login Apoderado", fn: "window.location.href='./pages/apoderado.html'" }
       };
     }

@@ -2,11 +2,25 @@
   const root = document.getElementById("student-root");
   const esc = SafePulse.escapeHTML;
 
+  function getPrivacyAccepted() {
+    try {
+      return window.localStorage.getItem("student-privacy-accepted") === "true";
+    } catch {
+      return false;
+    }
+  }
+
+  function setPrivacyAccepted() {
+    try {
+      window.localStorage.setItem("student-privacy-accepted", "true");
+    } catch {}
+  }
+
   const state = {
     view: "containment",
     profileOpen: false,
-    privacyModal: window.localStorage.getItem("student-privacy-accepted") !== "true",
-    sosActive: SafePulse.getDB().sosActive || false,
+    privacyModal: !getPrivacyAccepted(),
+    sosActive: Boolean(SafePulse.getDB().sosActive),
     mood: "",
     lofiPlaying: false,
     contacts: [
@@ -52,6 +66,69 @@
   });
 
   window.addEventListener("safepulse-db-updated", syncFromDB);
+
+  function evaluateSafeMath(rawExpr) {
+    const cleaned = rawExpr.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-").replace(/\s+/g, "");
+    if (!cleaned || /[^0-9+\-*/.]/.test(cleaned)) {
+      return "Error";
+    }
+    const tokens = [];
+    let numBuf = "";
+    for (let i = 0; i < cleaned.length; i += 1) {
+      const ch = cleaned[i];
+      if ((ch >= "0" && ch <= "9") || ch === ".") {
+        numBuf += ch;
+      } else if ("+-*/".includes(ch)) {
+        if (numBuf === "" && (ch === "-" || ch === "+") && (tokens.length === 0 || typeof tokens[tokens.length - 1] === "string")) {
+          numBuf = ch;
+        } else {
+          if (numBuf === "") return "Error";
+          const n = Number(numBuf);
+          if (!Number.isFinite(n)) return "Error";
+          tokens.push(n);
+          numBuf = "";
+          tokens.push(ch);
+        }
+      } else {
+        return "Error";
+      }
+    }
+    if (numBuf === "") return "Error";
+    const lastNum = Number(numBuf);
+    if (!Number.isFinite(lastNum)) return "Error";
+    tokens.push(lastNum);
+
+    const mulDivTokens = [];
+    let i = 0;
+    while (i < tokens.length) {
+      const item = tokens[i];
+      if (item === "*" || item === "/") {
+        const prev = mulDivTokens.pop();
+        const next = tokens[i + 1];
+        if (typeof prev !== "number" || typeof next !== "number") return "Error";
+        if (item === "/" && next === 0) return "Error";
+        mulDivTokens.push(item === "*" ? prev * next : prev / next);
+        i += 2;
+      } else {
+        mulDivTokens.push(item);
+        i += 1;
+      }
+    }
+
+    let acc = mulDivTokens[0];
+    if (typeof acc !== "number") return "Error";
+    for (let j = 1; j < mulDivTokens.length; j += 2) {
+      const op = mulDivTokens[j];
+      const val = mulDivTokens[j + 1];
+      if (typeof val !== "number") return "Error";
+      if (op === "+") acc += val;
+      else if (op === "-") acc -= val;
+      else return "Error";
+    }
+
+    if (!Number.isFinite(acc)) return "Error";
+    return String(Math.round(acc * 1e9) / 1e9);
+  }
 
   function renderDesktopHeader(activeTab) {
     const navItems = [
@@ -976,18 +1053,17 @@
     toggleGuardianLink(accepted) {
       SafePulse.setLinkAccepted(accepted);
       SafePulse.showToast(accepted ? "Vinculación familiar aceptada con éxito" : "Vinculación familiar revocada");
-      render();
     },
     acceptPrivacy() {
-      window.localStorage.setItem("student-privacy-accepted", "true");
+      setPrivacyAccepted();
       state.privacyModal = false;
       render();
     },
     toggleSos() {
-      state.sosActive = !state.sosActive;
-      SafePulse.setSosState(state.sosActive);
-      SafePulse.showToast(state.sosActive ? "Alerta SOS activada · Ubicación compartida con apoderado" : "Alerta SOS desactivada");
-      render();
+      const nextSos = !state.sosActive;
+      state.sosActive = nextSos;
+      SafePulse.setSosState(nextSos);
+      SafePulse.showToast(nextSos ? "Alerta SOS activada · Ubicación compartida con apoderado" : "Alerta SOS desactivada");
     },
     setMood(emoji) {
       state.mood = emoji;
@@ -1146,13 +1222,7 @@
       if (key === "C") {
         state.calcDisplay = "0";
       } else if (key === "=") {
-        try {
-          const expr = state.calcDisplay.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-").replace(/[^0-9+\-*/.]/g, "");
-          const result = Function(`"use strict";return (${expr})`)();
-          state.calcDisplay = Number.isFinite(result) ? String(result) : "Error";
-        } catch {
-          state.calcDisplay = "Error";
-        }
+        state.calcDisplay = evaluateSafeMath(state.calcDisplay);
       } else {
         state.calcDisplay = (state.calcDisplay === "0" || state.calcDisplay === "Error") ? key : state.calcDisplay + key;
       }

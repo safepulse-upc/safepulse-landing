@@ -17,7 +17,7 @@
     code: initialDB.linkCode || "482 - 915",
     countdownTimer: null,
     nightBlock: true,
-    sosAlertActive: initialDB.sosActive || false,
+    sosAlertActive: Boolean(initialDB.sosActive),
     mapZoom: 16,
     mapDetails: true,
     pinUnlocked: false,
@@ -512,7 +512,7 @@
 
   function renderSummary() {
     const db = SafePulse.getDB();
-    const isSos = state.sosAlertActive || db.sosActive;
+    const isSos = Boolean(state.sosAlertActive || db.sosActive);
     const moodWeek = (db.moodHistory || []).map((m) => [
       m.emoji,
       m.height,
@@ -669,7 +669,7 @@
 
   function renderSafety() {
     const db = SafePulse.getDB();
-    const isSos = state.sosAlertActive || db.sosActive;
+    const isSos = Boolean(state.sosAlertActive || db.sosActive);
     const zoom = state.mapZoom || 16;
     const delta = 0.004 * Math.pow(2, 16 - zoom);
     const lat = -12.0776;
@@ -1416,6 +1416,9 @@
       SafePulse.clearSession("guardian");
       state.session = null;
       state.pinUnlocked = false;
+      state.pinInput = "";
+      state.pinError = false;
+      state.trialMode = false;
       state.profileMenuOpen = false;
       state.screen = "registration";
       SafePulse.showToast("Sesión familiar cerrada");
@@ -1485,8 +1488,9 @@
       render();
     },
     toggleSosSimulation() {
-      state.sosAlertActive = !state.sosAlertActive;
-      SafePulse.setSosState(state.sosAlertActive);
+      const nextSos = !state.sosAlertActive;
+      state.sosAlertActive = nextSos;
+      SafePulse.setSosState(nextSos);
       render();
     },
     zoomMap(delta) {

@@ -13,6 +13,7 @@
     view: "inbox",
     selectedId: "SP-2041",
     search: "",
+    casesSearch: "",
     severityFilter: "all",
     statusFilter: "all",
     detailTab: "summary",
@@ -438,7 +439,20 @@
   }
 
   function renderCases() {
-    const reports = getReports();
+    const alias = SafePulse.getDB().studentAlias || "Colibrí Azul";
+    const q = state.casesSearch.trim().toLowerCase();
+    const reports = getReports().filter((r) => {
+      if (!q) return true;
+      return (
+        r.id.toLowerCase().includes(q) ||
+        r.type.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        alias.toLowerCase().includes(q) ||
+        "anónimo".includes(q) ||
+        "anonimo".includes(q)
+      );
+    });
+
     return `
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -454,6 +468,19 @@
             Exportar reporte anonimizado
           </button>
         </div>
+
+        <div class="mt-4">
+          <input
+            id="sp-cases-search"
+            type="search"
+            value="${esc(state.casesSearch)}"
+            oninput="StaffApp.setCasesSearch(this.value)"
+            placeholder="Filtrar por código, tipo, alias o descripción..."
+            aria-label="Filtrar casos"
+            class="h-11 w-full max-w-[380px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[13px] outline-none focus:border-[#0284c7]"
+          />
+        </div>
+
         ${state.exportNotice ? `<p class="mt-3 rounded-xl bg-[#d1fae5] px-4 py-2.5 text-[12px] font-bold text-[#047857]">${esc(state.exportNotice)}</p>` : ""}
 
         <div class="mt-4 overflow-x-auto">
@@ -462,16 +489,22 @@
               <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
                 <th class="py-2.5 pr-3">Código</th>
                 <th class="py-2.5 pr-3">Tipo</th>
+                <th class="py-2.5 pr-3">Alias</th>
                 <th class="py-2.5 pr-3">Severidad</th>
                 <th class="py-2.5 pr-3">Estado</th>
                 <th class="py-2.5">Acción</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              ${reports.map((r) => `
+              ${reports.length === 0 ? `
+                <tr>
+                  <td colspan="6" class="py-6 text-center text-[13px] text-slate-500">No hay casos que coincidan con la búsqueda.</td>
+                </tr>
+              ` : reports.map((r) => `
                 <tr>
                   <td class="py-3 pr-3 font-extrabold text-[#0284c7]">#${esc(r.id)}</td>
                   <td class="py-3 pr-3 font-semibold text-slate-700">${esc(r.type)}</td>
+                  <td class="py-3 pr-3 text-slate-600">${r.anonymous ? `${esc(alias)} (Anónimo)` : "Identificado"}</td>
                   <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${severityBadge(r.severity)}">${esc(r.severity)}</span></td>
                   <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadge(r.status)}">${esc(r.status)}</span></td>
                   <td class="py-3">
@@ -487,12 +520,20 @@
   }
 
   function renderMetrics() {
-    const bars = [
-      { label: "3.º Secundaria A", val: 28 },
-      { label: "3.º Secundaria B", val: 44 },
-      { label: "4.º Secundaria A", val: 19 },
-      { label: "5.º Secundaria A", val: 12 }
-    ];
+    const bars = state.metricsPeriod === "bim"
+      ? [
+          { label: "3.º Secundaria A", val: 36 },
+          { label: "3.º Secundaria B", val: 52 },
+          { label: "4.º Secundaria A", val: 29 },
+          { label: "5.º Secundaria A", val: 21 }
+        ]
+      : [
+          { label: "3.º Secundaria A", val: 28 },
+          { label: "3.º Secundaria B", val: 44 },
+          { label: "4.º Secundaria A", val: 19 },
+          { label: "5.º Secundaria A", val: 12 }
+        ];
+
     return `
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -689,6 +730,10 @@
       state.search = val;
       render();
     },
+    setCasesSearch(val) {
+      state.casesSearch = val;
+      render();
+    },
     setSeverityFilter(val) {
       state.severityFilter = val;
       render();
@@ -757,7 +802,34 @@
       render();
     },
     exportSummary() {
-      state.exportNotice = "Reporte estadístico anonimizado generado sin datos identificatorios.";
+      const reports = getReports();
+      const byStatus = {
+        Pendiente: reports.filter((r) => r.status === "Pendiente").length,
+        "En revisión": reports.filter((r) => r.status === "En revisión").length,
+        Atendido: reports.filter((r) => r.status === "Atendido").length
+      };
+      const payload = [
+        "SafePulse - Resumen Estadístico Anonimizado",
+        `Total de casos: ${reports.length}`,
+        `Pendientes: ${byStatus.Pendiente} | En revisión: ${byStatus["En revisión"]} | Atendidos: ${byStatus.Atendido}`,
+        "",
+        ...reports.map((r) => `#${r.id} | ${r.type} | Severidad: ${r.severity} | Estado: ${r.status}`)
+      ].join("\n");
+
+      try {
+        const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "safepulse-resumen-anonimizado.txt";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {}
+
+      state.exportNotice = "Reporte estadístico anonimizado descargado sin datos identificatorios.";
+      SafePulse.showToast("Reporte anonimizado listo");
       render();
     },
     setMetricsPeriod(val) {
