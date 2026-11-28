@@ -43,3 +43,4 @@ safepulse-landing/
 ├── favicon.ico
 ├── index.html
 └── README.md
+```
