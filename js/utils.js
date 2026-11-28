@@ -129,6 +129,37 @@ window.SafePulse = (function () {
       sosTimestamp: now - 60000,
       linkCode: "482 - 915",
       linkAccepted: false,
+      nightBlockEnabled: true,
+      studentContacts: [
+        { name: "Tía Rosa", phone: "+51 984 321 765" },
+        { name: "Hermano mayor", phone: "+51 912 345 678" }
+      ],
+      signedAgreements: ["AC-018"],
+      guardianMeeting: null,
+      guardianMessages: [
+        {
+          id: 1,
+          author: "school",
+          text: "Hola, Carolina. Soy Diego Morales, docente tutor de Martina. Quedo atento a cualquier consulta.",
+          date: "20 nov 2026",
+          time: "10:14 a. m."
+        },
+        {
+          id: 2,
+          author: "guardian",
+          text: "Gracias, profesor. ¿Cómo la vio hoy después de la tutoría grupal?",
+          date: "20 nov 2026",
+          time: "11:36 a. m.",
+          read: true
+        },
+        {
+          id: 3,
+          author: "school",
+          text: "Estuvo mucho más tranquila y participó con su equipo. Le comparto el acta de seguimiento para su revisión.",
+          date: "20 nov 2026",
+          time: "12:05 p. m."
+        }
+      ],
       moodHistory: [
         { day: "Lun", emoji: "🙂", label: "Tranquilo", height: 56 },
         { day: "Mar", emoji: "😐", label: "Neutro", height: 45 },
@@ -206,21 +237,25 @@ window.SafePulse = (function () {
   }
 
   function getDB() {
+    const def = getDefaultData();
     try {
       const raw = readStorage(STORAGE_KEY);
       if (!raw) {
-        const initial = getDefaultData();
-        saveDB(initial, { silent: true });
-        return initial;
+        saveDB(def, { silent: true });
+        return def;
       }
       const parsed = JSON.parse(raw);
-      if (!parsed.studentAlias) parsed.studentAlias = "Colibrí Azul";
-      if (!parsed.moodHistory) parsed.moodHistory = getDefaultData().moodHistory;
-      if (!parsed.linkCode) parsed.linkCode = "482 - 915";
-      if (typeof parsed.linkAccepted !== "boolean") parsed.linkAccepted = false;
-      return parsed;
+      return {
+        ...def,
+        ...parsed,
+        studentContacts: Array.isArray(parsed.studentContacts) ? parsed.studentContacts : def.studentContacts,
+        signedAgreements: Array.isArray(parsed.signedAgreements) ? parsed.signedAgreements : def.signedAgreements,
+        guardianMessages: Array.isArray(parsed.guardianMessages) ? parsed.guardianMessages : def.guardianMessages,
+        moodHistory: Array.isArray(parsed.moodHistory) ? parsed.moodHistory : def.moodHistory,
+        reports: Array.isArray(parsed.reports) ? parsed.reports : def.reports
+      };
     } catch {
-      return getDefaultData();
+      return def;
     }
   }
 
@@ -243,7 +278,7 @@ window.SafePulse = (function () {
 
   function setLinkAccepted(accepted) {
     const db = getDB();
-    db.linkAccepted = accepted;
+    db.linkAccepted = Boolean(accepted);
     saveDB(db);
   }
 
@@ -285,7 +320,7 @@ window.SafePulse = (function () {
       severity: isHigh ? "Alta" : "Media",
       status: "Pendiente",
       featured: isHigh ? "Atención Emocional" : "",
-      anonymous,
+      anonymous: Boolean(anonymous),
       fileName: fileName || "",
       createdAt: Date.now(),
       notes: "",
@@ -317,9 +352,43 @@ window.SafePulse = (function () {
 
   function setSosState(active) {
     const db = getDB();
-    db.sosActive = active;
+    db.sosActive = Boolean(active);
     if (active) db.sosTimestamp = Date.now();
     saveDB(db);
+  }
+
+  async function stripImageExif(file) {
+    if (!file || !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || "")) {
+      return file;
+    }
+    if (typeof document === "undefined" || typeof createImageBitmap !== "function") {
+      return file;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        bitmap.close?.();
+        return file;
+      }
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+
+      const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
+      const blob = await new Promise((resolve) => {
+        canvas.toBlob(resolve, outType, 0.92);
+      });
+      if (!blob) return file;
+      return new File([blob], file.name, {
+        type: outType,
+        lastModified: Date.now()
+      });
+    } catch {
+      return file;
+    }
   }
 
   function formatRelativeTime(timestamp) {
@@ -409,8 +478,8 @@ window.SafePulse = (function () {
   }
 
   function applyLargeText(enabled) {
-    document.documentElement.classList.toggle("text-large", enabled);
-    writeStorage("safepulse-large-text", String(enabled));
+    document.documentElement.classList.toggle("text-large", Boolean(enabled));
+    writeStorage("safepulse-large-text", String(Boolean(enabled)));
   }
 
   function toggleLargeText() {
@@ -420,10 +489,10 @@ window.SafePulse = (function () {
   }
 
   function applyDarkMode(enabled) {
-    document.documentElement.classList.toggle("dark", enabled);
-    writeStorage("safepulse-dark-mode", String(enabled));
+    document.documentElement.classList.toggle("dark", Boolean(enabled));
+    writeStorage("safepulse-dark-mode", String(Boolean(enabled)));
     document.querySelectorAll("[data-dark-switch]").forEach((btn) => {
-      btn.setAttribute("aria-checked", String(enabled));
+      btn.setAttribute("aria-checked", String(Boolean(enabled)));
       const track = btn.querySelector("[data-dark-track]");
       const thumb = btn.querySelector("[data-dark-thumb]");
       const icon = btn.closest("[data-dark-row]")?.querySelector("[data-dark-icon]");
@@ -585,14 +654,14 @@ window.SafePulse = (function () {
     }
     if (/report|denunc|acoso|ciberacoso|burla|amenaz/.test(q)) {
       return {
-        text: "Puedes enviar un reporte 100 % anónimo bajo tu alias sin que aparezca tu nombre. Al enviarlo recibirás un código PIN (como #SP-2041) para hacer seguimiento y chatear con psicología.",
+        text: "Puedes enviar un reporte 100 % anónimo bajo tu alias sin que aparezca tu nombre. Al enviarlo recibirás un código PIN de seguimiento para revisar el estado y leer respuestas de psicología.",
         action: role === "student" && window.StudentApp ? { label: "Ir a Reporte anónimo", fn: "StudentApp.setView('report'); SafePulse.toggleChatbot(false)" } : null
       };
     }
     if (/pin|codigo|código|seguimiento|estado|expediente/.test(q)) {
       if (role === "guardian") {
         return {
-          text: "El expediente de casos y actas requiere verificación en dos pasos o PIN. En la pantalla de Casos puedes ingresar tu clave o usar el acceso biométrico y el botón de demostración disponible."
+          text: "El expediente de casos y actas requiere verificación en dos pasos o PIN. En la pantalla de Casos puedes ingresar tu clave o usar la verificación biométrica."
         };
       }
       return {
@@ -612,7 +681,7 @@ window.SafePulse = (function () {
     }
     if (/exif|evidencia|visor|severidad|triaje|deriv/.test(q)) {
       return {
-        text: "Todas las imágenes adjuntas eliminan automáticamente sus metadatos EXIF (ubicación y dispositivo). El visor clínico bloquea descargas y registra cada visualización en la bitácora de auditoría."
+        text: "Las imágenes adjuntas pasan por saneamiento automático para eliminar metadatos EXIF. El visor clínico bloquea descargas y registra cada visualización en la bitácora de auditoría."
       };
     }
     if (/estudiante/.test(q) && role === "home") {
@@ -780,7 +849,7 @@ window.SafePulse = (function () {
   }
 
   function setCamouflageVisibility(isCamouflaged) {
-    botState.hiddenForCamouflage = isCamouflaged;
+    botState.hiddenForCamouflage = Boolean(isCamouflaged);
     if (isCamouflaged) botState.open = false;
     renderChatbot();
   }
@@ -808,6 +877,7 @@ window.SafePulse = (function () {
     addReport,
     updateReport,
     setSosState,
+    stripImageExif,
     formatRelativeTime,
     setLofiAudio,
     isDarkMode,

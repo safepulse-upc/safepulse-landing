@@ -1,6 +1,7 @@
 (function () {
   const root = document.getElementById("student-root");
   const esc = SafePulse.escapeHTML;
+  const initialDB = SafePulse.getDB();
 
   function getPrivacyAccepted() {
     try {
@@ -20,13 +21,15 @@
     view: "containment",
     profileOpen: false,
     privacyModal: !getPrivacyAccepted(),
-    sosActive: Boolean(SafePulse.getDB().sosActive),
+    sosActive: Boolean(initialDB.sosActive),
     mood: "",
     lofiPlaying: false,
-    contacts: [
-      { name: "Tía Rosa", phone: "+51 984 321 765" },
-      { name: "Hermano mayor", phone: "+51 912 345 678" }
-    ],
+    contacts: Array.isArray(initialDB.studentContacts) && initialDB.studentContacts.length
+      ? initialDB.studentContacts.slice(0, 3)
+      : [
+          { name: "Tía Rosa", phone: "+51 984 321 765" },
+          { name: "Hermano mayor", phone: "+51 912 345 678" }
+        ],
     addingContact: false,
     newContactName: "",
     newContactPhone: "",
@@ -49,9 +52,19 @@
     calcDisplay: "0"
   };
 
+  function persistContacts(nextContacts) {
+    state.contacts = nextContacts.slice(0, 3);
+    const db = SafePulse.getDB();
+    db.studentContacts = state.contacts;
+    SafePulse.saveDB(db, { silent: true });
+  }
+
   function syncFromDB() {
     const db = SafePulse.getDB();
     state.sosActive = Boolean(db.sosActive);
+    if (Array.isArray(db.studentContacts) && db.studentContacts.length) {
+      state.contacts = db.studentContacts.slice(0, 3);
+    }
     if (state.trackingSearched && state.trackingCodeInput) {
       const code = state.trackingCodeInput.trim().toUpperCase();
       state.foundReport = (db.reports || []).find((r) => r.id.toUpperCase() === code) || null;
@@ -1095,7 +1108,7 @@
         SafePulse.showToast("Completa nombre y teléfono");
         return;
       }
-      state.contacts.push({ name: state.newContactName.trim(), phone: state.newContactPhone.trim() });
+      persistContacts([...state.contacts, { name: state.newContactName.trim(), phone: state.newContactPhone.trim() }]);
       state.addingContact = false;
       state.newContactName = "";
       state.newContactPhone = "";
@@ -1112,7 +1125,9 @@
       SafePulse.copyText(state.lastSentReportId, `Código ${state.lastSentReportId} copiado`);
     },
     removeContact(idx) {
-      state.contacts.splice(idx, 1);
+      if (state.contacts.length <= 1) return;
+      const next = state.contacts.filter((_, i) => i !== idx);
+      persistContacts(next);
       SafePulse.showToast("Contacto eliminado");
       render();
     },
@@ -1178,11 +1193,12 @@
     setDescription(val) {
       state.description = val;
     },
-    setEvidence(input) {
+    async setEvidence(input) {
       const file = input.files && input.files[0];
       if (file) {
+        await SafePulse.stripImageExif(file);
         state.fileName = file.name;
-        SafePulse.showToast("Archivo cargado · Metadatos EXIF eliminados");
+        SafePulse.showToast("Archivo procesado · Metadatos EXIF eliminados");
         render();
       }
     },

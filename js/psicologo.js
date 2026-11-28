@@ -430,7 +430,7 @@
           ${(r.audit || []).map((a) => `
             <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-[12px]">
               <span class="font-semibold text-slate-700">${esc(a.text)}</span>
-              <span class="text-[11px] font-bold text-slate-400">${esc(a.time)}</span>
+              <span class="font-bold text-slate-400">${esc(a.time)}</span>
             </div>
           `).join("")}
         </div>
@@ -439,76 +439,50 @@
   }
 
   function renderCases() {
-    const alias = SafePulse.getDB().studentAlias || "Colibrí Azul";
     const q = state.casesSearch.trim().toLowerCase();
-    const reports = getReports().filter((r) => {
-      if (!q) return true;
-      return (
-        r.id.toLowerCase().includes(q) ||
-        r.type.toLowerCase().includes(q) ||
-        r.description.toLowerCase().includes(q) ||
-        alias.toLowerCase().includes(q) ||
-        "anónimo".includes(q) ||
-        "anonimo".includes(q)
-      );
-    });
+    const list = getReports().filter((r) => !q || r.id.toLowerCase().includes(q) || r.type.toLowerCase().includes(q) || r.description.toLowerCase().includes(q));
 
     return `
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-[18px] font-extrabold text-slate-800">Casos y seguimiento institucional</h2>
-            <p class="text-[12px] text-slate-500">Vista consolidada de incidentes registrados y estados de intervención.</p>
+            <h2 class="text-[18px] font-extrabold text-slate-800">Casos y seguimiento longitudinal</h2>
+            <p class="text-[12px] text-slate-500">Trazabilidad completa de estados, notas y respuestas anónimas</p>
           </div>
-          <button
-            type="button"
-            onclick="StaffApp.exportSummary()"
-            class="h-10 rounded-xl bg-[#0284c7] px-4 text-[12px] font-bold text-white hover:bg-sky-700"
-          >
-            Exportar reporte anonimizado
-          </button>
-        </div>
-
-        <div class="mt-4">
           <input
             id="sp-cases-search"
             type="search"
             value="${esc(state.casesSearch)}"
             oninput="StaffApp.setCasesSearch(this.value)"
-            placeholder="Filtrar por código, tipo, alias o descripción..."
-            aria-label="Filtrar casos"
-            class="h-11 w-full max-w-[380px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[13px] outline-none focus:border-[#0284c7]"
+            placeholder="Filtrar casos..."
+            class="h-11 w-full max-w-[260px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[13px] outline-none focus:border-[#0284c7]"
           />
         </div>
 
-        ${state.exportNotice ? `<p class="mt-3 rounded-xl bg-[#d1fae5] px-4 py-2.5 text-[12px] font-bold text-[#047857]">${esc(state.exportNotice)}</p>` : ""}
-
         <div class="mt-4 overflow-x-auto">
-          <table class="w-full text-left text-[13px]">
+          <table class="w-full min-w-[640px] border-collapse text-left text-[13px]">
             <thead>
-              <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
-                <th class="py-2.5 pr-3">Código</th>
-                <th class="py-2.5 pr-3">Tipo</th>
-                <th class="py-2.5 pr-3">Alias</th>
-                <th class="py-2.5 pr-3">Severidad</th>
-                <th class="py-2.5 pr-3">Estado</th>
-                <th class="py-2.5">Acción</th>
+              <tr class="border-b border-slate-200 text-[11px] uppercase tracking-[0.08em] text-slate-400">
+                <th class="py-3 pr-3">Código</th>
+                <th class="py-3 pr-3">Tipología</th>
+                <th class="py-3 pr-3">Severidad</th>
+                <th class="py-3 pr-3">Estado</th>
+                <th class="py-3 pr-3">Actualización</th>
+                <th class="py-3 text-right">Acción</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              ${reports.length === 0 ? `
-                <tr>
-                  <td colspan="6" class="py-6 text-center text-[13px] text-slate-500">No hay casos que coincidan con la búsqueda.</td>
-                </tr>
-              ` : reports.map((r) => `
+              ${list.map((r) => `
                 <tr>
                   <td class="py-3 pr-3 font-extrabold text-[#0284c7]">#${esc(r.id)}</td>
-                  <td class="py-3 pr-3 font-semibold text-slate-700">${esc(r.type)}</td>
-                  <td class="py-3 pr-3 text-slate-600">${r.anonymous ? `${esc(alias)} (Anónimo)` : "Identificado"}</td>
+                  <td class="py-3 pr-3 font-bold text-slate-800">${esc(r.type)}</td>
                   <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${severityBadge(r.severity)}">${esc(r.severity)}</span></td>
                   <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadge(r.status)}">${esc(r.status)}</span></td>
-                  <td class="py-3">
-                    <button type="button" onclick="StaffApp.openReportFromTable('${esc(r.id)}')" class="rounded-lg bg-[#e0f2fe] px-3 py-1.5 text-[11px] font-bold text-[#0369a1]">Gestionar</button>
+                  <td class="py-3 pr-3 text-slate-500">${SafePulse.formatRelativeTime(r.createdAt)}</td>
+                  <td class="py-3 text-right">
+                    <button type="button" onclick="StaffApp.openInInbox('${esc(r.id)}')" class="h-9 rounded-lg bg-[#e0f2fe] px-3 text-[12px] font-bold text-[#0369a1] hover:bg-sky-200">
+                      Gestionar
+                    </button>
                   </td>
                 </tr>
               `).join("")}
@@ -520,46 +494,62 @@
   }
 
   function renderMetrics() {
-    const bars = state.metricsPeriod === "bim"
-      ? [
-          { label: "3.º Secundaria A", val: 36 },
-          { label: "3.º Secundaria B", val: 52 },
-          { label: "4.º Secundaria A", val: 29 },
-          { label: "5.º Secundaria A", val: 21 }
-        ]
-      : [
-          { label: "3.º Secundaria A", val: 28 },
-          { label: "3.º Secundaria B", val: 44 },
-          { label: "4.º Secundaria A", val: 19 },
-          { label: "5.º Secundaria A", val: 12 }
-        ];
+    const isBim = state.metricsPeriod === "bim";
+    const gradeFactor = state.metricsGrade === "3b" ? 0.35 : state.metricsGrade === "4a" ? 0.4 : state.metricsGrade === "5b" ? 0.25 : 1;
+    const baseFactor = (isBim ? 1.8 : 1) * gradeFactor;
+
+    const scaleCount = (n) => Math.max(1, Math.round(n * baseFactor));
+    const scalePct = (pct) => Math.min(99, Math.max(40, Math.round(pct * (isBim ? 1.04 : 1))));
+
+    const rows = [
+      { aula: "3.º Secundaria B", alertas: scaleCount(11), resueltos: scalePct(82), clima: "Estable con seguimiento" },
+      { aula: "4.º Secundaria A", alertas: scaleCount(8), resueltos: scalePct(88), clima: "Favorable" },
+      { aula: "5.º Secundaria B", alertas: scaleCount(5), resueltos: scalePct(91), clima: "Preventivo activo" }
+    ];
 
     return `
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-[18px] font-extrabold text-slate-800">Métricas preventivas de convivencia</h2>
-            <p class="text-[12px] text-slate-500">Indicadores agregados y anónimos para planificación tutorial.</p>
+            <h2 class="text-[18px] font-extrabold text-slate-800">Métricas preventivas por grado y sección</h2>
+            <p class="text-[12px] text-slate-500">Indicadores agregados anonimizados sin identificación individual</p>
           </div>
-          <div class="flex gap-2">
-            <select onchange="StaffApp.setMetricsPeriod(this.value)" class="h-10 rounded-xl border border-slate-200 px-3 text-[12px] font-bold">
-              <option value="30d" ${state.metricsPeriod === "30d" ? "selected" : ""}>Últimos 30 días</option>
-              <option value="bim" ${state.metricsPeriod === "bim" ? "selected" : ""}>Bimestre actual</option>
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              onchange="StaffApp.setMetricsGrade(this.value)"
+              aria-label="Filtrar por grado y sección"
+              class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-bold text-slate-700"
+            >
+              <option value="all" ${state.metricsGrade === "all" ? "selected" : ""}>Todas las secciones</option>
+              <option value="3b" ${state.metricsGrade === "3b" ? "selected" : ""}>3.º Secundaria B</option>
+              <option value="4a" ${state.metricsGrade === "4a" ? "selected" : ""}>4.º Secundaria A</option>
+              <option value="5b" ${state.metricsGrade === "5b" ? "selected" : ""}>5.º Secundaria B</option>
             </select>
+            <button
+              type="button"
+              onclick="StaffApp.setMetricsPeriod('30d')"
+              class="h-10 rounded-xl px-3.5 text-[12px] font-bold ${!isBim ? "bg-[#0284c7] text-white" : "bg-slate-100 text-slate-600"}"
+            >
+              Últimos 30 días
+            </button>
+            <button
+              type="button"
+              onclick="StaffApp.setMetricsPeriod('bim')"
+              class="h-10 rounded-xl px-3.5 text-[12px] font-bold ${isBim ? "bg-[#0284c7] text-white" : "bg-slate-100 text-slate-600"}"
+            >
+              Bimestre completo
+            </button>
           </div>
         </div>
 
-        <div class="mt-6 space-y-3.5">
-          ${bars.map((b) => `
-            <div>
-              <div class="flex justify-between text-[12px] font-bold text-slate-700">
-                <span>${esc(b.label)}</span>
-                <span>${b.val}% de participación preventiva</span>
-              </div>
-              <div class="mt-1.5 h-3 overflow-hidden rounded-full bg-slate-100">
-                <div class="h-full rounded-full bg-[#0284c7]" style="width: ${b.val}%"></div>
-              </div>
-            </div>
+        <div class="mt-5 grid gap-4 md:grid-cols-3">
+          ${rows.map((row) => `
+            <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p class="text-[14px] font-extrabold text-slate-800">${esc(row.aula)}</p>
+              <p class="mt-2 text-[26px] font-extrabold text-[#0284c7]">${row.alertas} <span class="text-[12px] font-semibold text-slate-500">reportes registrados</span></p>
+              <p class="mt-1 text-[12px] font-bold text-[#047857]">${row.resueltos}% con plan o cierre oportuno</p>
+              <p class="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600">${esc(row.clima)}</p>
+            </article>
           `).join("")}
         </div>
       </section>
@@ -569,24 +559,37 @@
   function renderEvidenceModal(sel) {
     if (!state.evidenceModalOpen || !sel) return "";
     return `
-      <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-5 backdrop-blur-sm">
-        <section class="w-full max-w-[480px] rounded-2xl bg-white p-6 shadow-xl">
+      <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <section class="w-full max-w-[460px] rounded-2xl bg-white p-6 shadow-2xl">
           <div class="flex items-center justify-between">
-            <h3 class="text-[17px] font-extrabold text-slate-800">Visor seguro · Caso #${esc(sel.id)}</h3>
+            <h3 class="text-[16px] font-extrabold text-slate-800">Visor seguro de evidencia · #${esc(sel.id)}</h3>
             <button type="button" onclick="StaffApp.closeEvidenceModal()" aria-label="Cerrar visor" class="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100">
               <span class="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
           </div>
           <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5 text-center">
-            <span class="material-symbols-rounded text-[42px] text-[#0284c7]" aria-hidden="true">verified_user</span>
-            <p class="mt-2 text-[14px] font-bold text-slate-800">${esc(sel.fileName || "captura_evidencia_anonima.png")}</p>
-            <p class="mt-1 text-[12px] text-slate-500">Metadatos EXIF eliminados · Sin datos personales del remitente</p>
+            <span class="material-symbols-rounded text-[40px] text-[#0284c7]" aria-hidden="true">shield_lock</span>
+            <p class="mt-2 text-[13px] font-bold text-slate-800">${esc(sel.fileName || "captura_evidencia_anonima.png")}</p>
+            <p class="mt-1 text-[11px] text-slate-500">Metadatos EXIF y GPS eliminados · Solo visualización autorizada</p>
           </div>
-          ${state.modalNotice ? `<p class="mt-3 rounded-xl bg-amber-100 px-3.5 py-2 text-[12px] font-bold text-amber-800">${esc(state.modalNotice)}</p>` : ""}
           <div class="mt-4 flex gap-2">
-            <button type="button" onclick="StaffApp.blockDownload()" class="h-11 flex-1 rounded-xl border border-slate-200 text-[12px] font-bold text-slate-600">Intentar descarga</button>
-            <button type="button" onclick="StaffApp.closeEvidenceModal()" class="h-11 flex-1 rounded-xl bg-[#0284c7] text-[12px] font-bold text-white">Cerrar</button>
+            <button
+              type="button"
+              onclick="StaffApp.blockDownload()"
+              class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 text-[12px] font-bold text-slate-600"
+            >
+              <span class="material-symbols-rounded text-[18px]" aria-hidden="true">block</span>
+              Descarga bloqueada
+            </button>
+            <button
+              type="button"
+              onclick="StaffApp.closeEvidenceModal()"
+              class="h-11 rounded-xl bg-[#0284c7] px-5 text-[12px] font-bold text-white"
+            >
+              Cerrar
+            </button>
           </div>
+          ${state.modalNotice ? `<p class="mt-2.5 text-center text-[12px] font-bold text-amber-700">${esc(state.modalNotice)}</p>` : ""}
         </section>
       </div>
     `;
@@ -604,51 +607,69 @@
     const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
 
     const sel = getSelectedReport();
-    let content = "";
-    if (state.view === "inbox") content = renderInbox();
-    else if (state.view === "cases") content = renderCases();
-    else content = renderMetrics();
+    const titleMap = {
+      inbox: "Buzón de alertas",
+      cases: "Casos y seguimiento",
+      metrics: "Métricas preventivas"
+    };
 
     root.innerHTML = `
       <div class="flex min-h-screen bg-[#f8fafc] text-[#334155]">
-        <div class="hidden lg:flex">${renderSidebar()}</div>
+        <div class="hidden lg:block">${renderSidebar()}</div>
 
         ${state.mobileDrawerOpen ? `
-          <div class="fixed inset-0 z-40 flex lg:hidden">
-            <div class="fixed inset-0 bg-slate-900/40" onclick="StaffApp.toggleMobileDrawer(false)"></div>
-            <div class="relative z-10 flex">${renderSidebar()}</div>
+          <div class="fixed inset-0 z-50 flex lg:hidden">
+            <div class="fixed inset-0 bg-slate-900/40" onclick="StaffApp.toggleDrawer(false)"></div>
+            <div class="relative z-10 flex h-full overflow-y-auto">${renderSidebar()}</div>
           </div>
         ` : ""}
 
         <div class="flex min-w-0 flex-1 flex-col">
           <header class="flex h-[68px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
             <div class="flex items-center gap-3">
-              <button type="button" onclick="StaffApp.toggleMobileDrawer(true)" aria-label="Abrir menú" class="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 lg:hidden">
-                ${SafePulse.svg("menu", 20)}
-              </button>
-              <h1 class="text-[18px] font-extrabold text-slate-800 lg:text-[21px]">
-                ${state.view === "inbox" ? "Buzón de alertas anonimizadas" : state.view === "cases" ? "Casos y seguimiento" : "Métricas preventivas"}
-              </h1>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="hidden rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857] sm:inline">Modo confidencial activo</span>
               <button
                 type="button"
-                onclick="StaffApp.logout()"
-                class="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[12px] font-bold text-slate-700 hover:bg-slate-100"
+                onclick="StaffApp.toggleDrawer(true)"
+                aria-label="Abrir menú"
+                class="grid h-11 w-11 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
               >
-                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
-                <span class="hidden sm:inline">Cerrar sesión</span>
+                ${SafePulse.svg("menu", 22)}
+              </button>
+              <div>
+                <h1 class="text-[19px] font-extrabold tracking-[-0.03em] text-slate-800 lg:text-[22px]">
+                  ${titleMap[state.view] || "Panel Institucional"}
+                </h1>
+                <p class="hidden text-[11px] text-slate-500 sm:block">
+                  ${esc((state.session && state.session.name) || "Lic. Lucía Rojas")} · Sincronización activa
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="StaffApp.exportCsv()"
+                class="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-[12px] font-bold text-slate-700 hover:bg-slate-50"
+              >
+                ${SafePulse.svg("download", 17)}
+                <span>Exportar CSV</span>
               </button>
             </div>
           </header>
 
-          <main class="flex-1 p-4 lg:p-8">
-            ${content}
+          ${state.exportNotice ? `
+            <div class="mx-4 mt-3 rounded-xl bg-[#d1fae5] px-4 py-2.5 text-[12px] font-bold text-[#047857] lg:mx-8">
+              ${esc(state.exportNotice)}
+            </div>
+          ` : ""}
+
+          <main class="flex-1 px-4 py-5 lg:px-8 lg:py-6">
+            ${state.view === "cases" ? renderCases() : state.view === "metrics" ? renderMetrics() : renderInbox()}
           </main>
         </div>
+
+        ${renderEvidenceModal(sel)}
       </div>
-      ${renderEvidenceModal(sel)}
     `;
 
     if (activeId) {
@@ -671,59 +692,53 @@
     },
     submitLogin() {
       const email = state.loginEmail.trim() || "lucia.rojas@colegio.edu.pe";
-      const isTutor = /diego|tutor/i.test(email);
-      const name = isTutor ? "Prof. Diego Morales" : "Lic. Lucía Rojas";
-      const roleTitle = isTutor ? "Docente Tutor · 3.º B" : "Psicología Escolar";
-      state.session = SafePulse.setSession("staff", { email, name, roleTitle });
-      SafePulse.showToast(`Sesión iniciada como ${name}`);
+      const isTutor = /tutor|diego|morales/i.test(email) || state.loginRoleTitle === "Tutoría de Aula";
+      state.session = SafePulse.setSession("staff", {
+        email,
+        name: isTutor ? "Mg. Diego Morales" : "Lic. Lucía Rojas",
+        roleTitle: isTutor ? "Tutoría de Aula" : "Psicología Escolar"
+      });
+      SafePulse.showToast("Sesión institucional iniciada");
       render();
     },
-    quickDemoLogin(preset) {
-      if (preset === "tutor") {
+    quickDemoLogin(kind) {
+      if (kind === "tutor") {
         state.loginEmail = "diego.morales@colegio.edu.pe";
-        state.loginPassword = "••••••••";
-        state.session = SafePulse.setSession("staff", {
-          email: state.loginEmail,
-          name: "Prof. Diego Morales",
-          roleTitle: "Docente Tutor · 3.º B"
-        });
+        state.loginRoleTitle = "Tutoría de Aula";
       } else {
         state.loginEmail = "lucia.rojas@colegio.edu.pe";
-        state.loginPassword = "••••••••";
-        state.session = SafePulse.setSession("staff", {
-          email: state.loginEmail,
-          name: "Lic. Lucía Rojas",
-          roleTitle: "Psicología Escolar"
-        });
+        state.loginRoleTitle = "Psicología Escolar";
       }
-      SafePulse.showToast(`Sesión iniciada como ${state.session.name}`);
-      render();
+      state.loginPassword = "••••••••";
+      this.submitLogin();
     },
     logout() {
       SafePulse.clearSession("staff");
       state.session = null;
       state.mobileDrawerOpen = false;
+      state.evidenceModalOpen = false;
+      state.view = "inbox";
       SafePulse.showToast("Sesión institucional cerrada");
       render();
     },
     setView(v) {
       state.view = v;
       state.mobileDrawerOpen = false;
+      state.exportNotice = "";
       render();
     },
-    toggleMobileDrawer(open) {
+    toggleDrawer(open) {
       state.mobileDrawerOpen = open;
       render();
     },
     selectReport(id) {
       state.selectedId = id;
-      state.detailTab = "summary";
+      state.modalNotice = "";
       render();
     },
-    openReportFromTable(id) {
+    openInInbox(id) {
       state.selectedId = id;
       state.view = "inbox";
-      state.detailTab = "summary";
       render();
     },
     setSearch(val) {
@@ -753,6 +768,7 @@
         audit: [{ time, text: `Severidad actualizada a: ${severity}` }, ...(r.audit || [])]
       }));
       SafePulse.showToast(`Severidad actualizada a ${severity}`);
+      render();
     },
     updateStatus(id, status) {
       const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
@@ -761,10 +777,11 @@
         audit: [{ time, text: `Estado cambiado a: ${status}` }, ...(r.audit || [])]
       }));
       SafePulse.showToast(`Estado actualizado a ${status}`);
+      render();
     },
     saveNotes(id, notes) {
       SafePulse.updateReport(id, () => ({ notes }), { silent: true });
-      SafePulse.showToast("Notas guardadas");
+      SafePulse.showToast("Notas clínicas guardadas");
     },
     setReplyText(val) {
       state.replyText = val;
@@ -774,22 +791,23 @@
       if (!text) return;
       const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       SafePulse.updateReport(id, (r) => ({
-        messages: [...(r.messages || []), { text, fromStaff: true, time }]
+        messages: [...(r.messages || []), { text, fromStaff: true, time }],
+        audit: [{ time, text: "Respuesta enviada al código de seguimiento" }, ...(r.audit || [])]
       }));
       state.replyText = "";
-      SafePulse.showToast("Mensaje enviado al canal anónimo");
+      SafePulse.showToast("Respuesta enviada al estudiante");
       render();
     },
     openEvidenceModal() {
       const sel = getSelectedReport();
-      state.modalNotice = "";
-      state.evidenceModalOpen = true;
       if (sel) {
         const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
         SafePulse.updateReport(sel.id, (r) => ({
-          audit: [{ time, text: "Evidencia abierta en visor seguro" }, ...(r.audit || [])]
-        }));
+          audit: [{ time, text: "Evidencia abierta en visor seguro (sin descarga)" }, ...(r.audit || [])]
+        }), { silent: true });
       }
+      state.modalNotice = "";
+      state.evidenceModalOpen = true;
       render();
     },
     closeEvidenceModal() {
@@ -798,42 +816,33 @@
       render();
     },
     blockDownload() {
-      state.modalNotice = "Descarga local bloqueada por protocolo de protección de datos.";
+      state.modalNotice = "La descarga de archivos está bloqueada por protocolo de privacidad.";
       render();
     },
-    exportSummary() {
-      const reports = getReports();
-      const byStatus = {
-        Pendiente: reports.filter((r) => r.status === "Pendiente").length,
-        "En revisión": reports.filter((r) => r.status === "En revisión").length,
-        Atendido: reports.filter((r) => r.status === "Atendido").length
-      };
-      const payload = [
-        "SafePulse - Resumen Estadístico Anonimizado",
-        `Total de casos: ${reports.length}`,
-        `Pendientes: ${byStatus.Pendiente} | En revisión: ${byStatus["En revisión"]} | Atendidos: ${byStatus.Atendido}`,
-        "",
-        ...reports.map((r) => `#${r.id} | ${r.type} | Severidad: ${r.severity} | Estado: ${r.status}`)
-      ].join("\n");
-
-      try {
-        const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "safepulse-resumen-anonimizado.txt";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch {}
-
-      state.exportNotice = "Reporte estadístico anonimizado descargado sin datos identificatorios.";
-      SafePulse.showToast("Reporte anonimizado listo");
+    setMetricsPeriod(period) {
+      state.metricsPeriod = period;
       render();
     },
-    setMetricsPeriod(val) {
-      state.metricsPeriod = val;
+    setMetricsGrade(grade) {
+      state.metricsGrade = grade;
+      render();
+    },
+    exportCsv() {
+      const rows = getReports();
+      const csvLines = [
+        "codigo,tipo,severidad,estado,anonimo",
+        ...rows.map((r) => `"${r.id}","${String(r.type).replace(/"/g, '""')}","${r.severity}","${r.status}",${r.anonymous}`)
+      ];
+      const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "safepulse-reportes.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      state.exportNotice = `Reporte CSV exportado (${rows.length} registros anonimizados).`;
       render();
     }
   };

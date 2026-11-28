@@ -16,7 +16,7 @@
     secondsLeft: 585,
     code: initialDB.linkCode || "482 - 915",
     countdownTimer: null,
-    nightBlock: true,
+    nightBlock: initialDB.nightBlockEnabled !== false,
     sosAlertActive: Boolean(initialDB.sosActive),
     mapZoom: 16,
     mapDetails: true,
@@ -25,37 +25,14 @@
     pinError: false,
     caseTab: "agreements",
     selectedAgreement: "AC-024",
-    signedAgreements: ["AC-018"],
+    signedAgreements: Array.isArray(initialDB.signedAgreements) ? [...initialDB.signedAgreements] : ["AC-018"],
     meetingModalOpen: false,
-    meetingDate: "2026-11-24",
-    meetingTime: "16:30",
-    meetingScheduled: false,
+    meetingDate: initialDB.guardianMeeting?.date || "2026-11-24",
+    meetingTime: initialDB.guardianMeeting?.time || "16:30",
+    meetingScheduled: Boolean(initialDB.guardianMeeting),
     chatInput: "",
     attachments: [{ id: "att-1", name: "captura_horario.jpg", url: "" }],
-    messages: [
-      {
-        id: 1,
-        author: "school",
-        text: "Hola, Carolina. Soy Diego Morales, docente tutor de Martina. Quedo atento a cualquier consulta.",
-        date: "20 nov 2026",
-        time: "10:14 a. m."
-      },
-      {
-        id: 2,
-        author: "guardian",
-        text: "Gracias, profesor. ¿Cómo la vio hoy después de la tutoría grupal?",
-        date: "20 nov 2026",
-        time: "11:36 a. m.",
-        read: true
-      },
-      {
-        id: 3,
-        author: "school",
-        text: "Estuvo mucho más tranquila y participó con su equipo. Le comparto el acta de seguimiento para su revisión.",
-        date: "20 nov 2026",
-        time: "12:05 p. m."
-      }
-    ],
+    messages: Array.isArray(initialDB.guardianMessages) ? [...initialDB.guardianMessages] : [],
     profileMenuOpen: false
   };
 
@@ -92,6 +69,18 @@
     state.sosAlertActive = Boolean(db.sosActive);
     state.code = db.linkCode || state.code;
     state.linked = Boolean(db.linkAccepted);
+    state.nightBlock = db.nightBlockEnabled !== false;
+    if (Array.isArray(db.signedAgreements)) {
+      state.signedAgreements = [...db.signedAgreements];
+    }
+    if (Array.isArray(db.guardianMessages)) {
+      state.messages = [...db.guardianMessages];
+    }
+    if (db.guardianMeeting) {
+      state.meetingScheduled = true;
+      state.meetingDate = db.guardianMeeting.date || state.meetingDate;
+      state.meetingTime = db.guardianMeeting.time || state.meetingTime;
+    }
     if (state.linked) clearInterval(state.countdownTimer);
     if (state.session) {
       render();
@@ -196,7 +185,7 @@
           </form>
 
           <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[12px]">
-            <span class="text-slate-500">PIN expediente demo: <strong class="text-slate-700">1234</strong></span>
+            <span class="text-slate-500">Acceso protegido por verificación en expediente</span>
             <button type="button" onclick="SafePulse.resetDemo()" class="font-bold text-amber-700 hover:underline">
               Reiniciar demo
             </button>
@@ -519,16 +508,6 @@
       `${m.day}: ${m.label}`
     ]);
 
-    const screenBars = [
-      ["Lun", 65, "2 h 15 min"],
-      ["Mar", 85, "2 h 50 min"],
-      ["Mié", 55, "1 h 50 min"],
-      ["Jue", 72, "2 h 25 min"],
-      ["Vie", 68, "2 h 15 min"],
-      ["Sáb", 60, "2 h 00 min"],
-      ["Dom", 48, "1 h 35 min"]
-    ];
-
     return `
       <main class="min-h-0 flex-1 overflow-y-auto px-5 pb-4 lg:grid lg:grid-cols-12 lg:content-start lg:gap-5 lg:px-8 lg:py-6">
         <div class="flex items-end justify-between pt-1 lg:col-span-12">
@@ -544,7 +523,7 @@
         <button
           type="button"
           onclick="GuardianApp.navigate('safety')"
-          class="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[#fee2e2] p-4 text-left text-rose-900 ring-1 ring-rose-200 transition-colors hover:bg-rose-100 lg:col-span-6 lg:mt-0"
+          class="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[#fee2e2] p-4 text-left text-rose-900 ring-1 ring-rose-200 transition-colors hover:bg-rose-100 lg:col-span-12 lg:mt-0"
         >
           <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#b91c1c]">
             <span class="material-symbols-rounded text-[24px]" aria-hidden="true">sos</span>
@@ -558,17 +537,7 @@
           <span class="material-symbols-rounded text-[20px] text-rose-500" aria-hidden="true">chevron_right</span>
         </button>
 
-        <div class="mt-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-4 text-amber-800 ring-1 ring-amber-200 lg:col-span-6 lg:mt-0">
-          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-amber-700">
-            <span class="material-symbols-rounded text-[24px]" aria-hidden="true">visibility</span>
-          </span>
-          <div class="min-w-0 flex-1">
-            <p class="text-[13px] font-extrabold">Alerta de fatiga visual (HU-035)</p>
-            <p class="mt-0.5 text-[12px]">Uso continuo de 65 min detectado · Se sugirió pausa visual de 5 min.</p>
-          </div>
-        </div>
-
-        <section class="mt-4 rounded-[24px] bg-[#334155] p-5 text-white shadow-sm lg:col-span-5 lg:mt-0">
+        <section class="mt-4 rounded-[24px] bg-[#334155] p-5 text-white shadow-sm lg:col-span-12 lg:mt-0">
           <div class="flex items-center gap-3">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-sky-200">
               <span class="material-symbols-rounded text-[24px]" aria-hidden="true">bedtime</span>
@@ -597,26 +566,6 @@
             <span class="material-symbols-rounded text-[16px] text-emerald-300" aria-hidden="true">${state.nightBlock ? "check_circle" : "pause_circle"}</span>
             ${state.nightBlock ? "Bloqueo nocturno activo de 20:00 a 06:00 todos los días" : "Programación nocturna en pausa"}
           </p>
-        </section>
-
-        <section class="mt-3 rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/80 lg:col-span-7 lg:mt-0">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-[15px] font-extrabold text-slate-800">Tiempo saludable (HU-040)</h2>
-              <p class="mt-0.5 text-[13px] font-bold text-[#0284c7]">2 h 15 min / meta 3 h</p>
-            </div>
-            <span class="rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857]">
-              Dentro de meta diaria
-            </span>
-          </div>
-          <div class="mt-4 grid h-[82px] grid-cols-7 items-end gap-2">
-            ${screenBars.map(([day, pct, label]) => `
-              <div class="flex h-full flex-col items-center justify-end gap-1" title="${esc(day)}: ${esc(label)}">
-                <span class="w-5 rounded-t-md bg-[#0284c7]" style="height: ${pct}%"></span>
-                <span class="text-[10px] font-bold text-slate-400">${esc(day)}</span>
-              </div>
-            `).join("")}
-          </div>
         </section>
 
         <section class="mt-4 rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/80 lg:col-span-8 lg:mt-0">
@@ -792,24 +741,13 @@
             Ingresa tu PIN de seguridad o usa biometría para acceder al expediente, incidentes y actas de acuerdo.
           </p>
 
-          <div class="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-[#e0f2fe] px-4 py-2.5 text-[#0369a1]">
-            <span class="text-[12px] font-bold">PIN de demostración: <strong class="text-[14px] tracking-widest">1234</strong></span>
-            <button
-              type="button"
-              onclick="GuardianApp.autofillDemoPin()"
-              class="min-h-8 rounded-xl bg-[#0284c7] px-3 py-1 text-[11px] font-extrabold text-white shadow-sm hover:bg-sky-700"
-            >
-              Autocompletar PIN (1234)
-            </button>
-          </div>
-
           <div class="mt-4 flex h-8 items-center justify-center gap-4">
             ${[0, 1, 2, 3].map((i) => `
               <span class="h-3.5 w-3.5 rounded-full border-2 ${state.pinInput.length > i ? "border-[#0284c7] bg-[#0284c7]" : state.pinError ? "border-rose-400" : "border-slate-300"}"></span>
             `).join("")}
           </div>
           <p class="h-5 text-[11px] font-semibold text-rose-600">
-            ${state.pinError ? "PIN incorrecto. Usa 1234." : ""}
+            ${state.pinError ? "PIN incorrecto. Verifica tu clave de seguridad." : ""}
           </p>
 
           <div class="mt-1 grid w-full max-w-[270px] grid-cols-3 gap-x-7 gap-y-3">
@@ -1384,7 +1322,7 @@
       state.pinUnlocked = true;
       state.pinInput = "";
       state.pinError = false;
-      SafePulse.showToast("PIN 1234 verificado · Expediente desbloqueado");
+      SafePulse.showToast("PIN verificado · Expediente desbloqueado");
     } else {
       state.pinError = true;
       state.pinInput = "";
@@ -1484,6 +1422,9 @@
     },
     toggleNightBlock() {
       state.nightBlock = !state.nightBlock;
+      const db = SafePulse.getDB();
+      db.nightBlockEnabled = state.nightBlock;
+      SafePulse.saveDB(db, { silent: true });
       SafePulse.showToast(state.nightBlock ? "Descanso nocturno 20:00–06:00 activado" : "Descanso nocturno pausado");
       render();
     },
@@ -1500,12 +1441,6 @@
     toggleMapDetails() {
       state.mapDetails = !state.mapDetails;
       render();
-    },
-    autofillDemoPin() {
-      state.pinInput = "1234";
-      state.pinError = false;
-      render();
-      setTimeout(evaluatePin, 180);
     },
     enterPin(digit) {
       if (state.pinInput.length >= 4) return;
@@ -1539,6 +1474,9 @@
     signAgreement(id) {
       if (!state.signedAgreements.includes(id)) {
         state.signedAgreements.push(id);
+        const db = SafePulse.getDB();
+        db.signedAgreements = [...state.signedAgreements];
+        SafePulse.saveDB(db, { silent: true });
         SafePulse.showToast("Acta firmada digitalmente y bloqueada en solo lectura");
         render();
       }
@@ -1564,13 +1502,16 @@
     confirmMeeting() {
       state.meetingScheduled = true;
       state.meetingModalOpen = false;
+      const db = SafePulse.getDB();
+      db.guardianMeeting = { date: state.meetingDate, time: state.meetingTime };
+      SafePulse.saveDB(db, { silent: true });
       SafePulse.showToast(`Reunión solicitada para el ${state.meetingDate} a las ${state.meetingTime}`);
       render();
     },
     setChatInput(val) {
       state.chatInput = val;
     },
-    addFiles(fileList) {
+    async addFiles(fileList) {
       if (!fileList) return;
       const available = 5 - state.attachments.length;
       if (available <= 0) {
@@ -1578,10 +1519,11 @@
         return;
       }
       const chosen = Array.from(fileList).slice(0, available);
-      chosen.forEach((f) => {
+      for (const f of chosen) {
+        await SafePulse.stripImageExif(f);
         state.attachments.push({ id: `${f.name}-${Date.now()}-${Math.random()}`, name: f.name });
-      });
-      SafePulse.showToast("Capturas adjuntadas sin metadatos EXIF");
+      }
+      SafePulse.showToast("Capturas procesadas sin metadatos EXIF");
       render();
     },
     handleDrop(e) {
@@ -1609,6 +1551,9 @@
         time: now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }),
         read: true
       });
+      const db = SafePulse.getDB();
+      db.guardianMessages = [...state.messages];
+      SafePulse.saveDB(db, { silent: true });
       state.chatInput = "";
       state.attachments = [];
       SafePulse.showToast("Mensaje trazable enviado al tutor");

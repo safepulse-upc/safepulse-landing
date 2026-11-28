@@ -13,6 +13,26 @@ html.text-large body {
   font-size: 1.08rem;
 }
 
+html.text-large body [class*="text-[10px]"],
+html.text-large body [class*="text-[11px]"],
+html.text-large body [class*="text-[12px]"],
+html.text-large body [class*="text-[13px]"],
+html.text-large body [class*="text-[14px]"],
+html.text-large body [class*="text-[15px]"],
+html.text-large body [class*="text-[16px]"],
+html.text-large body [class*="text-[17px]"],
+html.text-large body [class*="text-[18px]"],
+html.text-large body [class*="text-[20px]"],
+html.text-large body [class*="text-[21px]"],
+html.text-large body [class*="text-[22px]"],
+html.text-large body [class*="text-[23px]"],
+html.text-large body [class*="text-[24px]"],
+html.text-large body [class*="text-[25px]"],
+html.text-large body [class*="text-[26px]"],
+html.text-large body [class*="text-[28px]"] {
+  font-size: 1.125em !important;
+}
+
 * {
   box-sizing: border-box;
 }
