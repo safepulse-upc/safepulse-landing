@@ -6,7 +6,7 @@
   const state = {
     session: initialSession,
     loginEmail: initialSession?.email || "lucia.rojas@colegio.edu.pe",
-    loginPassword: "••••••••",
+    loginPassword: "",
     loginRoleTitle: initialSession?.roleTitle || "Psicología Escolar",
     loginName: initialSession?.name || "Lic. Lucía Rojas",
 
@@ -89,7 +89,7 @@
                 required
                 value="${esc(state.loginPassword)}"
                 oninput="StaffApp.setLoginField('password', this.value)"
-                placeholder="••••••••"
+                placeholder="Ingresa tu contraseña"
                 class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-800 outline-none focus:border-[#0284c7]"
               />
             </div>
@@ -607,41 +607,38 @@
     const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
 
     const sel = getSelectedReport();
-    const titleMap = {
-      inbox: "Buzón de alertas",
-      cases: "Casos y seguimiento",
-      metrics: "Métricas preventivas"
-    };
+    let content = "";
+    if (state.view === "inbox") content = renderInbox();
+    else if (state.view === "cases") content = renderCases();
+    else content = renderMetrics();
 
     root.innerHTML = `
       <div class="flex min-h-screen bg-[#f8fafc] text-[#334155]">
-        <div class="hidden lg:block">${renderSidebar()}</div>
+        <div class="hidden lg:flex">${renderSidebar()}</div>
 
         ${state.mobileDrawerOpen ? `
-          <div class="fixed inset-0 z-50 flex lg:hidden">
+          <div class="fixed inset-0 z-40 flex lg:hidden">
             <div class="fixed inset-0 bg-slate-900/40" onclick="StaffApp.toggleDrawer(false)"></div>
-            <div class="relative z-10 flex h-full overflow-y-auto">${renderSidebar()}</div>
+            <div class="relative z-10 flex">${renderSidebar()}</div>
           </div>
         ` : ""}
 
         <div class="flex min-w-0 flex-1 flex-col">
-          <header class="flex h-[68px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
+          <header class="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:px-8">
             <div class="flex items-center gap-3">
               <button
                 type="button"
                 onclick="StaffApp.toggleDrawer(true)"
-                aria-label="Abrir menú"
-                class="grid h-11 w-11 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
+                aria-label="Abrir menú institucional"
+                class="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"
               >
-                ${SafePulse.svg("menu", 22)}
+                ${SafePulse.svg("menu", 20)}
               </button>
               <div>
-                <h1 class="text-[19px] font-extrabold tracking-[-0.03em] text-slate-800 lg:text-[22px]">
-                  ${titleMap[state.view] || "Panel Institucional"}
+                <h1 class="text-[17px] font-extrabold text-slate-800 lg:text-[20px]">
+                  ${state.view === "inbox" ? "Buzón de alertas anonimizadas" : state.view === "cases" ? "Casos y seguimiento" : "Métricas preventivas"}
                 </h1>
-                <p class="hidden text-[11px] text-slate-500 sm:block">
-                  ${esc((state.session && state.session.name) || "Lic. Lucía Rojas")} · Sincronización activa
-                </p>
+                <p class="hidden text-[11px] text-slate-500 sm:block">Sincronizado en tiempo real con el portal estudiantil</p>
               </div>
             </div>
 
@@ -658,13 +655,13 @@
           </header>
 
           ${state.exportNotice ? `
-            <div class="mx-4 mt-3 rounded-xl bg-[#d1fae5] px-4 py-2.5 text-[12px] font-bold text-[#047857] lg:mx-8">
+            <div class="mx-4 mt-4 rounded-xl bg-[#d1fae5] px-4 py-2.5 text-[12px] font-bold text-[#047857] lg:mx-8">
               ${esc(state.exportNotice)}
             </div>
           ` : ""}
 
-          <main class="flex-1 px-4 py-5 lg:px-8 lg:py-6">
-            ${state.view === "cases" ? renderCases() : state.view === "metrics" ? renderMetrics() : renderInbox()}
+          <main class="flex-1 p-4 lg:p-8">
+            ${content}
           </main>
         </div>
 
@@ -685,6 +682,14 @@
     }
   }
 
+  function appendAudit(id, text) {
+    const now = new Date();
+    const time = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+    SafePulse.updateReport(id, (prev) => ({
+      audit: [{ time, text }, ...(prev.audit || [])]
+    }));
+  }
+
   window.StaffApp = {
     setLoginField(field, val) {
       if (field === "email") state.loginEmail = val;
@@ -692,53 +697,38 @@
     },
     submitLogin() {
       const email = state.loginEmail.trim() || "lucia.rojas@colegio.edu.pe";
-      const isTutor = /tutor|diego|morales/i.test(email) || state.loginRoleTitle === "Tutoría de Aula";
-      state.session = SafePulse.setSession("staff", {
-        email,
-        name: isTutor ? "Mg. Diego Morales" : "Lic. Lucía Rojas",
-        roleTitle: isTutor ? "Tutoría de Aula" : "Psicología Escolar"
-      });
-      SafePulse.showToast("Sesión institucional iniciada");
+      const isTutor = /tutor|diego|morales/i.test(email);
+      const roleTitle = isTutor ? "Tutoría de Aula" : "Psicología Escolar";
+      const name = isTutor ? "Mg. Diego Morales" : "Lic. Lucía Rojas";
+      state.loginRoleTitle = roleTitle;
+      state.loginName = name;
+      state.session = SafePulse.setSession("staff", { email, roleTitle, name });
+      SafePulse.showToast(`Sesión iniciada como ${name}`);
       render();
     },
-    quickDemoLogin(kind) {
-      if (kind === "tutor") {
+    quickDemoLogin(profile) {
+      if (profile === "tutor") {
         state.loginEmail = "diego.morales@colegio.edu.pe";
-        state.loginRoleTitle = "Tutoría de Aula";
       } else {
         state.loginEmail = "lucia.rojas@colegio.edu.pe";
-        state.loginRoleTitle = "Psicología Escolar";
       }
-      state.loginPassword = "••••••••";
+      state.loginPassword = "";
       this.submitLogin();
     },
     logout() {
       SafePulse.clearSession("staff");
       state.session = null;
       state.mobileDrawerOpen = false;
-      state.evidenceModalOpen = false;
-      state.view = "inbox";
       SafePulse.showToast("Sesión institucional cerrada");
       render();
     },
     setView(v) {
       state.view = v;
       state.mobileDrawerOpen = false;
-      state.exportNotice = "";
       render();
     },
     toggleDrawer(open) {
       state.mobileDrawerOpen = open;
-      render();
-    },
-    selectReport(id) {
-      state.selectedId = id;
-      state.modalNotice = "";
-      render();
-    },
-    openInInbox(id) {
-      state.selectedId = id;
-      state.view = "inbox";
       render();
     },
     setSearch(val) {
@@ -757,31 +747,33 @@
       state.statusFilter = val;
       render();
     },
+    selectReport(id) {
+      state.selectedId = id;
+      state.modalNotice = "";
+      render();
+    },
+    openInInbox(id) {
+      state.selectedId = id;
+      state.view = "inbox";
+      render();
+    },
     setDetailTab(tab) {
       state.detailTab = tab;
       render();
     },
     updateSeverity(id, severity) {
-      const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-      SafePulse.updateReport(id, (r) => ({
-        severity,
-        audit: [{ time, text: `Severidad actualizada a: ${severity}` }, ...(r.audit || [])]
-      }));
-      SafePulse.showToast(`Severidad actualizada a ${severity}`);
-      render();
+      SafePulse.updateReport(id, () => ({ severity }), { silent: true });
+      appendAudit(id, `Severidad actualizada a ${severity}`);
+      SafePulse.showToast(`Severidad de #${id}: ${severity}`);
     },
     updateStatus(id, status) {
-      const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-      SafePulse.updateReport(id, (r) => ({
-        status,
-        audit: [{ time, text: `Estado cambiado a: ${status}` }, ...(r.audit || [])]
-      }));
-      SafePulse.showToast(`Estado actualizado a ${status}`);
-      render();
+      SafePulse.updateReport(id, () => ({ status }), { silent: true });
+      appendAudit(id, `Estado cambiado a ${status}`);
+      SafePulse.showToast(`Caso #${id} marcado como ${status}`);
     },
     saveNotes(id, notes) {
       SafePulse.updateReport(id, () => ({ notes }), { silent: true });
-      SafePulse.showToast("Notas clínicas guardadas");
+      SafePulse.showToast("Notas guardadas");
     },
     setReplyText(val) {
       state.replyText = val;
@@ -789,25 +781,20 @@
     sendReply(id) {
       const text = state.replyText.trim();
       if (!text) return;
-      const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-      SafePulse.updateReport(id, (r) => ({
-        messages: [...(r.messages || []), { text, fromStaff: true, time }],
-        audit: [{ time, text: "Respuesta enviada al código de seguimiento" }, ...(r.audit || [])]
+      const now = new Date();
+      const time = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      SafePulse.updateReport(id, (prev) => ({
+        messages: [...(prev.messages || []), { text, fromStaff: true, time }],
+        audit: [{ time, text: "Mensaje enviado al estudiante (PIN)" }, ...(prev.audit || [])]
       }));
       state.replyText = "";
-      SafePulse.showToast("Respuesta enviada al estudiante");
-      render();
+      SafePulse.showToast("Respuesta enviada al canal del estudiante");
     },
     openEvidenceModal() {
       const sel = getSelectedReport();
-      if (sel) {
-        const time = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-        SafePulse.updateReport(sel.id, (r) => ({
-          audit: [{ time, text: "Evidencia abierta en visor seguro (sin descarga)" }, ...(r.audit || [])]
-        }), { silent: true });
-      }
-      state.modalNotice = "";
       state.evidenceModalOpen = true;
+      state.modalNotice = "";
+      if (sel) appendAudit(sel.id, "Evidencia abierta en visor seguro (sin descarga)");
       render();
     },
     closeEvidenceModal() {
@@ -816,33 +803,41 @@
       render();
     },
     blockDownload() {
-      state.modalNotice = "La descarga de archivos está bloqueada por protocolo de privacidad.";
+      state.modalNotice = "Descarga local bloqueada por política de privacidad y protección de datos.";
       render();
     },
-    setMetricsPeriod(period) {
-      state.metricsPeriod = period;
+    setMetricsPeriod(p) {
+      state.metricsPeriod = p;
       render();
     },
-    setMetricsGrade(grade) {
-      state.metricsGrade = grade;
+    setMetricsGrade(g) {
+      state.metricsGrade = g;
       render();
     },
     exportCsv() {
-      const rows = getReports();
-      const csvLines = [
-        "codigo,tipo,severidad,estado,anonimo",
-        ...rows.map((r) => `"${r.id}","${String(r.type).replace(/"/g, '""')}","${r.severity}","${r.status}",${r.anonymous}`)
+      const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = [
+        ["codigo", "tipo", "severidad", "estado", "anonimo", "destacado", "fecha_iso", "notas"].join(","),
+        ...getReports().map((r) => [
+          csvEscape(r.id),
+          csvEscape(r.type),
+          csvEscape(r.severity),
+          csvEscape(r.status),
+          csvEscape(r.anonymous ? "si" : "no"),
+          csvEscape(r.featured || ""),
+          csvEscape(r.createdAt ? new Date(r.createdAt).toISOString() : ""),
+          csvEscape(r.notes || "")
+        ].join(","))
       ];
-      const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = "safepulse-reportes.csv";
-      document.body.appendChild(a);
       a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      state.exportNotice = `Reporte CSV exportado (${rows.length} registros anonimizados).`;
+      URL.revokeObjectURL(url);
+      state.exportNotice = "Archivo safepulse-reportes.csv exportado con columnas completas.";
+      SafePulse.showToast("CSV exportado correctamente");
       render();
     }
   };

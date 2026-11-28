@@ -12,7 +12,7 @@
 
 ## Arquitectura Multirol
 
-La plataforma segmenta el acceso y las funcionalidades en tres vistas especializadas:
+La plataforma segmenta el acceso y las funcionalidades en tres vistas especializadas a partir de `index.html`:
 
 1. **Estudiante (`pages/estudiante.html`):** Acceso anónimo sin contraseña bajo el alias **Colibrí Azul**, ejercicio de respiración guiada 4-7-8 de 1 minuto, botón SOS sincronizado, registro emocional diario, reporte anónimo con seguimiento por código PIN (`#SP-XXXX`), saneamiento de metadatos EXIF en imágenes y salida discreta con la tecla `Esc` (calculadora en móvil y apuntes escolares en escritorio).
 2. **Apoderado (`pages/apoderado.html`):** Portal familiar con validación institucional, vinculación consentida mediante código temporal de 6 dígitos y modo prueba parental, visualización de tendencias semanales por emojis sin acceso a diarios privados, descanso nocturno programado (20:00 a 06:00), mapa GPS condicional únicamente ante alerta SOS, expediente bloqueado por PIN, firma digital de actas y canal de mensajería trazable.
@@ -25,6 +25,15 @@ La plataforma segmenta el acceso y las funcionalidades en tres vistas especializ
 * **HTML5 semántico:** Landmarks (`<header>`, `<nav>`, `<main>`, `<aside>`, `<section>`, `<article>`), etiquetas ARIA y enlaces de salto por teclado (`.skip-link`).
 * **Tailwind CSS (CDN) + CSS3 personalizado (`css/styles.css`):** Diseño *mobile-first*, contraste WCAG 2.2 AA (`>= 4.5:1`), objetivos táctiles mínimos de `44 × 44 px`, modo oscuro (`html.dark`), texto ampliado (`A+` con `html.text-large`), soporte para `prefers-reduced-motion` y estilos de impresión (`@media print`).
 * **Vanilla JavaScript (ES6+):** Arquitectura modular sin frameworks pesados, persistencia reactiva y sincronización entre pestañas mediante `localStorage` (`safepulse_db_v1`), saneamiento de imágenes vía Canvas, síntesis de audio ambiental con Web Audio API y asistente virtual contextual por rol.
+
+---
+
+## Guía Rápida de Prueba (Demo y Sincronización)
+
+* **Estudiante:** Abre `pages/estudiante.html`, acepta el aviso de privacidad, registra estado de ánimo, activa SOS o envía un reporte anónimo para obtener su código `#SP-XXXX`.
+* **Apoderado:** Abre `pages/apoderado.html` y usa *"Entrar rápido con cuenta demo (Carolina Rojas)"* (o ingresa correo y contraseña propios). Puede probar vinculación, descanso nocturno, mapa SOS y expediente.
+* **Psicólogo / Tutor:** Abre `pages/psicologo.html` y usa *"Demo Psicóloga"* (`lucia.rojas@colegio.edu.pe`) o *"Demo Tutor"* (`diego.morales@colegio.edu.pe`) para filtrar casos, cambiar estados/severidad, responder al código del estudiante o exportar CSV.
+* **Reinicio:** Usa el botón **"Reiniciar demo"** en la cabecera de `index.html` o en los controles de accesibilidad para restaurar los datos iniciales de prueba.
 
 ---
 

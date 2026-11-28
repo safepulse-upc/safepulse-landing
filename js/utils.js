@@ -109,6 +109,7 @@ window.SafePulse = (function () {
   }
 
   function resetDemo() {
+    stopLofiNodes();
     removeStorage(STORAGE_KEY);
     removeStorage(SESSIONS_KEY);
     removeStorage("student-privacy-accepted");
@@ -419,6 +420,9 @@ window.SafePulse = (function () {
     }
     lofiNodes = null;
     lofiActive = false;
+    if (audioCtx && audioCtx.state === "running") {
+      audioCtx.suspend().catch(() => {});
+    }
   }
 
   function setLofiAudio(play) {

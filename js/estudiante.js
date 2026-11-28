@@ -56,7 +56,7 @@
     state.contacts = nextContacts.slice(0, 3);
     const db = SafePulse.getDB();
     db.studentContacts = state.contacts;
-    SafePulse.saveDB(db, { silent: true });
+    SafePulse.saveDB(db);
   }
 
   function syncFromDB() {
@@ -1082,7 +1082,6 @@
       state.mood = emoji;
       SafePulse.recordStudentMood(emoji);
       SafePulse.showToast(`Estado de ánimo ${emoji} registrado y sincronizado`);
-      render();
     },
     toggleLofi() {
       state.lofiPlaying = !state.lofiPlaying;
@@ -1113,7 +1112,6 @@
       state.newContactName = "";
       state.newContactPhone = "";
       SafePulse.showToast("Contacto de confianza guardado");
-      render();
     },
     copyContactPhone(idx) {
       const contact = state.contacts[idx];
@@ -1129,7 +1127,6 @@
       const next = state.contacts.filter((_, i) => i !== idx);
       persistContacts(next);
       SafePulse.showToast("Contacto eliminado");
-      render();
     },
     startBreathingTimerLoop() {
       clearInterval(state.breathingTimer);

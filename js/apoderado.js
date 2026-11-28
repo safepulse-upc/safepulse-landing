@@ -7,7 +7,7 @@
   const state = {
     session: initialSession,
     loginEmail: initialSession?.email || "carolina.rojas@correo.com",
-    loginPassword: "••••••••",
+    loginPassword: "",
     loginName: initialSession?.name || "Carolina Andrea Rojas Fuentes",
 
     screen: "registration",
@@ -161,7 +161,7 @@
                 required
                 value="${esc(state.loginPassword)}"
                 oninput="GuardianApp.setLoginField('password', this.value)"
-                placeholder="••••••••"
+                placeholder="Ingresa tu contraseña"
                 class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-800 outline-none focus:border-[#0284c7]"
               />
             </div>
@@ -652,9 +652,14 @@
 
         ${isSos ? `
           <section class="relative mt-4 h-[350px] overflow-hidden rounded-[26px] bg-slate-200 ring-1 ring-slate-300 lg:col-span-8 lg:mt-0 lg:h-[460px]">
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-600">
+              <span class="material-symbols-rounded text-[36px] text-[#0284c7]" aria-hidden="true">my_location</span>
+              <p class="mt-2 text-[13px] font-bold">Av. La Marina 1420, Lima (${lat}, ${lon})</p>
+              <p class="mt-1 text-[11px] text-slate-500">Cargando vista de mapa de referencia...</p>
+            </div>
             <iframe
               title="Ubicación en tiempo real de Martina"
-              class="h-full w-full border-0"
+              class="relative z-[1] h-full w-full border-0"
               loading="lazy"
               src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}"
             ></iframe>
@@ -1346,7 +1351,7 @@
     },
     quickDemoLogin() {
       state.loginEmail = "carolina.rojas@correo.com";
-      state.loginPassword = "••••••••";
+      state.loginPassword = "";
       this.submitLogin();
     },
     logout() {
@@ -1424,15 +1429,13 @@
       state.nightBlock = !state.nightBlock;
       const db = SafePulse.getDB();
       db.nightBlockEnabled = state.nightBlock;
-      SafePulse.saveDB(db, { silent: true });
+      SafePulse.saveDB(db);
       SafePulse.showToast(state.nightBlock ? "Descanso nocturno 20:00–06:00 activado" : "Descanso nocturno pausado");
-      render();
     },
     toggleSosSimulation() {
       const nextSos = !state.sosAlertActive;
       state.sosAlertActive = nextSos;
       SafePulse.setSosState(nextSos);
-      render();
     },
     zoomMap(delta) {
       state.mapZoom = Math.max(13, Math.min(18, (state.mapZoom || 16) + delta));
@@ -1476,9 +1479,8 @@
         state.signedAgreements.push(id);
         const db = SafePulse.getDB();
         db.signedAgreements = [...state.signedAgreements];
-        SafePulse.saveDB(db, { silent: true });
+        SafePulse.saveDB(db);
         SafePulse.showToast("Acta firmada digitalmente y bloqueada en solo lectura");
-        render();
       }
     },
     downloadFullRecord() {
@@ -1504,9 +1506,8 @@
       state.meetingModalOpen = false;
       const db = SafePulse.getDB();
       db.guardianMeeting = { date: state.meetingDate, time: state.meetingTime };
-      SafePulse.saveDB(db, { silent: true });
+      SafePulse.saveDB(db);
       SafePulse.showToast(`Reunión solicitada para el ${state.meetingDate} a las ${state.meetingTime}`);
-      render();
     },
     setChatInput(val) {
       state.chatInput = val;
@@ -1553,11 +1554,10 @@
       });
       const db = SafePulse.getDB();
       db.guardianMessages = [...state.messages];
-      SafePulse.saveDB(db, { silent: true });
+      SafePulse.saveDB(db);
       state.chatInput = "";
       state.attachments = [];
       SafePulse.showToast("Mensaje trazable enviado al tutor");
-      render();
     },
     toggleProfileMenu() {
       state.profileMenuOpen = !state.profileMenuOpen;
