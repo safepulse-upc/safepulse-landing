@@ -47,6 +47,8 @@ window.SafePulse = (function () {
     return {
       sosActive: false,
       sosTimestamp: now - 60000,
+      linkCode: "482 - 915",
+      linkAccepted: false,
       moodHistory: [
         { day: "Lun", emoji: "🙂", label: "Tranquilo", height: 56 },
         { day: "Mar", emoji: "😐", label: "Neutro", height: 45 },
@@ -133,6 +135,8 @@ window.SafePulse = (function () {
       }
       const parsed = JSON.parse(raw);
       if (!parsed.moodHistory) parsed.moodHistory = getDefaultData().moodHistory;
+      if (!parsed.linkCode) parsed.linkCode = "482 - 915";
+      if (typeof parsed.linkAccepted !== "boolean") parsed.linkAccepted = false;
       return parsed;
     } catch {
       return getDefaultData();
@@ -142,6 +146,22 @@ window.SafePulse = (function () {
   function saveDB(data) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     window.dispatchEvent(new Event("safepulse-db-updated"));
+  }
+
+  function generateLinkCode() {
+    const db = getDB();
+    const n1 = Math.floor(100 + Math.random() * 900);
+    const n2 = Math.floor(100 + Math.random() * 900);
+    db.linkCode = `${n1} - ${n2}`;
+    db.linkAccepted = false;
+    saveDB(db);
+    return db.linkCode;
+  }
+
+  function setLinkAccepted(accepted) {
+    const db = getDB();
+    db.linkAccepted = accepted;
+    saveDB(db);
   }
 
   function recordStudentMood(emoji) {
@@ -657,6 +677,8 @@ window.SafePulse = (function () {
     hydrateIcons,
     getDB,
     saveDB,
+    generateLinkCode,
+    setLinkAccepted,
     recordStudentMood,
     addReport,
     updateReport,

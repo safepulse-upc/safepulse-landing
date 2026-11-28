@@ -1,15 +1,16 @@
 (function () {
   const root = document.getElementById("guardian-root");
+  const initialDB = SafePulse.getDB();
 
   const state = {
     screen: "registration",
-    linked: false,
+    linked: Boolean(initialDB.linkAccepted),
     trialMode: false,
     secondsLeft: 585,
-    code: "482 - 915",
+    code: initialDB.linkCode || "482 - 915",
     countdownTimer: null,
     nightBlock: true,
-    sosAlertActive: SafePulse.getDB().sosActive || false,
+    sosAlertActive: initialDB.sosActive || false,
     mapZoom: 16,
     mapDetails: true,
     pinUnlocked: false,
@@ -81,7 +82,11 @@
 
   window.addEventListener("storage", (e) => {
     if (e.key === "safepulse_db_v1") {
-      state.sosAlertActive = SafePulse.getDB().sosActive || false;
+      const db = SafePulse.getDB();
+      state.sosAlertActive = db.sosActive || false;
+      state.code = db.linkCode || state.code;
+      state.linked = Boolean(db.linkAccepted);
+      if (state.linked) clearInterval(state.countdownTimer);
       render();
     }
   });
@@ -99,7 +104,7 @@
   function renderDesktopTrialBanner() {
     if (state.linked) return "";
     return `
-      <div class="hidden border-b border-amber-200 bg-amber-100 px-8 py-3 text-amber-800 lg:flex lg:items-center lg:justify-between">
+      <div class="no-print hidden border-b border-amber-200 bg-amber-100 px-8 py-3 text-amber-800 lg:flex lg:items-center lg:justify-between">
         <div class="flex items-center gap-3">
           <span class="material-symbols-rounded text-[22px]" aria-hidden="true">science</span>
           <div>
@@ -745,7 +750,7 @@
               Expediente, incidentes y actas de acuerdo
             </h1>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="no-print flex flex-wrap gap-2">
             <button
               type="button"
               onclick="GuardianApp.downloadFullRecord()"
@@ -780,7 +785,7 @@
           </div>
         </section>
 
-        <div class="mt-4 grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1 lg:hidden">
+        <div class="no-print mt-4 grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1 lg:hidden">
           <button
             type="button"
             onclick="GuardianApp.setCaseTab('agreements')"
@@ -799,7 +804,7 @@
 
         <div class="mt-5 grid gap-5 lg:grid-cols-12">
           <section class="${state.caseTab === "history" ? "hidden lg:block" : ""} lg:col-span-7">
-            <div class="mb-3 flex flex-wrap gap-2">
+            <div class="no-print mb-3 flex flex-wrap gap-2">
               ${AGREEMENTS.map((ag) => `
                 <button
                   type="button"
@@ -869,7 +874,7 @@
           </section>
 
           <div class="space-y-4 lg:col-span-5">
-            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section class="no-print rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h3 class="text-[15px] font-extrabold text-slate-800">Acciones del documento</h3>
               <div class="mt-3 space-y-2.5">
                 ${isSigned ? `
@@ -928,7 +933,7 @@
                 <a
                   href="tel:100"
                   aria-label="Llamar a Línea 100"
-                  class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#059669] text-white"
+                  class="no-print grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#059669] text-white"
                 >
                   <span class="material-symbols-rounded text-[20px]" aria-hidden="true">call</span>
                 </a>
@@ -938,7 +943,7 @@
         </div>
 
         ${state.meetingModalOpen ? `
-          <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-5 backdrop-blur-sm">
+          <div class="no-print fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-5 backdrop-blur-sm">
             <section class="w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl">
               <h2 class="text-[18px] font-extrabold text-slate-800">Agendar reunión con el tutor (HU-043)</h2>
               <p class="mt-1 text-[12px] text-slate-500">Coordina una cita presencial o virtual con Diego Morales.</p>
@@ -1101,7 +1106,7 @@
               <button
                 type="button"
                 onclick="window.print()"
-                class="flex h-9 items-center gap-1 rounded-lg bg-[#e0f2fe] px-3 text-[11px] font-bold text-[#0284c7]"
+                class="no-print flex h-9 items-center gap-1 rounded-lg bg-[#e0f2fe] px-3 text-[11px] font-bold text-[#0284c7]"
               >
                 <span class="material-symbols-rounded text-[16px]" aria-hidden="true">print</span>
                 Imprimir
@@ -1137,6 +1142,12 @@
     else if (state.screen === "cases") bodyContent = renderCasesOrPin();
     else bodyContent = renderMessages();
 
+    const headerStatusBadge = state.linked
+      ? `<span class="rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857]">Portal Familiar · Vinculación verificada 2026</span>`
+      : state.trialMode
+        ? `<span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">Portal Familiar · Modo prueba parental</span>`
+        : `<span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">Portal Familiar · Pendiente de vinculación</span>`;
+
     root.innerHTML = `
       <div class="min-h-screen overflow-x-hidden bg-[#f8fafc] text-[#334155] sm:grid sm:place-items-center lg:block">
         <div class="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f8fafc] sm:max-w-[480px] lg:h-auto lg:min-h-screen lg:max-w-none lg:overflow-visible">
@@ -1166,9 +1177,7 @@
               </div>
 
               <div class="hidden items-center gap-2 lg:flex">
-                <span class="rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857]">
-                  Portal Familiar · Vinculación verificada 2026
-                </span>
+                ${headerStatusBadge}
               </div>
 
               <div class="relative">
@@ -1252,9 +1261,7 @@
       render();
     },
     regenerateCode() {
-      const n1 = Math.floor(100 + Math.random() * 900);
-      const n2 = Math.floor(100 + Math.random() * 900);
-      state.code = `${n1} - ${n2}`;
+      state.code = SafePulse.generateLinkCode();
       state.secondsLeft = 585;
       state.linked = false;
       SafePulse.showToast("Nuevo código temporal generado");
@@ -1262,6 +1269,8 @@
     },
     simulateAcceptance() {
       state.linked = true;
+      state.trialMode = false;
+      SafePulse.setLinkAccepted(true);
       clearInterval(state.countdownTimer);
       SafePulse.showToast("Vinculación aceptada en el dispositivo del estudiante");
       render();
@@ -1270,6 +1279,7 @@
       state.linked = false;
       state.secondsLeft = 585;
       state.screen = "link";
+      SafePulse.setLinkAccepted(false);
       startCountdown();
       SafePulse.showToast("Cuenta desvinculada correctamente");
       render();
@@ -1387,10 +1397,15 @@
       const text = state.chatInput.trim();
       if (!text && state.attachments.length === 0) return;
       const now = new Date();
+      const attNames = state.attachments.map((a) => a.name).join(", ");
+      const fullText = text
+        ? (attNames ? `${text} · Adjuntos sin EXIF: ${attNames}` : text)
+        : `Adjuntos (${state.attachments.length} sin EXIF): ${attNames}`;
+
       state.messages.push({
         id: Date.now(),
         author: "guardian",
-        text: text || `Adjunto (${state.attachments.length} archivo/s sin EXIF)`,
+        text: fullText,
         date: "20 nov 2026",
         time: now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }),
         read: true

@@ -9,7 +9,7 @@
     mood: "",
     lofiPlaying: false,
     contacts: [
-      { name: "Tía Rosa", phone: "+51 987 654 321" },
+      { name: "Tía Rosa", phone: "+51 984 321 765" },
       { name: "Hermano mayor", phone: "+51 912 345 678" }
     ],
     addingContact: false,
@@ -122,7 +122,11 @@
 
   function renderProfileDrawer() {
     if (!state.profileOpen) return "";
-    const moodHistory = SafePulse.getDB().moodHistory || [];
+    const db = SafePulse.getDB();
+    const moodHistory = db.moodHistory || [];
+    const currentCode = db.linkCode || "482 - 915";
+    const isAccepted = Boolean(db.linkAccepted);
+
     return `
       <section class="absolute inset-x-4 bottom-24 top-20 z-30 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px]">
         <div class="flex items-center justify-between">
@@ -221,7 +225,7 @@
           <h3 class="text-[15px] font-bold">Historial semanal de emociones</h3>
           <div class="mt-3 grid grid-cols-7 gap-1 rounded-xl bg-slate-50 px-2 py-3 text-center">
             ${moodHistory.map((m) => `
-              <div class="flex flex-col items-center gap-1" title="${m.day}:${m.label}">
+              <div class="flex flex-col items-center gap-1" title="${m.day}: ${m.label}">
                 <span class="text-[22px]">${m.emoji}</span>
                 <span class="text-[10px] font-bold text-slate-400">${m.day}</span>
               </div>
@@ -229,11 +233,31 @@
           </div>
         </div>
 
-        <div class="mt-4 rounded-xl bg-[#e0f2fe] p-3">
+        <div class="mt-4 rounded-xl bg-[#e0f2fe] p-3.5">
           <h3 class="text-[14px] font-bold text-[#0369a1]">Vinculación consentida con apoderado</h3>
           <p class="mt-1 text-[12px] text-slate-600">
-            Código temporal activo: <strong>482 - 915</strong> · Tú decides si aceptas el vínculo. Tus textos y diarios nunca se comparten.
+            Código temporal activo: <strong>${currentCode}</strong> · Tú decides si aceptas el vínculo. Tus textos y diarios nunca se comparten.
           </p>
+          ${isAccepted ? `
+            <div class="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-[#d1fae5] px-3 py-2 text-[12px] font-bold text-[#047857]">
+              <span>Vínculo activo con apoderado</span>
+              <button
+                type="button"
+                onclick="StudentApp.toggleGuardianLink(false)"
+                class="min-h-8 rounded-lg bg-white px-2.5 text-[11px] font-bold text-slate-700"
+              >
+                Revocar
+              </button>
+            </div>
+          ` : `
+            <button
+              type="button"
+              onclick="StudentApp.toggleGuardianLink(true)"
+              class="mt-2.5 h-10 w-full rounded-xl bg-[#0284c7] text-[12px] font-bold text-white hover:bg-sky-700"
+            >
+              Aceptar vinculación (${currentCode})
+            </button>
+          `}
         </div>
 
         <div class="mt-4 border-t border-slate-200 pt-3">
@@ -278,7 +302,7 @@
   }
 
   function renderContainment() {
-    const primaryContact = state.contacts[0] || { name: "contacto de confianza", phone: "+51987654321" };
+    const primaryContact = state.contacts[0] || { name: "contacto de confianza", phone: "+51984321765" };
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
         <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
@@ -417,7 +441,7 @@
     const minutes = Math.floor(state.breathingRemaining / 60);
     const seconds = state.breathingRemaining % 60;
     const progress = Math.max(3, Math.min(100, (state.breathingRemaining / 60) * 100));
-    const scaleClass = state.breathingPaused
+    const scaleClass = state.breathingPaused || state.breathingRemaining === 0
       ? ""
       : phase === "Inhala"
         ? "scale-105"
@@ -855,23 +879,32 @@
     else root.innerHTML = renderContainment();
   }
 
+  function enterCamouflage() {
+    clearInterval(state.breathingTimer);
+    state.profileOpen = false;
+    state.view = "camouflage";
+    state.lofiPlaying = false;
+    SafePulse.setCamouflageVisibility(true);
+    SafePulse.setLofiAudio(false);
+    render();
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.view !== "camouflage") {
-      clearInterval(state.breathingTimer);
-      state.view = "camouflage";
-      SafePulse.setCamouflageVisibility(true);
-      SafePulse.setLofiAudio(false);
-      render();
+      enterCamouflage();
     }
   });
 
   window.StudentApp = {
     setView(v) {
+      if (v === "camouflage") {
+        enterCamouflage();
+        return;
+      }
       clearInterval(state.breathingTimer);
       state.profileOpen = false;
       state.view = v;
-      SafePulse.setCamouflageVisibility(v === "camouflage");
-      if (v === "camouflage") SafePulse.setLofiAudio(false);
+      SafePulse.setCamouflageVisibility(false);
       render();
     },
     navDesktop(id) {
@@ -901,6 +934,11 @@
     toggleProfile(open) {
       state.profileOpen = open;
       state.addingContact = false;
+      render();
+    },
+    toggleGuardianLink(accepted) {
+      SafePulse.setLinkAccepted(accepted);
+      SafePulse.showToast(accepted ? "Vinculación familiar aceptada con éxito" : "Vinculación familiar revocada");
       render();
     },
     acceptPrivacy() {
@@ -956,20 +994,28 @@
       SafePulse.showToast("Contacto eliminado");
       render();
     },
-    startBreathing() {
+    startBreathingTimerLoop() {
       clearInterval(state.breathingTimer);
+      state.breathingTimer = setInterval(() => {
+        if (state.breathingPaused) return;
+        if (state.breathingRemaining > 0) {
+          state.breathingRemaining -= 1;
+          if (state.breathingRemaining === 0) {
+            clearInterval(state.breathingTimer);
+            if (!state.lofiPlaying) SafePulse.setLofiAudio(false);
+          }
+          render();
+        }
+      }, 1000);
+    },
+    startBreathing() {
       state.breathingRemaining = 60;
       state.breathingPaused = false;
       state.view = "breathing";
       SafePulse.setCamouflageVisibility(false);
       if (state.breathingLofi) SafePulse.setLofiAudio(true);
       render();
-      state.breathingTimer = setInterval(() => {
-        if (!state.breathingPaused && state.breathingRemaining > 0) {
-          state.breathingRemaining -= 1;
-          render();
-        }
-      }, 1000);
+      this.startBreathingTimerLoop();
     },
     stopBreathingAndBack() {
       clearInterval(state.breathingTimer);
@@ -984,7 +1030,7 @@
     },
     toggleBreathingLofi() {
       state.breathingLofi = !state.breathingLofi;
-      SafePulse.setLofiAudio(state.breathingLofi || state.lofiPlaying);
+      SafePulse.setLofiAudio((state.breathingLofi && state.breathingRemaining > 0) || state.lofiPlaying);
       render();
     },
     toggleBreathingPause() {
@@ -992,7 +1038,12 @@
       render();
     },
     extendBreathing() {
+      const wasZero = state.breathingRemaining === 0;
       state.breathingRemaining += 60;
+      if (wasZero) {
+        if (state.breathingLofi) SafePulse.setLofiAudio(true);
+        this.startBreathingTimerLoop();
+      }
       render();
     },
     toggleAnonymous() {
@@ -1046,16 +1097,18 @@
       render();
     },
     calcInput(key) {
-      if (key === "C") state.calcDisplay = "0";
-      else if (key === "=") {
+      if (key === "C") {
+        state.calcDisplay = "0";
+      } else if (key === "=") {
         try {
           const expr = state.calcDisplay.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-").replace(/[^0-9+\-*/.]/g, "");
-          state.calcDisplay = String(Function(`"use strict";return (${expr})`)());
+          const result = Function(`"use strict";return (${expr})`)();
+          state.calcDisplay = Number.isFinite(result) ? String(result) : "Error";
         } catch {
           state.calcDisplay = "Error";
         }
       } else {
-        state.calcDisplay = state.calcDisplay === "0" ? key : state.calcDisplay + key;
+        state.calcDisplay = (state.calcDisplay === "0" || state.calcDisplay === "Error") ? key : state.calcDisplay + key;
       }
       render();
     }
