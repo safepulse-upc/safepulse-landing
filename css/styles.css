@@ -5,6 +5,10 @@
   font-synthesis: none;
 }
 
+html.text-large {
+  font-size: 112.5%;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -15,6 +19,23 @@ body {
   min-height: 100vh;
   font-size: 15px;
   background: #f8fafc;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  background: #0284c7;
+  color: #ffffff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 16px;
 }
 
 button,
@@ -70,6 +91,21 @@ label:has(input[type="file"]) {
   animation: sosPulse 3s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .sos-pulse {
+    animation: none !important;
+    box-shadow: 0 0 0 14px rgba(14, 165, 233, 0.2);
+  }
+}
+
 html.dark {
   color-scheme: dark;
   color: #f1f5f9;
@@ -88,7 +124,10 @@ html.dark .bg-slate-200,
 html.dark .bg-slate-200\/70,
 html.dark [class*="bg-[#f8fafc]"],
 html.dark [class*="bg-[#e0f2fe]"],
-html.dark [class*="bg-[#d1fae5]"] {
+html.dark [class*="bg-[#d1fae5]"],
+html.dark [class*="bg-[#fff1f2]"],
+html.dark .bg-sky-50,
+html.dark .bg-emerald-50 {
   background-color: #1e293b !important;
   background-image: none !important;
 }
@@ -154,6 +193,7 @@ html.dark textarea::placeholder {
   aside,
   nav,
   header,
+  #sp-chatbot-root,
   .no-print {
     display: none !important;
   }

@@ -40,8 +40,263 @@ window.SafePulse = (function () {
     });
   }
 
+  const STORAGE_KEY = "safepulse_db_v1";
+
+  function getDefaultData() {
+    const now = Date.now();
+    return {
+      sosActive: false,
+      sosTimestamp: now - 60000,
+      moodHistory: [
+        { day: "Lun", emoji: "🙂", label: "Tranquilo", height: 56 },
+        { day: "Mar", emoji: "😐", label: "Neutro", height: 45 },
+        { day: "Mié", emoji: "😔", label: "Triste", height: 66 },
+        { day: "Jue", emoji: "😢", label: "Muy triste", height: 78 },
+        { day: "Vie", emoji: "😔", label: "Triste", height: 63 },
+        { day: "Sáb", emoji: "🙂", label: "Tranquilo", height: 50 },
+        { day: "Dom", emoji: "😐", label: "Neutro", height: 44 }
+      ],
+      reports: [
+        {
+          id: "SP-2041",
+          type: "Ciberacoso por mensajería",
+          description: "Desde hace dos semanas recibo mensajes en un grupo del aula donde se burlan de mí y comparten capturas de mis chats. Ya no quiero ir a clases y me siento muy mal.",
+          severity: "Alta",
+          status: "En revisión",
+          featured: "Atención Emocional",
+          anonymous: true,
+          fileName: "captura_grupo_aula.png",
+          createdAt: now - 2 * 60 * 1000,
+          notes: "Estudiante refiere aislamiento y malestar. Se programa entrevista individual y se coordina con el docente tutor de aula.",
+          messages: [
+            { text: "Hola, recibimos tu reporte de forma anónima. ¿Puedes contarnos más detalles cuando te sientas listo/a?", fromStaff: true, time: "10:15" },
+            { text: "Sí, pasó ayer por la noche en el grupo del salón...", fromStaff: false, time: "10:18" }
+          ],
+          audit: [
+            { time: "10:30", text: "Severidad confirmada: Alta" },
+            { time: "10:12", text: "Reporte anónimo recibido" }
+          ]
+        },
+        {
+          id: "SP-2040",
+          type: "Difusión de imágenes",
+          description: "Están reenviando fotos editadas de un compañero sin su permiso por mensajería.",
+          severity: "Alta",
+          status: "Pendiente",
+          featured: "Posible reincidente",
+          anonymous: true,
+          fileName: "",
+          createdAt: now - 18 * 60 * 1000,
+          notes: "Pendiente de evaluación inicial.",
+          messages: [],
+          audit: [{ time: "09:54", text: "Reporte anónimo recibido" }]
+        },
+        {
+          id: "SP-2039",
+          type: "Exclusión en grupos",
+          description: "Me sacan constantemente del grupo de trabajo del curso y no me pasan las tareas.",
+          severity: "Media",
+          status: "Pendiente",
+          featured: "",
+          anonymous: true,
+          fileName: "",
+          createdAt: now - 65 * 60 * 1000,
+          notes: "",
+          messages: [],
+          audit: [{ time: "09:05", text: "Reporte anónimo recibido" }]
+        },
+        {
+          id: "SP-2038",
+          type: "Insultos en redes",
+          description: "Comentarios ofensivos en publicaciones sociales desde cuentas falsas.",
+          severity: "Baja",
+          status: "En revisión",
+          featured: "",
+          anonymous: true,
+          fileName: "",
+          createdAt: now - 3 * 3600 * 1000,
+          notes: "Monitoreando situación con tutoría.",
+          messages: [],
+          audit: [{ time: "07:20", text: "Reporte anónimo recibido" }]
+        }
+      ]
+    };
+  }
+
+  function getDB() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const initial = getDefaultData();
+        saveDB(initial);
+        return initial;
+      }
+      const parsed = JSON.parse(raw);
+      if (!parsed.moodHistory) parsed.moodHistory = getDefaultData().moodHistory;
+      return parsed;
+    } catch {
+      return getDefaultData();
+    }
+  }
+
+  function saveDB(data) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    window.dispatchEvent(new Event("safepulse-db-updated"));
+  }
+
+  function recordStudentMood(emoji) {
+    const db = getDB();
+    const map = {
+      "😢": { label: "Muy triste", height: 78 },
+      "😔": { label: "Triste", height: 65 },
+      "😐": { label: "Neutro", height: 46 },
+      "🙂": { label: "Tranquilo", height: 56 },
+      "😄": { label: "Contento", height: 68 }
+    };
+    const info = map[emoji] || { label: "Neutro", height: 50 };
+    const jsDay = new Date().getDay();
+    const idx = jsDay === 0 ? 6 : jsDay - 1;
+    if (db.moodHistory[idx]) {
+      db.moodHistory[idx] = {
+        ...db.moodHistory[idx],
+        emoji,
+        label: info.label,
+        height: info.height
+      };
+    }
+    saveDB(db);
+  }
+
+  function addReport({ type, description, anonymous, fileName }) {
+    const db = getDB();
+    const randomNum = Math.floor(2042 + Math.random() * 7900);
+    const id = `SP-${randomNum}`;
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+    const isHigh = /acoso|amenaza|golpe|miedo|llorar|suicid|mal|imagen|foto/i.test(description) || type === "Ciberacoso";
+
+    const newReport = {
+      id,
+      type,
+      description,
+      severity: isHigh ? "Alta" : "Media",
+      status: "Pendiente",
+      featured: isHigh ? "Atención Emocional" : "",
+      anonymous,
+      fileName: fileName || "",
+      createdAt: Date.now(),
+      notes: "",
+      messages: [
+        {
+          text: "Hemos recibido tu reporte de forma segura. Un especialista de psicología lo revisará a la brevedad.",
+          fromStaff: true,
+          time: timeStr
+        }
+      ],
+      audit: [
+        { time: timeStr, text: "Reporte enviado desde portal estudiantil" }
+      ]
+    };
+
+    db.reports.unshift(newReport);
+    saveDB(db);
+    return newReport;
+  }
+
+  function updateReport(id, updater) {
+    const db = getDB();
+    const idx = db.reports.findIndex((r) => r.id === id);
+    if (idx !== -1) {
+      db.reports[idx] = { ...db.reports[idx], ...updater(db.reports[idx]) };
+      saveDB(db);
+    }
+  }
+
+  function setSosState(active) {
+    const db = getDB();
+    db.sosActive = active;
+    if (active) db.sosTimestamp = Date.now();
+    saveDB(db);
+  }
+
+  function formatRelativeTime(timestamp) {
+    const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
+    if (diffSec < 60) return `hace ${diffSec} s`;
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `hace ${diffMin} min`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `hace ${diffHours} h`;
+    const diffDays = Math.floor(diffHours / 24);
+    return diffDays === 1 ? "ayer" : `hace ${diffDays} días`;
+  }
+
+  let audioCtx = null;
+  let lofiNodes = null;
+  let lofiActive = false;
+
+  function setLofiAudio(play) {
+    if (play && !lofiActive) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        masterGain.gain.exponentialRampToValueAtTime(0.045, audioCtx.currentTime + 1.2);
+        masterGain.connect(audioCtx.destination);
+
+        const freqs = [174.61, 220.0, 261.63, 329.63];
+        const oscs = freqs.map((f) => {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          osc.type = "sine";
+          osc.frequency.value = f;
+          filter.type = "lowpass";
+          filter.frequency.value = 520;
+          osc.connect(filter);
+          filter.connect(masterGain);
+          osc.start();
+          return osc;
+        });
+
+        lofiNodes = { masterGain, oscs };
+        lofiActive = true;
+      } catch {
+        lofiActive = true;
+      }
+    } else if (!play && lofiActive) {
+      try {
+        if (lofiNodes) {
+          lofiNodes.oscs.forEach((o) => {
+            try { o.stop(); } catch {}
+          });
+          lofiNodes.masterGain.disconnect();
+        }
+      } catch {}
+      lofiNodes = null;
+      lofiActive = false;
+    }
+    return lofiActive;
+  }
+
   function isDarkMode() {
     return window.localStorage.getItem("safepulse-dark-mode") === "true";
+  }
+
+  function isLargeText() {
+    return window.localStorage.getItem("safepulse-large-text") === "true";
+  }
+
+  function applyLargeText(enabled) {
+    document.documentElement.classList.toggle("text-large", enabled);
+    window.localStorage.setItem("safepulse-large-text", String(enabled));
+  }
+
+  function toggleLargeText() {
+    const next = !isLargeText();
+    applyLargeText(next);
+    showToast(next ? "Texto ampliado activado (A+)" : "Tamaño de texto estándar");
   }
 
   function applyDarkMode(enabled) {
@@ -66,25 +321,41 @@ window.SafePulse = (function () {
 
   function renderDarkModeSwitch() {
     const enabled = isDarkMode();
+    const large = isLargeText();
     return `
-      <div data-dark-row class="flex min-h-12 items-center justify-between gap-4">
-        <span class="flex items-center gap-2 text-[13px] font-bold">
-          <span data-dark-icon class="material-symbols-rounded text-[20px]" aria-hidden="true">${enabled ? "dark_mode" : "light_mode"}</span>
-          Modo oscuro
-        </span>
-        <button
-          type="button"
-          role="switch"
-          data-dark-switch
-          aria-checked="${enabled}"
-          aria-label="Activar modo oscuro"
-          onclick="SafePulse.toggleDarkMode()"
-          class="flex h-11 w-[52px] shrink-0 items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] focus-visible:ring-offset-2"
-        >
-          <span data-dark-track class="relative block h-7 w-[52px] rounded-full transition-colors duration-150 ${enabled ? "bg-[#059669]" : "bg-slate-500"}">
-            <span data-dark-thumb class="absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform duration-150 ${enabled ? "translate-x-6" : "translate-x-0"}"></span>
+      <div class="space-y-1">
+        <div data-dark-row class="flex min-h-12 items-center justify-between gap-4">
+          <span class="flex items-center gap-2 text-[13px] font-bold">
+            <span data-dark-icon class="material-symbols-rounded text-[20px]" aria-hidden="true">${enabled ? "dark_mode" : "light_mode"}</span>
+            Modo oscuro
           </span>
-        </button>
+          <button
+            type="button"
+            role="switch"
+            data-dark-switch
+            aria-checked="${enabled}"
+            aria-label="Activar modo oscuro"
+            onclick="SafePulse.toggleDarkMode()"
+            class="flex h-11 w-[52px] shrink-0 items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] focus-visible:ring-offset-2"
+          >
+            <span data-dark-track class="relative block h-7 w-[52px] rounded-full transition-colors duration-150 ${enabled ? "bg-[#059669]" : "bg-slate-500"}">
+              <span data-dark-thumb class="absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform duration-150 ${enabled ? "translate-x-6" : "translate-x-0"}"></span>
+            </span>
+          </button>
+        </div>
+        <div class="flex min-h-11 items-center justify-between gap-4">
+          <span class="flex items-center gap-2 text-[13px] font-bold">
+            <span class="material-symbols-rounded text-[20px]" aria-hidden="true">format_size</span>
+            Texto ampliado (A+)
+          </span>
+          <button
+            type="button"
+            onclick="SafePulse.toggleLargeText()"
+            class="h-9 rounded-xl border border-slate-300 px-3 text-[12px] font-extrabold text-[#0284c7]"
+          >
+            ${large ? "Activado" : "Activar"}
+          </button>
+        </div>
       </div>
     `;
   }
@@ -100,6 +371,7 @@ window.SafePulse = (function () {
       el = document.createElement("div");
       el.id = "sp-global-toast";
       el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
       el.className = "fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-800 px-5 py-3 text-center text-[13px] font-semibold text-white shadow-xl transition-opacity";
       document.body.appendChild(el);
     }
@@ -108,7 +380,7 @@ window.SafePulse = (function () {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.classList.add("hidden");
-    }, 2400);
+    }, 2600);
   }
 
   async function copyText(text, successMsg = "Copiado al portapapeles") {
@@ -125,19 +397,282 @@ window.SafePulse = (function () {
     showToast(successMsg);
   }
 
+  const botState = {
+    open: false,
+    hiddenForCamouflage: false,
+    input: "",
+    messages: []
+  };
+
+  function getCurrentRoleContext() {
+    const path = window.location.pathname.toLowerCase();
+    if (path.includes("estudiante")) return "student";
+    if (path.includes("apoderado")) return "guardian";
+    if (path.includes("psicologo")) return "staff";
+    return "home";
+  }
+
+  function getBotWelcome() {
+    const role = getCurrentRoleContext();
+    if (role === "student") {
+      return {
+        greeting: "Hola, Colibrí Azul. Soy tu guía de acompañamiento en SafePulse. Aquí estás seguro/a y todo es confidencial. ¿Cómo puedo ayudarte hoy?",
+        chips: ["Necesito calmarme", "Hacer un reporte anónimo", "Consultar mi código PIN", "Líneas de ayuda 24/7"]
+      };
+    }
+    if (role === "guardian") {
+      return {
+        greeting: "Hola. Soy el asistente de orientación familiar de SafePulse. Puedo ayudarte con el código de vinculación, el descanso nocturno o señales de alerta.",
+        chips: ["¿Cómo funciona la vinculación?", "Privacidad del diario", "Señales de ciberacoso", "Línea 100 / DEMUNA"]
+      };
+    }
+    if (role === "staff") {
+      return {
+        greeting: "Bienvenido/a al asistente institucional de triaje. Puedo orientarte sobre priorización de casos, visor sin EXIF o protocolos de derivación.",
+        chips: ["Criterios de severidad", "Seguridad de evidencias", "Protocolo de derivación", "Resumen de casos"]
+      };
+    }
+    return {
+      greeting: "Hola. Soy el asistente de SafePulse. Selecciona tu rol o pregúntame cómo funciona la plataforma de convivencia y bienestar escolar.",
+      chips: ["Soy estudiante", "Soy apoderado", "Soy psicólogo/tutor", "Privacidad y anonimato"]
+    };
+  }
+
+  function generateBotReply(userText) {
+    const q = userText.toLowerCase();
+    const role = getCurrentRoleContext();
+
+    if (/respir|calm|ansied|nervi|panico|pánico|llor|trist|mal|solo|sola/.test(q)) {
+      return {
+        text: "Respira un momento. No tienes que cargar con esto solo/a. Puedes iniciar el ejercicio guiado de respiración 4-7-8 de 1 minuto o hablar con un contacto de confianza.",
+        action: role === "student" ? { label: "Iniciar respiración 4-7-8", fn: "StudentApp.startBreathing(); SafePulse.toggleChatbot(false)" } : null
+      };
+    }
+    if (/report|denunc|acoso|ciberacoso|burla|amenaz/.test(q)) {
+      return {
+        text: "Puedes enviar un reporte 100 % anónimo bajo tu alias sin que aparezca tu nombre. Al enviarlo recibirás un código PIN (como #SP-2041) para hacer seguimiento y chatear con psicología.",
+        action: role === "student" ? { label: "Ir a Reporte anónimo", fn: "StudentApp.setView('report'); SafePulse.toggleChatbot(false)" } : null
+      };
+    }
+    if (/pin|codigo|código|seguimiento|estado/.test(q)) {
+      return {
+        text: "Con tu código PIN de seguimiento puedes revisar si tu reporte está Pendiente, En revisión o Atendido, y leer las respuestas del equipo de psicología en la pestaña Reportes.",
+        action: role === "student" ? { label: "Consultar mi PIN", fn: "StudentApp.setView('report'); SafePulse.toggleChatbot(false)" } : null
+      };
+    }
+    if (/linea 100|línea 100|demuna|siseve|emergencia|ayuda 24|telefono|teléfono/.test(q)) {
+      return {
+        text: "Canales gratuitos y confidenciales: • Línea 100 (MIMP): marca 100 (24/7) • Portal SíseVe (MINEDU): 0800-76888 • DEMUNA distrital de tu municipalidad."
+      };
+    }
+    if (/vincul|apoderad|diario|privac|anonim/.test(q)) {
+      return {
+        text: "La vinculación familiar usa un código temporal de 6 dígitos que el estudiante debe aceptar explícitamente. Por privacidad, los apoderados solo ven tendencias por emojis y alertas SOS, nunca textos ni diarios privados."
+      };
+    }
+    if (/exif|evidencia|visor|severidad|triaje|deriv/.test(q)) {
+      return {
+        text: "Todas las imágenes adjuntas eliminan automáticamente sus metadatos EXIF (ubicación y dispositivo). El visor clínico bloquea descargas y registra cada visualización en la bitácora de auditoría."
+      };
+    }
+    if (/estudiante/.test(q) && role === "home") {
+      return {
+        text: "Como estudiante entras directo con un alias anónimo, sin registro ni contraseña, con botón SOS, respiración 4-7-8 y salida discreta con la tecla Esc.",
+        action: { label: "Entrar como Estudiante", fn: "window.location.href='./pages/estudiante.html'" }
+      };
+    }
+    if (/apoderado/.test(q) && role === "home") {
+      return {
+        text: "En el portal de Apoderado puedes vincular tu cuenta con consentimiento, configurar el descanso nocturno y firmar actas de acuerdo.",
+        action: { label: "Entrar como Apoderado", fn: "window.location.href='./pages/apoderado.html'" }
+      };
+    }
+    if (/psicologo|psicólogo|tutor/.test(q) && role === "home") {
+      return {
+        text: "El panel institucional permite gestionar el buzón de alertas anonimizadas, revisar evidencias sin EXIF y consultar métricas preventivas.",
+        action: { label: "Entrar como Psicólogo/Tutor", fn: "window.location.href='./pages/psicologo.html'" }
+      };
+    }
+    return {
+      text: "Estoy aquí para orientarte sobre SafePulse: contención emocional, reportes anónimos, vinculación familiar o gestión de casos. ¿Sobre cuál de estos temas deseas ayuda?"
+    };
+  }
+
+  function renderChatbot() {
+    let container = document.getElementById("sp-chatbot-root");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "sp-chatbot-root";
+      document.body.appendChild(container);
+    }
+
+    if (botState.hiddenForCamouflage) {
+      container.innerHTML = "";
+      return;
+    }
+
+    const welcome = getBotWelcome();
+    if (botState.messages.length === 0) {
+      botState.messages.push({ from: "bot", text: welcome.greeting });
+    }
+
+    container.innerHTML = `
+      <div class="no-print fixed bottom-24 right-4 z-40 lg:bottom-6 lg:right-6">
+        ${botState.open ? `
+          <section
+            role="dialog"
+            aria-label="Asistente virtual SafePulse"
+            class="mb-3 flex h-[440px] max-h-[70vh] w-[calc(100vw-2rem)] max-w-[370px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <header class="flex items-center justify-between bg-[#0284c7] px-4 py-3 text-white">
+              <div class="flex items-center gap-2.5">
+                <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/20">
+                  <span class="material-symbols-rounded text-[21px]" aria-hidden="true">support_agent</span>
+                </span>
+                <div>
+                  <h2 class="text-[14px] font-extrabold leading-tight">Asistente SafePulse</h2>
+                  <p class="text-[11px] text-sky-100">Acompañamiento y guía 24/7</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="SafePulse.toggleChatbot(false)"
+                aria-label="Cerrar asistente"
+                class="grid h-10 w-10 place-items-center rounded-full text-white hover:bg-white/15"
+              >
+                <span class="material-symbols-rounded text-[20px]" aria-hidden="true">close</span>
+              </button>
+            </header>
+
+            <div id="sp-bot-log" aria-live="polite" class="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5 text-[13px]">
+              ${botState.messages.map((m) => `
+                <div class="flex flex-col ${m.from === "user" ? "items-end" : "items-start"}">
+                  <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.from === "user" ? "rounded-br-sm bg-[#0284c7] text-white" : "rounded-bl-sm bg-slate-100 text-slate-700"}">
+                    ${m.text}
+                  </div>
+                  ${m.action ? `
+                    <button
+                      type="button"
+                      onclick="${m.action.fn}"
+                      class="mt-1.5 rounded-xl bg-[#d1fae5] px-3 py-1.5 text-[12px] font-bold text-[#047857] hover:bg-emerald-200"
+                    >
+                      ${m.action.label} →
+                    </button>
+                  ` : ""}
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto border-t border-slate-100 px-3 py-2">
+              ${welcome.chips.map((chip) => `
+                <button
+                  type="button"
+                  onclick="SafePulse.sendChatBotMessage('${chip}')"
+                  class="shrink-0 rounded-full border border-sky-200 bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1] hover:bg-sky-200"
+                >
+                  ${chip}
+                </button>
+              `).join("")}
+            </div>
+
+            <form
+              onsubmit="event.preventDefault(); SafePulse.sendChatBotMessage()"
+              class="flex items-center gap-2 border-t border-slate-200 bg-white p-2.5"
+            >
+              <input
+                id="sp-bot-input"
+                type="text"
+                value="${botState.input}"
+                oninput="SafePulse.setChatBotInput(this.value)"
+                placeholder="Escribe tu consulta..."
+                aria-label="Escribe tu consulta al asistente"
+                class="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] outline-none focus:border-[#0284c7]"
+              />
+              <button
+                type="submit"
+                aria-label="Enviar mensaje al asistente"
+                class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0284c7] text-white hover:bg-sky-700"
+              >
+                <span class="material-symbols-rounded text-[20px]" aria-hidden="true">send</span>
+              </button>
+            </form>
+          </section>
+        ` : ""}
+
+        <div class="flex justify-end">
+          <button
+            type="button"
+            onclick="SafePulse.toggleChatbot()"
+            aria-label="${botState.open ? "Cerrar asistente SafePulse" : "Abrir asistente SafePulse"}"
+            class="flex h-14 items-center gap-2.5 rounded-full bg-[#0284c7] px-4 text-white shadow-xl shadow-sky-900/20 transition-transform hover:scale-105 hover:bg-sky-700"
+          >
+            <span class="material-symbols-rounded text-[26px]" aria-hidden="true">${botState.open ? "close" : "smart_toy"}</span>
+            <span class="hidden text-[13px] font-extrabold sm:inline">Asistente</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    const log = document.getElementById("sp-bot-log");
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  function toggleChatbot(forceState) {
+    botState.open = typeof forceState === "boolean" ? forceState : !botState.open;
+    renderChatbot();
+    if (botState.open) {
+      setTimeout(() => document.getElementById("sp-bot-input")?.focus(), 50);
+    }
+  }
+
+  function setChatBotInput(val) {
+    botState.input = val;
+  }
+
+  function sendChatBotMessage(preset) {
+    const text = (preset !== undefined ? preset : botState.input).trim();
+    if (!text) return;
+    botState.messages.push({ from: "user", text });
+    botState.input = "";
+    const reply = generateBotReply(text);
+    botState.messages.push({ from: "bot", text: reply.text, action: reply.action || null });
+    renderChatbot();
+  }
+
+  function setCamouflageVisibility(isCamouflaged) {
+    botState.hiddenForCamouflage = isCamouflaged;
+    if (isCamouflaged) botState.open = false;
+    renderChatbot();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     applyDarkMode(isDarkMode());
+    applyLargeText(isLargeText());
     hydrateIcons();
+    renderChatbot();
   });
 
   return {
     svg,
     hydrateIcons,
+    getDB,
+    saveDB,
+    recordStudentMood,
+    addReport,
+    updateReport,
+    setSosState,
+    formatRelativeTime,
+    setLofiAudio,
     isDarkMode,
     applyDarkMode,
+    toggleLargeText,
     renderDarkModeSwitch,
     toggleDarkMode,
     showToast,
-    copyText
+    copyText,
+    toggleChatbot,
+    setChatBotInput,
+    sendChatBotMessage,
+    setCamouflageVisibility
   };
 })();

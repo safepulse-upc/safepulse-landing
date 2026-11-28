@@ -3,9 +3,7 @@
 ![GitHub Pages Deployment](https://img.shields.io/badge/Status-Live-success?style=for-the-badge)
 ![Proyecto UPC](https://img.shields.io/badge/UPC-Ingenier%C3%ADa%20de%20Sistemas-blue?style=for-the-badge)
 
-# SafePulse · Plataforma de Convivencia y Bienestar Escolar
-
-Aplicación web responsiva multi-rol (versión escritorio y móvil) para la prevención, contención emocional y atención del ciberacoso escolar en la I.E. San Martín.
+Aplicación web responsiva multi-rol (versión escritorio y móvil) para la prevención, contención emocional y atención del ciberacoso escolar en tu institución educativa.
 
 ## Vistas y segmentos incluidos
 - **Selector de rol (`index.html`):** Acceso diferenciado por perfil institucional y familiar.

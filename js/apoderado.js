@@ -2,31 +2,26 @@
   const root = document.getElementById("guardian-root");
 
   const state = {
-    screen: "registration", // registration | link | summary | safety | cases | messages
+    screen: "registration",
     linked: false,
     trialMode: false,
-    secondsLeft: 585, // 09:45 en cuenta regresiva
+    secondsLeft: 585,
     code: "482 - 915",
     countdownTimer: null,
-    // Resumen
     nightBlock: true,
-    // Seguridad (HU-038: mapa visible solo con alerta SOS activa)
-    sosAlertActive: true,
-    mapScale: 1,
+    sosAlertActive: SafePulse.getDB().sosActive || false,
+    mapZoom: 16,
     mapDetails: true,
-    // Casos / Expediente (HU-042 PIN)
     pinUnlocked: false,
     pinInput: "",
     pinError: false,
-    caseTab: "agreements", // history | agreements
-    expandedIncident: "SP-2041",
+    caseTab: "agreements",
     selectedAgreement: "AC-024",
     signedAgreements: ["AC-018"],
     meetingModalOpen: false,
     meetingDate: "2026-11-24",
     meetingTime: "16:30",
     meetingScheduled: false,
-    // Mensajes (HU-041/044)
     chatInput: "",
     attachments: [{ id: "att-1", name: "captura_horario.jpg", url: "" }],
     messages: [
@@ -56,33 +51,6 @@
     profileMenuOpen: false
   };
 
-  const INCIDENTS = [
-    {
-      id: "SP-2041",
-      type: "Ciberacoso por mensajería",
-      date: "20 de noviembre de 2026 · 10:12 a. m.",
-      place: "Grupo de mensajería del aula",
-      status: "En revisión",
-      notes: "El equipo de convivencia entrevistó a Martina y al docente tutor. Se acordó seguimiento semanal con la familia."
-    },
-    {
-      id: "SP-2018",
-      type: "Exclusión en actividad grupal",
-      date: "03 de noviembre de 2026 · 1:25 p. m.",
-      place: "Aula 3.º de secundaria B · I.E. San Martín",
-      status: "Atendido",
-      notes: "Se realizó mediación en aula y se establecieron grupos rotativos. Martina reportó sentirse más cómoda."
-    },
-    {
-      id: "SP-1987",
-      type: "Comentario ofensivo en recreo",
-      date: "22 de octubre de 2026 · 11:40 a. m.",
-      place: "Patio central",
-      status: "Recibido",
-      notes: "Antecedente recibido y derivado al departamento de psicología escolar."
-    }
-  ];
-
   const AGREEMENTS = [
     {
       id: "AC-024",
@@ -105,11 +73,18 @@
       guardians: ["Carolina Andrea Rojas Fuentes"],
       teachers: ["Diego Alejandro Morales Pérez (Tutor)", "Camila Fernanda Paredes Vargas"],
       commitments: [
-        "La familia y la I.E. San Martín acuerdan respetar el horario de descanso nocturno de 20:00 a 06:00.",
+        "La familia y la institución educativa acuerdan respetar el horario de descanso nocturno de 20:00 a 06:00.",
         "El docente tutor reforzará los canales formales de reporte anónimo en clase."
       ]
     }
   ];
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === "safepulse_db_v1") {
+      state.sosAlertActive = SafePulse.getDB().sosActive || false;
+      render();
+    }
+  });
 
   function startCountdown() {
     clearInterval(state.countdownTimer);
@@ -169,6 +144,7 @@
             return `
               <button
                 type="button"
+                ${selected ? 'aria-current="page"' : ""}
                 onclick="GuardianApp.navigate('${item.id}')"
                 class="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-4 text-left text-[14px] font-bold transition-colors ${selected ? "bg-[#e0f2fe] text-[#0284c7]" : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"}"
               >
@@ -182,11 +158,11 @@
         <div class="mt-auto rounded-2xl bg-[#d1fae5] p-3.5 text-[#047857]">
           <div class="px-1 pb-2">
             <p class="text-[13px] font-extrabold">Carolina Rojas</p>
-            <p class="mt-0.5 text-[11px]">Apoderada de Martina · I.E. San Martín</p>
+            <p class="mt-0.5 text-[11px]">Apoderada de Martina · Institución Educativa</p>
           </div>
           <div class="mt-1 grid gap-1 border-t border-emerald-200 pt-2">
             <div class="px-2 text-[#334155]">
-              <p class="mb-1 text-[12px] font-extrabold">Configuración</p>
+              <p class="mb-1 text-[12px] font-extrabold">Accesibilidad</p>
               ${SafePulse.renderDarkModeSwitch()}
             </div>
             <button
@@ -224,6 +200,7 @@
           return `
             <button
               type="button"
+              ${selected ? 'aria-current="page"' : ""}
               onclick="GuardianApp.navigate('${item.id}')"
               class="flex flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${selected ? "text-[#0284c7]" : "text-slate-400"}"
             >
@@ -264,16 +241,16 @@
           </div>
           <dl class="mt-5 space-y-3 border-t border-slate-100 pt-4 text-[13px]">
             <div class="flex items-start justify-between gap-4">
-              <dt class="font-semibold text-slate-400">Correo institucional/familiar</dt>
-              <dd class="text-right font-bold text-slate-700">carolina.rojas@gmail.com</dd>
+              <dt class="font-semibold text-slate-400">Correo familiar registrado</dt>
+              <dd class="text-right font-bold text-slate-700">carolina.rojas@correo.com</dd>
             </div>
             <div class="flex items-start justify-between gap-4">
               <dt class="font-semibold text-slate-400">Estudiante</dt>
               <dd class="text-right font-bold text-slate-700">Martina Quispe Rojas</dd>
             </div>
             <div class="flex items-start justify-between gap-4">
-              <dt class="font-semibold text-slate-400">Institución Educativa</dt>
-              <dd class="text-right font-bold text-slate-700">I.E. San Martín</dd>
+              <dt class="font-semibold text-slate-400">Centro educativo</dt>
+              <dd class="text-right font-bold text-slate-700">Institución Educativa</dd>
             </div>
             <div class="flex items-start justify-between gap-4">
               <dt class="font-semibold text-slate-400">Fecha de validación</dt>
@@ -288,7 +265,7 @@
           </span>
           <div>
             <p class="text-[13px] font-extrabold">Validación institucional aprobada · 2026</p>
-            <p class="mt-0.5 text-[12px]">Registro verificado por la secretaría de la I.E. San Martín.</p>
+            <p class="mt-0.5 text-[12px]">Registro verificado por la secretaría de la institución educativa.</p>
           </div>
         </div>
 
@@ -318,7 +295,7 @@
         <div class="mt-2">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e0f2fe] px-3 py-1.5 text-[11px] font-bold text-[#0369a1]">
             <span class="material-symbols-rounded text-[16px]" aria-hidden="true">link</span>
-            VINCUALCIÓN CONSENTIDA (HU-036)
+            VINCULACIÓN CONSENTIDA (HU-036)
           </span>
           <h1 class="mt-3 text-[26px] font-extrabold leading-[1.12] tracking-[-0.04em] text-slate-800">
             Vinculación con el dispositivo del estudiante
@@ -416,15 +393,13 @@
   }
 
   function renderSummary() {
-    const moodWeek = [
-      ["🙂", 56, "Lun: Tranquilo"],
-      ["😐", 45, "Mar: Neutro"],
-      ["😔", 66, "Mié: Triste"],
-      ["😢", 78, "Jue: Muy triste"],
-      ["😔", 63, "Vie: Triste"],
-      ["🙂", 50, "Sáb: Tranquilo"],
-      ["😐", 44, "Dom: Neutro"]
-    ];
+    const db = SafePulse.getDB();
+    const isSos = state.sosAlertActive || db.sosActive;
+    const moodWeek = (db.moodHistory || []).map((m) => [
+      m.emoji,
+      m.height,
+      `${m.day}: ${m.label}`
+    ]);
 
     const screenBars = [
       ["Lun", 65, "2 h 15 min"],
@@ -440,7 +415,7 @@
       <main class="min-h-0 flex-1 overflow-y-auto px-5 pb-4 lg:grid lg:grid-cols-12 lg:content-start lg:gap-5 lg:px-8 lg:py-6">
         <div class="flex items-end justify-between pt-1 lg:col-span-12">
           <div>
-            <p class="text-[12px] font-bold text-[#0284c7]">Hola, Carolina · I.E. San Martín</p>
+            <p class="text-[12px] font-bold text-[#0284c7]">Hola, Carolina · Portal Familiar</p>
             <h1 class="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.04em] text-slate-800 lg:text-[26px]">
               Resumen de bienestar
             </h1>
@@ -448,7 +423,6 @@
           <span class="grid h-11 w-11 place-items-center rounded-full bg-[#d1fae5] font-extrabold text-[#047857]">MQ</span>
         </div>
 
-        <!-- Alerta SOS más reciente -->
         <button
           type="button"
           onclick="GuardianApp.navigate('safety')"
@@ -460,13 +434,12 @@
           <div class="min-w-0 flex-1">
             <p class="text-[13px] font-extrabold">Alerta SOS más reciente</p>
             <p class="mt-0.5 text-[12px] font-medium text-rose-700">
-              ${state.sosAlertActive ? "Activa hace 1 min · Av. La Marina 1420" : "Sin alertas SOS activas en este momento"}
+              ${isSos ? `Activa ${SafePulse.formatRelativeTime(db.sosTimestamp || Date.now() - 60000)} · Av. La Marina 1420` : "Sin alertas SOS activas en este momento"}
             </p>
           </div>
           <span class="material-symbols-rounded text-[20px] text-rose-500" aria-hidden="true">chevron_right</span>
         </button>
 
-        <!-- Alerta de fatiga visual (HU-035) -->
         <div class="mt-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-4 text-amber-800 ring-1 ring-amber-200 lg:col-span-6 lg:mt-0">
           <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-amber-700">
             <span class="material-symbols-rounded text-[24px]" aria-hidden="true">visibility</span>
@@ -477,7 +450,6 @@
           </div>
         </div>
 
-        <!-- Descanso nocturno 20:00-06:00 (HU-034) -->
         <section class="mt-4 rounded-[24px] bg-[#334155] p-5 text-white shadow-sm lg:col-span-5 lg:mt-0">
           <div class="flex items-center gap-3">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-sky-200">
@@ -509,7 +481,6 @@
           </p>
         </section>
 
-        <!-- Tiempo saludable 2 h 15 min / meta 3 h (HU-040) -->
         <section class="mt-3 rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/80 lg:col-span-7 lg:mt-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -530,19 +501,18 @@
           </div>
         </section>
 
-        <!-- Gráfico semanal Lun-Dom SOLO con emojis (HU-037) -->
         <section class="mt-4 rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-slate-200/80 lg:col-span-8 lg:mt-0">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Tendencia emocional semanal</p>
               <h2 class="mt-1 text-[16px] font-bold text-slate-800">Lunes a domingo (solo emojis)</h2>
             </div>
-            <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0284c7]">Lun–Dom</span>
+            <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0284c7]">Sincronizado</span>
           </div>
           <div class="mt-5 grid grid-cols-7 items-end gap-1.5" aria-label="Gráfico semanal de emojis de lunes a domingo">
             ${moodWeek.map(([emoji, h, title]) => `
               <div class="flex flex-col items-center gap-1.5">
-                <div class="flex w-full items-end justify-center rounded-full bg-[#e0f2fe]" style="height: ${h}px" title="${title}">
+                <div class="flex w-full items-end justify-center rounded-full bg-[#e0f2fe] transition-all" style="height: ${h}px" title="${title}">
                   <span class="mb-2 text-[22px]" role="img" aria-label="${title}">${emoji}</span>
                 </div>
                 <span class="text-[10px] font-bold text-slate-400">${title.slice(0, 3)}</span>
@@ -555,7 +525,6 @@
           </p>
         </section>
 
-        <!-- Sugerencias de conversación -->
         <section class="mt-3 flex flex-col justify-between rounded-[24px] bg-[#fff1f2] p-5 text-rose-900 lg:col-span-4 lg:mt-0">
           <div class="flex items-start gap-3">
             <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-rose-500">
@@ -564,7 +533,7 @@
             <div>
               <h3 class="text-[14px] font-extrabold">Sugerencias de conversación</h3>
               <p class="mt-1 text-[12px] leading-relaxed text-rose-800">
-                Notamos días de ánimo bajo entre miércoles y viernes. Prueba preguntar: <em>"¿Cómo te sentiste hoy en el colegio? Estoy aquí para escucharte sin juzgar."</em>
+                Notamos días de ánimo bajo entre miércoles y viernes. Prueba preguntar: <em>"¿Cómo te sentiste hoy en clases? Estoy aquí para escucharte sin juzgar."</em>
               </p>
             </div>
           </div>
@@ -581,20 +550,27 @@
   }
 
   function renderSafety() {
+    const db = SafePulse.getDB();
+    const isSos = state.sosAlertActive || db.sosActive;
+    const zoom = state.mapZoom || 16;
+    const delta = 0.004 * Math.pow(2, 16 - zoom);
+    const lat = -12.0776;
+    const lon = -77.0815;
+    const bbox = `${lon - delta},${lat - delta},${lon + delta},${lat + delta}`;
+
     return `
       <main class="min-h-0 flex-1 overflow-y-auto px-5 pb-4 lg:grid lg:grid-cols-12 lg:content-start lg:gap-5 lg:px-8 lg:py-6">
-        <!-- Banner estado SOS -->
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ring-1 lg:col-span-12 ${state.sosAlertActive ? "bg-[#fee2e2] text-rose-900 ring-rose-200" : "bg-[#d1fae5] text-emerald-900 ring-emerald-200"}">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ring-1 lg:col-span-12 ${isSos ? "bg-[#fee2e2] text-rose-900 ring-rose-200" : "bg-[#d1fae5] text-emerald-900 ring-emerald-200"}">
           <div class="flex items-center gap-3">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white ${state.sosAlertActive ? "text-[#b91c1c]" : "text-[#059669]"}">
-              <span class="material-symbols-rounded text-[26px]" aria-hidden="true">${state.sosAlertActive ? "sos" : "verified_user"}</span>
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white ${isSos ? "text-[#b91c1c]" : "text-[#059669]"}">
+              <span class="material-symbols-rounded text-[26px]" aria-hidden="true">${isSos ? "sos" : "verified_user"}</span>
             </span>
             <div>
               <p class="text-[14px] font-extrabold">
-                ${state.sosAlertActive ? "Alerta SOS activa de Martina" : "Sin alerta SOS activa · Ubicación GPS desactivada"}
+                ${isSos ? "Alerta SOS activa de Martina" : "Sin alerta SOS activa · Ubicación GPS desactivada"}
               </p>
               <p class="mt-0.5 text-[12px]">
-                ${state.sosAlertActive ? "Última actualización: hace 1 min · Av. La Marina 1420" : "Por privacidad (HU-038), el mapa GPS solo se activa durante una emergencia SOS."}
+                ${isSos ? `Última actualización: ${SafePulse.formatRelativeTime(db.sosTimestamp || Date.now() - 60000)} · Av. La Marina 1420` : "Por privacidad (HU-038), el mapa GPS solo se activa durante una emergencia SOS."}
               </p>
             </div>
           </div>
@@ -603,43 +579,36 @@
             onclick="GuardianApp.toggleSosSimulation()"
             class="h-10 rounded-xl bg-white px-4 text-[12px] font-bold text-slate-700 shadow-sm hover:bg-slate-50"
           >
-            ${state.sosAlertActive ? "Simular cierre de alerta SOS" : "Simular alerta SOS activa"}
+            ${isSos ? "Cerrar alerta SOS" : "Simular alerta SOS activa"}
           </button>
         </div>
 
-        ${state.sosAlertActive ? `
-          <!-- Mapa GPS visible SOLO mientras hay alerta SOS activa (HU-038) -->
-          <section class="relative mt-4 h-[330px] overflow-hidden rounded-[26px] bg-[#e0f2fe] ring-1 ring-sky-200 lg:col-span-8 lg:mt-0 lg:h-[460px]">
-            <div class="absolute inset-0 transition-transform duration-300" style="transform: scale(${state.mapScale})">
-              <svg class="h-full w-full" viewBox="0 0 350 342" aria-hidden="true">
-                <rect width="350" height="342" fill="#E0F2FE" />
-                <path d="M-20 74C71 31 122 117 206 78s110-25 170-7" fill="none" stroke="#fff" stroke-width="25" />
-                <path d="M57-20c35 84-3 139 38 206s59 98 50 178" fill="none" stroke="#fff" stroke-width="20" />
-                <path d="M198-10c-13 75 33 108 24 174s-4 115 78 194" fill="none" stroke="#fff" stroke-width="18" />
-                <path d="M-10 238c81-34 137-12 202 18s116 10 178-11" fill="none" stroke="#fff" stroke-width="24" />
-                <rect x="253" y="80" width="56" height="47" rx="9" fill="#D1FAE5" />
-                <rect x="21" y="267" width="73" height="45" rx="9" fill="#D1FAE5" />
-              </svg>
-            </div>
-            <button
-              type="button"
-              onclick="GuardianApp.toggleMapDetails()"
-              aria-label="Ver detalles de ubicación"
-              class="absolute left-[47%] top-[45%] grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#0284c7] text-white shadow-[0_5px_0_10px_rgba(2,132,199,0.18)]"
-            >
-              <span class="material-symbols-rounded text-[28px]" aria-hidden="true">person_pin_circle</span>
-            </button>
+        ${isSos ? `
+          <section class="relative mt-4 h-[350px] overflow-hidden rounded-[26px] bg-slate-200 ring-1 ring-slate-300 lg:col-span-8 lg:mt-0 lg:h-[460px]">
+            <iframe
+              title="Ubicación en tiempo real de Martina"
+              class="h-full w-full border-0"
+              loading="lazy"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}"
+            ></iframe>
+
             ${state.mapDetails ? `
-              <div class="absolute left-4 top-4 rounded-xl bg-white/95 px-3.5 py-2.5 shadow-md backdrop-blur">
-                <p class="text-[12px] font-extrabold text-slate-800">Av. La Marina 1420</p>
-                <p class="mt-0.5 text-[11px] text-slate-500">Última actualización: hace 1 min · Precisión: 15 m</p>
+              <div class="absolute left-4 top-4 z-10 max-w-[270px] rounded-xl bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 animate-ping rounded-full bg-rose-600"></span>
+                  <p class="text-[12px] font-extrabold text-slate-800">Av. La Marina 1420, Lima</p>
+                </div>
+                <p class="mt-0.5 text-[11px] text-slate-500">
+                  Actualizado ${SafePulse.formatRelativeTime(db.sosTimestamp || Date.now() - 60000)} · Precisión GPS: 12 m
+                </p>
               </div>
             ` : ""}
-            <div class="absolute bottom-4 right-4 flex flex-col overflow-hidden rounded-xl bg-white shadow-md">
-              <button type="button" onclick="GuardianApp.zoomMap(0.1)" aria-label="Acercar mapa" class="grid h-9 w-9 place-items-center border-b border-slate-100">
+
+            <div class="absolute bottom-4 right-4 z-10 flex flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-slate-200">
+              <button type="button" onclick="GuardianApp.zoomMap(1)" aria-label="Acercar mapa" class="grid h-10 w-10 place-items-center border-b border-slate-100 hover:bg-slate-50">
                 <span class="material-symbols-rounded text-[20px]" aria-hidden="true">add</span>
               </button>
-              <button type="button" onclick="GuardianApp.zoomMap(-0.1)" aria-label="Alejar mapa" class="grid h-9 w-9 place-items-center">
+              <button type="button" onclick="GuardianApp.zoomMap(-1)" aria-label="Alejar mapa" class="grid h-10 w-10 place-items-center hover:bg-slate-50">
                 <span class="material-symbols-rounded text-[20px]" aria-hidden="true">remove</span>
               </button>
             </div>
@@ -656,12 +625,11 @@
           </section>
         `}
 
-        <!-- Panel lateral de contacto y privacidad -->
         <div class="mt-4 space-y-3 lg:col-span-4 lg:mt-0">
           <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
             <p class="flex items-center gap-2 text-[13px] font-extrabold text-slate-800">
-              <span class="material-symbols-rounded text-[19px] text-[#0284c7]" aria-hidden="true">schedule</span>
-              Última actualización: hace 1 min · Av. La Marina 1420
+              <span class="material-symbols-rounded text-[19px] text-[#0284c7]" aria-hidden="true">location_on</span>
+              Av. La Marina 1420 · Zona Escolar
             </p>
             <p class="mt-2 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-[12px] leading-relaxed text-slate-500">
               <span class="material-symbols-rounded text-[17px] text-[#059669]" aria-hidden="true">lock</span>
@@ -764,6 +732,7 @@
 
     const activeAgreement = AGREEMENTS.find((a) => a.id === state.selectedAgreement) || AGREEMENTS[0];
     const isSigned = state.signedAgreements.includes(activeAgreement.id);
+    const liveIncidents = (SafePulse.getDB().reports || []).slice(0, 3);
 
     return `
       <main class="min-h-0 flex-1 overflow-y-auto px-5 pb-6 lg:px-8 lg:py-6">
@@ -796,7 +765,6 @@
           </div>
         </div>
 
-        <!-- Notificaciones de cambio de estado (HU-045) -->
         <section class="mt-4 rounded-2xl border border-sky-200 bg-[#e0f2fe]/60 p-4">
           <div class="flex items-center gap-2 text-[12px] font-extrabold text-[#0369a1]">
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">notifications_active</span>
@@ -804,15 +772,14 @@
           </div>
           <div class="mt-2 grid gap-2 text-[12px] text-slate-700 sm:grid-cols-2">
             <p class="rounded-xl bg-white px-3 py-2">
-              <strong>Hoy · 12:10 p. m.:</strong> Caso #SP-2041 actualizado a <em>En revisión</em> y acta #AC-024 disponible para firma.
+              <strong>Hoy · 12:10 p. m.:</strong> Caso #${liveIncidents[0]?.id || "SP-2041"} actualizado a <em>${liveIncidents[0]?.status || "En revisión"}</em> y acta #AC-024 disponible para firma.
             </p>
             <p class="rounded-xl bg-white px-3 py-2">
-              <strong>03 Nov 2026:</strong> Caso #SP-2018 marcado como <em>Atendido</em> por el equipo de convivencia.
+              <strong>Seguimiento activo:</strong> Sincronizado con el departamento de convivencia escolar.
             </p>
           </div>
         </section>
 
-        <!-- Selector móvil entre Historial y Actas -->
         <div class="mt-4 grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1 lg:hidden">
           <button
             type="button"
@@ -826,13 +793,11 @@
             onclick="GuardianApp.setCaseTab('history')"
             class="h-9 rounded-xl text-[11px] font-bold ${state.caseTab === "history" ? "bg-white text-[#0284c7] shadow-sm" : "text-slate-500"}"
           >
-            Historial compartido (${INCIDENTS.length})
+            Historial compartido (${liveIncidents.length})
           </button>
         </div>
 
-        <!-- DESKTOP: Visor amplio de acta PDF a la izquierda + Firma y acciones a la derecha -->
         <div class="mt-5 grid gap-5 lg:grid-cols-12">
-          <!-- Izquierda (7 cols): Visor amplio del acta en PDF -->
           <section class="${state.caseTab === "history" ? "hidden lg:block" : ""} lg:col-span-7">
             <div class="mb-3 flex flex-wrap gap-2">
               ${AGREEMENTS.map((ag) => `
@@ -850,7 +815,7 @@
               <div class="flex items-start justify-between border-b border-slate-200 pb-4">
                 <div>
                   <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0284c7]">
-                    Documento Oficial · I.E. San Martín
+                    Documento Oficial · Convivencia Escolar
                   </span>
                   <h2 class="mt-1 text-[18px] font-extrabold text-slate-800">${activeAgreement.title}</h2>
                   <p class="mt-1 text-[12px] text-slate-500">${activeAgreement.source} · ${activeAgreement.date}</p>
@@ -903,7 +868,6 @@
             </article>
           </section>
 
-          <!-- Derecha (5 cols): Acciones de firma, descarga PDF, historial y directorio externo -->
           <div class="space-y-4 lg:col-span-5">
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h3 class="text-[15px] font-extrabold text-slate-800">Acciones del documento</h3>
@@ -936,26 +900,24 @@
               </div>
             </section>
 
-            <!-- Historial de incidentes compartidos -->
             <section class="${state.caseTab === "agreements" ? "hidden lg:block" : ""} rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h3 class="text-[15px] font-extrabold text-slate-800">Historial de incidentes compartidos</h3>
               <div class="mt-3 space-y-2.5">
-                ${INCIDENTS.map((inc) => `
+                ${liveIncidents.map((inc) => `
                   <article class="rounded-xl border border-slate-200 p-3">
                     <div class="flex items-start justify-between gap-2">
                       <div>
                         <p class="text-[13px] font-bold text-slate-800">#${inc.id} · ${inc.type}</p>
-                        <p class="mt-0.5 text-[11px] text-slate-500">${inc.date}</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">Actualizado ${SafePulse.formatRelativeTime(inc.createdAt)}</p>
                       </div>
                       <span class="rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[10px] font-bold text-[#0369a1]">${inc.status}</span>
                     </div>
-                    <p class="mt-2 text-[12px] leading-relaxed text-slate-600">${inc.notes}</p>
+                    <p class="mt-2 text-[12px] leading-relaxed text-slate-600">${inc.description}</p>
                   </article>
                 `).join("")}
               </div>
             </section>
 
-            <!-- Directorio externo Línea 100 (MIMP) y DEMUNA Distrital (HU-047) -->
             <section class="rounded-2xl bg-[#334155] p-4 text-white shadow-sm">
               <div class="flex items-start justify-between gap-3">
                 <div>
@@ -979,7 +941,7 @@
           <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-5 backdrop-blur-sm">
             <section class="w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl">
               <h2 class="text-[18px] font-extrabold text-slate-800">Agendar reunión con el tutor (HU-043)</h2>
-              <p class="mt-1 text-[12px] text-slate-500">Coordina una cita presencial o virtual con Diego Morales (I.E. San Martín).</p>
+              <p class="mt-1 text-[12px] text-slate-500">Coordina una cita presencial o virtual con Diego Morales.</p>
               <div class="mt-4 space-y-3">
                 <label class="block text-[12px] font-bold text-slate-700">
                   Fecha preferida
@@ -1008,7 +970,6 @@
   function renderMessages() {
     return `
       <main class="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-12 lg:gap-5 lg:px-8 lg:py-6">
-        <!-- Columna principal: Canal trazable e inalterable -->
         <div class="flex min-h-0 flex-1 flex-col lg:col-span-8 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:shadow-sm">
           <div class="flex items-center gap-3 border-y border-slate-200 bg-white px-5 py-3 lg:border-t-0">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#e0f2fe] text-[15px] font-extrabold text-[#0284c7]">
@@ -1030,7 +991,6 @@
             </a>
           </div>
 
-          <!-- Burbujas con hora y confirmación de lectura -->
           <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             <p class="mx-auto w-max rounded-full bg-slate-200/70 px-3 py-1 text-[10px] font-bold text-slate-500">
               REGISTRO TRAZABLE · NO EDITABLE NI ELIMINABLE
@@ -1050,9 +1010,7 @@
             `).join("")}
           </div>
 
-          <!-- Zona de adjuntos y envío -->
           <div class="shrink-0 border-t border-slate-200 bg-white px-4 py-3">
-            <!-- Recuadro Desktop Drag & Drop -->
             <div
               ondragover="event.preventDefault(); this.classList.add('border-[#0284c7]', 'bg-sky-50')"
               ondragleave="this.classList.remove('border-[#0284c7]', 'bg-sky-50')"
@@ -1089,7 +1047,7 @@
             <div class="flex items-end gap-2">
               <label class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#e0f2fe] px-3 text-[11px] font-bold text-[#0284c7]">
                 <span class="material-symbols-rounded text-[19px]" aria-hidden="true">attach_file</span>
-                <span>Adjuntar prueba (máx. 5, sin EXIF)</span>
+                <span>Adjuntar (máx. 5)</span>
                 <input
                   type="file"
                   accept="image/*,.pdf"
@@ -1118,7 +1076,6 @@
           </div>
         </div>
 
-        <!-- Columna derecha en Desktop: Guías de señales de alarma (HU-039) y Directorio imprimible (HU-047) -->
         <aside class="hidden space-y-4 lg:col-span-4 lg:block">
           <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="flex items-center gap-2 text-[#0284c7]">
@@ -1133,7 +1090,7 @@
                 <strong>Ansiedad frente al celular:</strong> Ocultar repentinamente la pantalla o mostrar angustia tras recibir mensajes.
               </li>
               <li class="rounded-xl bg-slate-50 p-3">
-                <strong>Aislamiento social:</strong> Evitar actividades grupales o pedir no asistir a la I.E. San Martín sin motivo físico.
+                <strong>Aislamiento social:</strong> Evitar actividades grupales o pedir no asistir a clases sin motivo físico.
               </li>
             </ul>
           </section>
@@ -1181,25 +1138,13 @@
     else bodyContent = renderMessages();
 
     root.innerHTML = `
-      <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-[#e0f2fe] via-[#f8fafc] to-[#d1fae5] text-[#334155] sm:grid sm:place-items-center sm:px-6 sm:py-10 lg:block lg:bg-[#f8fafc] lg:p-0">
-        <!-- En móvil (390px) tiene barra de estado y marco; en desktop (1280-1440px) SIN barra de estado ni marco de dispositivo -->
-        <div class="relative flex h-[844px] w-full max-w-[390px] flex-col overflow-hidden bg-[#f8fafc] shadow-[0_28px_80px_rgba(51,65,85,0.22)] sm:rounded-[42px] sm:border-[8px] sm:border-[#334155] lg:h-auto lg:min-h-screen lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none">
+      <div class="min-h-screen overflow-x-hidden bg-[#f8fafc] text-[#334155] sm:grid sm:place-items-center lg:block">
+        <div class="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f8fafc] sm:max-w-[480px] lg:h-auto lg:min-h-screen lg:max-w-none lg:overflow-visible">
           ${!isOnboarding ? renderDesktopSidebar() : ""}
 
           <div class="flex min-h-0 flex-1 flex-col ${!isOnboarding ? "lg:pl-[260px]" : ""}">
             ${renderDesktopTrialBanner()}
 
-            <!-- Barra de estado SOLO visible en móvil (<1024px) -->
-            <div class="flex h-7 shrink-0 items-end justify-between px-7 pb-1 text-[11px] font-bold lg:hidden">
-              <span>9:41</span>
-              <div class="flex items-center gap-1 text-[14px]">
-                <span class="material-symbols-rounded text-[15px]" aria-hidden="true">signal_cellular_alt</span>
-                <span class="material-symbols-rounded text-[15px]" aria-hidden="true">wifi</span>
-                <span class="material-symbols-rounded text-[17px]" aria-hidden="true">battery_full</span>
-              </div>
-            </div>
-
-            <!-- Cabecera móvil / Subheader desktop -->
             <header class="flex h-[64px] shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-5 backdrop-blur lg:px-8">
               <button
                 type="button"
@@ -1222,7 +1167,7 @@
 
               <div class="hidden items-center gap-2 lg:flex">
                 <span class="rounded-full bg-[#d1fae5] px-3 py-1 text-[11px] font-bold text-[#047857]">
-                  I.E. San Martín · Vinculación verificada 2026
+                  Portal Familiar · Vinculación verificada 2026
                 </span>
               </div>
 
@@ -1230,15 +1175,15 @@
                 <button
                   type="button"
                   onclick="GuardianApp.toggleProfileMenu()"
-                  aria-label="Perfil y cambio de rol"
+                  aria-label="Perfil y accesibilidad"
                   class="grid h-11 w-11 place-items-center rounded-full text-[#0284c7] hover:bg-sky-50"
                 >
                   <span class="material-symbols-rounded" aria-hidden="true">account_circle</span>
                 </button>
                 ${state.profileMenuOpen ? `
-                  <div class="absolute right-0 top-12 z-40 w-[230px] rounded-2xl bg-white p-2.5 shadow-xl ring-1 ring-slate-200">
+                  <div class="absolute right-0 top-12 z-40 w-[250px] rounded-2xl bg-white p-2.5 shadow-xl ring-1 ring-slate-200">
                     <div class="px-2">
-                      <p class="mb-1 text-[12px] font-extrabold text-slate-700">Configuración</p>
+                      <p class="mb-1 text-[12px] font-extrabold text-slate-700">Accesibilidad</p>
                       ${SafePulse.renderDarkModeSwitch()}
                     </div>
                     <div class="my-1.5 border-t border-slate-200"></div>
@@ -1336,10 +1281,11 @@
     },
     toggleSosSimulation() {
       state.sosAlertActive = !state.sosAlertActive;
+      SafePulse.setSosState(state.sosAlertActive);
       render();
     },
     zoomMap(delta) {
-      state.mapScale = Math.max(0.9, Math.min(1.35, state.mapScale + delta));
+      state.mapZoom = Math.max(13, Math.min(18, (state.mapZoom || 16) + delta));
       render();
     },
     toggleMapDetails() {
