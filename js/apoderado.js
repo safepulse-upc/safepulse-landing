@@ -1,5 +1,6 @@
 (function () {
   const root = document.getElementById("guardian-root");
+  const esc = SafePulse.escapeHTML;
   const initialDB = SafePulse.getDB();
 
   const state = {
@@ -80,16 +81,22 @@
     }
   ];
 
+  function handleDBSync() {
+    const db = SafePulse.getDB();
+    state.sosAlertActive = Boolean(db.sosActive);
+    state.code = db.linkCode || state.code;
+    state.linked = Boolean(db.linkAccepted);
+    if (state.linked) clearInterval(state.countdownTimer);
+    render();
+  }
+
   window.addEventListener("storage", (e) => {
     if (e.key === "safepulse_db_v1") {
-      const db = SafePulse.getDB();
-      state.sosAlertActive = db.sosActive || false;
-      state.code = db.linkCode || state.code;
-      state.linked = Boolean(db.linkAccepted);
-      if (state.linked) clearInterval(state.countdownTimer);
-      render();
+      handleDBSync();
     }
   });
+
+  window.addEventListener("safepulse-db-updated", handleDBSync);
 
   function startCountdown() {
     clearInterval(state.countdownTimer);
@@ -316,7 +323,7 @@
               Código temporal de 6 dígitos
             </p>
             <div class="mt-3 inline-block rounded-2xl bg-[#e0f2fe] px-6 py-4 text-[32px] font-extrabold tracking-[0.12em] text-[#0369a1]">
-              ${state.code}
+              ${esc(state.code)}
             </div>
             <div class="mt-4 flex items-center justify-center gap-2 text-[13px] font-bold text-[#0284c7]">
               <span class="material-symbols-rounded text-[19px]" aria-hidden="true">timer</span>
@@ -498,9 +505,9 @@
           </div>
           <div class="mt-4 grid h-[82px] grid-cols-7 items-end gap-2">
             ${screenBars.map(([day, pct, label]) => `
-              <div class="flex h-full flex-col items-center justify-end gap-1" title="${day}: ${label}">
+              <div class="flex h-full flex-col items-center justify-end gap-1" title="${esc(day)}: ${esc(label)}">
                 <span class="w-5 rounded-t-md bg-[#0284c7]" style="height: ${pct}%"></span>
-                <span class="text-[10px] font-bold text-slate-400">${day}</span>
+                <span class="text-[10px] font-bold text-slate-400">${esc(day)}</span>
               </div>
             `).join("")}
           </div>
@@ -517,10 +524,10 @@
           <div class="mt-5 grid grid-cols-7 items-end gap-1.5" aria-label="Gráfico semanal de emojis de lunes a domingo">
             ${moodWeek.map(([emoji, h, title]) => `
               <div class="flex flex-col items-center gap-1.5">
-                <div class="flex w-full items-end justify-center rounded-full bg-[#e0f2fe] transition-all" style="height: ${h}px" title="${title}">
-                  <span class="mb-2 text-[22px]" role="img" aria-label="${title}">${emoji}</span>
+                <div class="flex w-full items-end justify-center rounded-full bg-[#e0f2fe] transition-all" style="height: ${h}px" title="${esc(title)}">
+                  <span class="mb-2 text-[22px]" role="img" aria-label="${esc(title)}">${esc(emoji)}</span>
                 </div>
-                <span class="text-[10px] font-bold text-slate-400">${title.slice(0, 3)}</span>
+                <span class="text-[10px] font-bold text-slate-400">${esc(title.slice(0, 3))}</span>
               </div>
             `).join("")}
           </div>
@@ -777,7 +784,7 @@
           </div>
           <div class="mt-2 grid gap-2 text-[12px] text-slate-700 sm:grid-cols-2">
             <p class="rounded-xl bg-white px-3 py-2">
-              <strong>Hoy · 12:10 p. m.:</strong> Caso #${liveIncidents[0]?.id || "SP-2041"} actualizado a <em>${liveIncidents[0]?.status || "En revisión"}</em> y acta #AC-024 disponible para firma.
+              <strong>Hoy · 12:10 p. m.:</strong> Caso #${esc(liveIncidents[0]?.id || "SP-2041")} actualizado a <em>${esc(liveIncidents[0]?.status || "En revisión")}</em> y acta #AC-024 disponible para firma.
             </p>
             <p class="rounded-xl bg-white px-3 py-2">
               <strong>Seguimiento activo:</strong> Sincronizado con el departamento de convivencia escolar.
@@ -808,10 +815,10 @@
               ${AGREEMENTS.map((ag) => `
                 <button
                   type="button"
-                  onclick="GuardianApp.selectAgreement('${ag.id}')"
+                  onclick="GuardianApp.selectAgreement('${esc(ag.id)}')"
                   class="rounded-xl px-3.5 py-2 text-[12px] font-bold transition-colors ${state.selectedAgreement === ag.id ? "bg-[#0284c7] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}"
                 >
-                  ${ag.id} · ${state.signedAgreements.includes(ag.id) ? "Firmada" : "Pendiente"}
+                  ${esc(ag.id)} · ${state.signedAgreements.includes(ag.id) ? "Firmada" : "Pendiente"}
                 </button>
               `).join("")}
             </div>
@@ -822,8 +829,8 @@
                   <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0284c7]">
                     Documento Oficial · Convivencia Escolar
                   </span>
-                  <h2 class="mt-1 text-[18px] font-extrabold text-slate-800">${activeAgreement.title}</h2>
-                  <p class="mt-1 text-[12px] text-slate-500">${activeAgreement.source} · ${activeAgreement.date}</p>
+                  <h2 class="mt-1 text-[18px] font-extrabold text-slate-800">${esc(activeAgreement.title)}</h2>
+                  <p class="mt-1 text-[12px] text-slate-500">${esc(activeAgreement.source)} · ${esc(activeAgreement.date)}</p>
                 </div>
                 <span class="rounded-full px-3 py-1 text-[11px] font-bold ${isSigned ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
                   ${isSigned ? "Firmado" : "Firma pendiente"}
@@ -835,13 +842,13 @@
                   <div>
                     <p class="text-[11px] font-bold uppercase text-slate-400">Apoderados participantes</p>
                     <ul class="mt-1 space-y-1 font-semibold">
-                      ${activeAgreement.guardians.map((g) => `<li>• ${g}</li>`).join("")}
+                      ${activeAgreement.guardians.map((g) => `<li>• ${esc(g)}</li>`).join("")}
                     </ul>
                   </div>
                   <div>
                     <p class="text-[11px] font-bold uppercase text-slate-400">Equipo institucional</p>
                     <ul class="mt-1 space-y-1 font-semibold">
-                      ${activeAgreement.teachers.map((t) => `<li>• ${t}</li>`).join("")}
+                      ${activeAgreement.teachers.map((t) => `<li>• ${esc(t)}</li>`).join("")}
                     </ul>
                   </div>
                 </div>
@@ -854,7 +861,7 @@
                     ${activeAgreement.commitments.map((c, idx) => `
                       <li class="flex gap-2.5 rounded-xl bg-[#e0f2fe]/50 p-3">
                         <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#0284c7] text-[11px] font-bold text-white">${idx + 1}</span>
-                        <span>${c}</span>
+                        <span>${esc(c)}</span>
                       </li>
                     `).join("")}
                   </ol>
@@ -885,7 +892,7 @@
                 ` : `
                   <button
                     type="button"
-                    onclick="GuardianApp.signAgreement('${activeAgreement.id}')"
+                    onclick="GuardianApp.signAgreement('${esc(activeAgreement.id)}')"
                     class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0284c7] text-[13px] font-bold text-white shadow-md shadow-sky-200 hover:bg-sky-700"
                   >
                     <span class="material-symbols-rounded text-[20px]" aria-hidden="true">draw</span>
@@ -912,12 +919,12 @@
                   <article class="rounded-xl border border-slate-200 p-3">
                     <div class="flex items-start justify-between gap-2">
                       <div>
-                        <p class="text-[13px] font-bold text-slate-800">#${inc.id} · ${inc.type}</p>
+                        <p class="text-[13px] font-bold text-slate-800">#${esc(inc.id)} · ${esc(inc.type)}</p>
                         <p class="mt-0.5 text-[11px] text-slate-500">Actualizado ${SafePulse.formatRelativeTime(inc.createdAt)}</p>
                       </div>
-                      <span class="rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[10px] font-bold text-[#0369a1]">${inc.status}</span>
+                      <span class="rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[10px] font-bold text-[#0369a1]">${esc(inc.status)}</span>
                     </div>
-                    <p class="mt-2 text-[12px] leading-relaxed text-slate-600">${inc.description}</p>
+                    <p class="mt-2 text-[12px] leading-relaxed text-slate-600">${esc(inc.description)}</p>
                   </article>
                 `).join("")}
               </div>
@@ -950,7 +957,7 @@
               <div class="mt-4 space-y-3">
                 <label class="block text-[12px] font-bold text-slate-700">
                   Fecha preferida
-                  <input type="date" value="${state.meetingDate}" onchange="GuardianApp.setMeetingDate(this.value)" class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3" />
+                  <input type="date" value="${esc(state.meetingDate)}" onchange="GuardianApp.setMeetingDate(this.value)" class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3" />
                 </label>
                 <label class="block text-[12px] font-bold text-slate-700">
                   Horario
@@ -1003,9 +1010,9 @@
             ${state.messages.map((m) => `
               <div class="flex ${m.author === "guardian" ? "justify-end" : "justify-start"}">
                 <div class="max-w-[82%] rounded-[18px] px-4 py-2.5 shadow-sm ${m.author === "guardian" ? "rounded-br-md bg-[#e0f2fe] text-[#334155] ring-1 ring-sky-200" : "rounded-bl-md bg-white text-[#334155] ring-1 ring-slate-200"}">
-                  <p class="text-[13px] leading-[1.45]">${m.text}</p>
+                  <p class="text-[13px] leading-[1.45]">${esc(m.text)}</p>
                   <div class="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-slate-500">
-                    <span>${m.date} · ${m.time}</span>
+                    <span>${esc(m.date)} · ${esc(m.time)}</span>
                     ${m.author === "guardian" ? `
                       <span class="material-symbols-rounded text-[15px] ${m.read ? "text-[#0284c7]" : "text-slate-400"}" aria-label="Confirmación de lectura">done_all</span>
                     ` : ""}
@@ -1034,11 +1041,11 @@
                 ${state.attachments.map((att) => `
                   <div class="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold">
                     <span class="material-symbols-rounded text-[16px] text-[#059669]" aria-hidden="true">verified_user</span>
-                    <span class="max-w-[140px] truncate">${att.name}</span>
+                    <span class="max-w-[140px] truncate">${esc(att.name)}</span>
                     <button
                       type="button"
-                      onclick="GuardianApp.removeAttachment('${att.id}')"
-                      aria-label="Quitar ${att.name}"
+                      onclick="GuardianApp.removeAttachment('${esc(att.id)}')"
+                      aria-label="Quitar ${esc(att.name)}"
                       class="grid h-5 w-5 place-items-center rounded-full bg-slate-200 text-slate-700"
                     >
                       ×
@@ -1062,13 +1069,14 @@
                 />
               </label>
               <textarea
+                id="sp-guardian-chat-input"
                 rows="1"
                 oninput="GuardianApp.setChatInput(this.value)"
                 onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); GuardianApp.sendMessage();}"
                 placeholder="Escribe un mensaje trazable al tutor..."
                 aria-label="Mensaje para el tutor"
                 class="min-h-11 min-w-0 flex-1 resize-none rounded-xl bg-slate-100 px-3 py-2.5 text-[13px] outline-none focus:ring-1 focus:ring-[#0284c7]"
-              >${state.chatInput}</textarea>
+              >${esc(state.chatInput)}</textarea>
               <button
                 type="button"
                 onclick="GuardianApp.sendMessage()"
@@ -1133,6 +1141,11 @@
   }
 
   function render() {
+    const activeEl = document.activeElement;
+    const activeId = activeEl && activeEl.id ? activeEl.id : null;
+    const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+    const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
     const isOnboarding = state.screen === "registration" || state.screen === "link";
     let bodyContent = "";
     if (state.screen === "registration") bodyContent = renderRegistration();
@@ -1223,6 +1236,18 @@
         </div>
       </div>
     `;
+
+    if (activeId) {
+      const nextEl = document.getElementById(activeId);
+      if (nextEl && typeof nextEl.focus === "function") {
+        nextEl.focus({ preventScroll: true });
+        if (selStart !== null && selEnd !== null && typeof nextEl.setSelectionRange === "function") {
+          try {
+            nextEl.setSelectionRange(selStart, selEnd);
+          } catch {}
+        }
+      }
+    }
   }
 
   window.GuardianApp = {

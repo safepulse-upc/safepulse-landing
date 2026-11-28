@@ -1,5 +1,6 @@
 (function () {
   const root = document.getElementById("student-root");
+  const esc = SafePulse.escapeHTML;
 
   const state = {
     view: "containment",
@@ -34,16 +35,23 @@
     calcDisplay: "0"
   };
 
+  function syncFromDB() {
+    const db = SafePulse.getDB();
+    state.sosActive = Boolean(db.sosActive);
+    if (state.trackingSearched && state.trackingCodeInput) {
+      const code = state.trackingCodeInput.trim().toUpperCase();
+      state.foundReport = (db.reports || []).find((r) => r.id.toUpperCase() === code) || null;
+    }
+    render();
+  }
+
   window.addEventListener("storage", (e) => {
     if (e.key === "safepulse_db_v1") {
-      state.sosActive = SafePulse.getDB().sosActive || false;
-      if (state.trackingSearched && state.trackingCodeInput) {
-        const code = state.trackingCodeInput.trim().toUpperCase();
-        state.foundReport = (SafePulse.getDB().reports || []).find((r) => r.id.toUpperCase() === code) || null;
-      }
-      render();
+      syncFromDB();
     }
   });
+
+  window.addEventListener("safepulse-db-updated", syncFromDB);
 
   function renderDesktopHeader(activeTab) {
     const navItems = [
@@ -147,56 +155,61 @@
         <div class="mt-4 border-t border-slate-200 pt-3">
           <h3 class="text-[15px] font-bold">Contactos de confianza</h3>
           <div class="mt-2 space-y-2">
-            ${state.contacts.map((c, index) => `
-              <article class="rounded-xl bg-slate-50 p-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <p class="font-bold text-slate-800">${c.name}</p>
-                    <p class="text-[12px] text-slate-500">${c.phone}</p>
+            ${state.contacts.map((c, index) => {
+              const safePhoneHref = String(c.phone || "").replace(/[^\d+]/g, "");
+              return `
+                <article class="rounded-xl bg-slate-50 p-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <p class="font-bold text-slate-800">${esc(c.name)}</p>
+                      <p class="text-[12px] text-slate-500">${esc(c.phone)}</p>
+                    </div>
+                    ${state.contacts.length > 1 ? `
+                      <button
+                        type="button"
+                        onclick="StudentApp.removeContact(${index})"
+                        aria-label="Eliminar contacto ${esc(c.name)}"
+                        class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <span class="material-symbols-rounded text-[18px]" aria-hidden="true">delete</span>
+                      </button>
+                    ` : ""}
                   </div>
-                  ${state.contacts.length > 1 ? `
+                  <div class="mt-2 flex gap-2">
                     <button
                       type="button"
-                      onclick="StudentApp.removeContact(${index})"
-                      aria-label="Eliminar contacto ${c.name}"
-                      class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      onclick="SafePulse.copyText('${esc(c.phone)}', 'Teléfono copiado')"
+                      class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-bold"
                     >
-                      <span class="material-symbols-rounded text-[18px]" aria-hidden="true">delete</span>
+                      Copiar teléfono
                     </button>
-                  ` : ""}
-                </div>
-                <div class="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onclick="SafePulse.copyText('${c.phone}', 'Teléfono copiado')"
-                    class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-bold"
-                  >
-                    Copiar teléfono
-                  </button>
-                  <a
-                    href="tel:${c.phone.replace(/\s+/g, "")}"
-                    class="flex h-10 items-center rounded-xl bg-[#d1fae5] px-3 text-[12px] font-bold text-[#047857]"
-                  >
-                    Llamar ahora
-                  </a>
-                </div>
-              </article>
-            `).join("")}
+                    <a
+                      href="tel:${safePhoneHref}"
+                      class="flex h-10 items-center rounded-xl bg-[#d1fae5] px-3 text-[12px] font-bold text-[#047857]"
+                    >
+                      Llamar ahora
+                    </a>
+                  </div>
+                </article>
+              `;
+            }).join("")}
           </div>
 
           ${state.addingContact ? `
             <div class="mt-2 space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3">
               <input
+                id="sp-contact-name"
                 type="text"
                 placeholder="Nombre (ej. Tía Ana)"
-                value="${state.newContactName}"
+                value="${esc(state.newContactName)}"
                 oninput="StudentApp.setNewContactField('name', this.value)"
                 class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-[#0284c7]"
               />
               <input
+                id="sp-contact-phone"
                 type="tel"
                 placeholder="Teléfono (ej. +51 999 888 777)"
-                value="${state.newContactPhone}"
+                value="${esc(state.newContactPhone)}"
                 oninput="StudentApp.setNewContactField('phone', this.value)"
                 class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-[#0284c7]"
               />
@@ -225,9 +238,9 @@
           <h3 class="text-[15px] font-bold">Historial semanal de emociones</h3>
           <div class="mt-3 grid grid-cols-7 gap-1 rounded-xl bg-slate-50 px-2 py-3 text-center">
             ${moodHistory.map((m) => `
-              <div class="flex flex-col items-center gap-1" title="${m.day}: ${m.label}">
-                <span class="text-[22px]">${m.emoji}</span>
-                <span class="text-[10px] font-bold text-slate-400">${m.day}</span>
+              <div class="flex flex-col items-center gap-1" title="${esc(m.day)}: ${esc(m.label)}">
+                <span class="text-[22px]">${esc(m.emoji)}</span>
+                <span class="text-[10px] font-bold text-slate-400">${esc(m.day)}</span>
               </div>
             `).join("")}
           </div>
@@ -236,7 +249,7 @@
         <div class="mt-4 rounded-xl bg-[#e0f2fe] p-3.5">
           <h3 class="text-[14px] font-bold text-[#0369a1]">Vinculación consentida con apoderado</h3>
           <p class="mt-1 text-[12px] text-slate-600">
-            Código temporal activo: <strong>${currentCode}</strong> · Tú decides si aceptas el vínculo. Tus textos y diarios nunca se comparten.
+            Código temporal activo: <strong>${esc(currentCode)}</strong> · Tú decides si aceptas el vínculo. Tus textos y diarios nunca se comparten.
           </p>
           ${isAccepted ? `
             <div class="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-[#d1fae5] px-3 py-2 text-[12px] font-bold text-[#047857]">
@@ -255,7 +268,7 @@
               onclick="StudentApp.toggleGuardianLink(true)"
               class="mt-2.5 h-10 w-full rounded-xl bg-[#0284c7] text-[12px] font-bold text-white hover:bg-sky-700"
             >
-              Aceptar vinculación (${currentCode})
+              Aceptar vinculación (${esc(currentCode)})
             </button>
           `}
         </div>
@@ -303,6 +316,7 @@
 
   function renderContainment() {
     const primaryContact = state.contacts[0] || { name: "contacto de confianza", phone: "+51984321765" };
+    const safePrimaryTel = String(primaryContact.phone || "").replace(/[^\d+]/g, "");
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
         <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
@@ -376,11 +390,11 @@
             </div>
 
             <a
-              href="tel:${primaryContact.phone.replace(/\s+/g, "")}"
+              href="tel:${safePrimaryTel}"
               class="mt-2 flex min-h-[56px] items-center justify-center gap-3 rounded-[20px] border-2 border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 hover:bg-slate-50 sm:text-[16px]"
             >
               <span class="material-symbols-rounded text-[22px] text-[#0284c7]" aria-hidden="true">call</span>
-              Llamar a ${primaryContact.name}
+              Llamar a ${esc(primaryContact.name)}
             </a>
 
             <section class="mt-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
@@ -554,6 +568,10 @@
   }
 
   function renderReport() {
+    const lastMsg = state.foundReport && state.foundReport.messages && state.foundReport.messages.length
+      ? state.foundReport.messages[state.foundReport.messages.length - 1]
+      : null;
+
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
         <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
@@ -633,7 +651,7 @@
                 oninput="StudentApp.setDescription(this.value)"
                 placeholder="Cuéntanos con tus palabras lo que está pasando..."
                 class="mt-2 h-[150px] resize-none rounded-[20px] border-2 border-slate-200 p-4 text-[16px] leading-6 text-slate-700 outline-none placeholder:text-slate-400 focus:border-sky-400 sm:h-[180px] sm:p-5"
-              >${state.description}</textarea>
+              >${esc(state.description)}</textarea>
 
               <div class="mt-4 flex items-center justify-between">
                 <span class="text-[17px] font-bold text-slate-700 sm:text-[20px]">Evidencia</span>
@@ -649,7 +667,7 @@
                 <span>
                   <span class="material-symbols-rounded text-[40px]" aria-hidden="true">add_photo_alternate</span>
                   <strong class="mt-1 block text-[15px] sm:text-[17px]">
-                    ${state.fileName || "Captura o archivo desde dispositivo"}
+                    ${esc(state.fileName || "Captura o archivo desde dispositivo")}
                   </strong>
                   <small class="mt-1 block text-[12px] text-slate-500">Se eliminan automáticamente los metadatos EXIF</small>
                 </span>
@@ -666,11 +684,12 @@
               <div class="mt-6 grid gap-3 lg:grid-cols-3">
                 <section class="rounded-xl bg-white p-4 ring-1 ring-slate-200">
                   <h3 class="font-bold">Consultar estado</h3>
-                  <p class="mt-1 text-[12px] text-slate-500">Ingresa tu código PIN (ej. ${state.lastSentReportId}).</p>
+                  <p class="mt-1 text-[12px] text-slate-500">Ingresa tu código PIN (ej. ${esc(state.lastSentReportId)}).</p>
                   <input
-                    value="${state.trackingCodeInput}"
+                    id="sp-tracking-input"
+                    value="${esc(state.trackingCodeInput)}"
                     oninput="StudentApp.setTrackingInput(this.value)"
-                    placeholder="${state.lastSentReportId}"
+                    placeholder="${esc(state.lastSentReportId)}"
                     class="mt-3 h-11 w-full rounded-xl border border-slate-200 px-3 font-bold uppercase"
                   />
                   <button
@@ -683,10 +702,11 @@
                   ${state.trackingSearched ? (
                     state.foundReport ? `
                       <div class="mt-3 rounded-lg bg-emerald-50 p-2.5 text-[12px]">
-                        <p class="font-bold text-[#059669]">Estado: ${state.foundReport.status}</p>
-                        <p class="mt-1 text-slate-600">${state.foundReport.type}</p>${state.foundReport.messages && state.foundReport.messages.length ? `
+                        <p class="font-bold text-[#059669]">Estado: ${esc(state.foundReport.status)}</p>
+                        <p class="mt-1 text-slate-600">${esc(state.foundReport.type)}</p>
+                        ${lastMsg ? `
                           <p class="mt-1 border-t border-emerald-200 pt-1 text-[11px] text-slate-700">
-                            <strong>Último mensaje:</strong> "${state.foundReport.messages[state.foundReport.messages.length - 1].text}"
+                            <strong>Último mensaje:</strong> "${esc(lastMsg.text)}"
                           </p>
                         ` : ""}
                       </div>
@@ -774,11 +794,11 @@
             <section class="mt-6 rounded-[24px] border-[3px] border-emerald-300 bg-[#d1fae5] p-4 text-center sm:p-6">
               <p class="text-[15px] text-slate-500 sm:text-[17px]">Tu código de seguimiento</p>
               <strong class="mt-2 block text-[31px] tracking-[0.06em] text-slate-700 sm:text-[40px] sm:tracking-[0.09em]">
-                ${state.lastSentReportId}
+                ${esc(state.lastSentReportId)}
               </strong>
               <button
                 type="button"
-                onclick="SafePulse.copyText('${state.lastSentReportId}', 'Código ${state.lastSentReportId} copiado')"
+                onclick="SafePulse.copyText('${esc(state.lastSentReportId)}', 'Código ${esc(state.lastSentReportId)} copiado')"
                 class="mx-auto mt-4 flex min-h-11 items-center gap-3 rounded-[16px] border-2 border-[#0284c7] bg-white px-5 text-[14px] font-semibold text-[#0284c7] sm:min-h-[52px] sm:text-[16px]"
               >
                 <span class="material-symbols-rounded text-[20px]" aria-hidden="true">content_copy</span>
@@ -838,7 +858,7 @@
             <button type="button" onclick="StudentApp.setView('containment')" class="text-[11px] text-slate-300">Volver</button>
           </div>
           <div class="mt-6 flex min-h-[120px] items-end justify-end overflow-hidden rounded-xl bg-slate-100 p-5 text-right text-[42px] font-semibold">
-            ${state.calcDisplay}
+            ${esc(state.calcDisplay)}
           </div>
           <div class="mt-5 grid grid-cols-4 gap-3">
             ${keys.map((k) => `
@@ -872,11 +892,28 @@
   }
 
   function render() {
+    const activeEl = document.activeElement;
+    const activeId = activeEl && activeEl.id ? activeEl.id : null;
+    const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+    const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
     if (state.view === "breathing") root.innerHTML = renderBreathing();
     else if (state.view === "report") root.innerHTML = renderReport();
     else if (state.view === "sent") root.innerHTML = renderSent();
     else if (state.view === "camouflage") root.innerHTML = renderCamouflage();
     else root.innerHTML = renderContainment();
+
+    if (activeId) {
+      const nextEl = document.getElementById(activeId);
+      if (nextEl && typeof nextEl.focus === "function") {
+        nextEl.focus({ preventScroll: true });
+        if (selStart !== null && selEnd !== null && typeof nextEl.setSelectionRange === "function") {
+          try {
+            nextEl.setSelectionRange(selStart, selEnd);
+          } catch {}
+        }
+      }
+    }
   }
 
   function enterCamouflage() {

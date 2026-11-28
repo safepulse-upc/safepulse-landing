@@ -1,5 +1,6 @@
 (function () {
   const root = document.getElementById("staff-root");
+  const esc = SafePulse.escapeHTML;
 
   const state = {
     view: "inbox",
@@ -29,11 +30,17 @@
     }, 2400);
   }
 
+  function handleDBSync() {
+    render();
+  }
+
   window.addEventListener("storage", (e) => {
     if (e.key === "safepulse_db_v1") {
-      render();
+      handleDBSync();
     }
   });
+
+  window.addEventListener("safepulse-db-updated", handleDBSync);
 
   function getReports() {
     return SafePulse.getDB().reports || [];
@@ -153,8 +160,9 @@
             <div class="flex flex-wrap items-center gap-2.5">
               <div class="relative min-w-[200px] flex-1">
                 <input
+                  id="sp-staff-search"
                   type="search"
-                  value="${state.search}"
+                  value="${esc(state.search)}"
                   oninput="StaffApp.setSearch(this.value)"
                   placeholder="Buscar por código (#SP-2041) o tipo..."
                   aria-label="Buscar reportes"
@@ -190,21 +198,21 @@
                 const isSel = sel && sel.id === r.id;
                 return `
                   <article
-                    onclick="StaffApp.selectReport('${r.id}')"
+                    onclick="StaffApp.selectReport('${esc(r.id)}')"
                     class="cursor-pointer rounded-2xl border p-4 transition-all ${isSel ? "border-[#0284c7] bg-sky-50/50 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300"}"
                   >
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div class="flex items-center gap-2">
-                        <span class="text-[13px] font-extrabold text-[#0284c7]">#${r.id}</span>
-                        <span class="text-[14px] font-bold text-slate-800">${r.type}</span>
-                        ${r.featured ? `<span class="rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[11px] font-bold text-[#0369a1]">${r.featured}</span>` : ""}
+                        <span class="text-[13px] font-extrabold text-[#0284c7]">#${esc(r.id)}</span>
+                        <span class="text-[14px] font-bold text-slate-800">${esc(r.type)}</span>
+                        ${r.featured ? `<span class="rounded-full bg-[#e0f2fe] px-2.5 py-0.5 text-[11px] font-bold text-[#0369a1]">${esc(r.featured)}</span>` : ""}
                       </div>
                       <div class="flex items-center gap-1.5">
-                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${severityBadge(r.severity)}">${r.severity}</span>
-                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadge(r.status)}">${r.status}</span>
+                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${severityBadge(r.severity)}">${esc(r.severity)}</span>
+                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadge(r.status)}">${esc(r.status)}</span>
                       </div>
                     </div>
-                    <p class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-slate-600">${r.description}</p>
+                    <p class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-slate-600">${esc(r.description)}</p>
                     <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
                       <span>${r.anonymous ? "Identidad protegida (Anónimo)" : "Identificado"}</span>
                       <span>${SafePulse.formatRelativeTime(r.createdAt)}</span>
@@ -227,11 +235,11 @@
     return `
       <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0284c7]">Caso #${r.id}</span>
-          <h2 class="mt-0.5 text-[18px] font-extrabold text-slate-800">${r.type}</h2>
+          <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0284c7]">Caso #${esc(r.id)}</span>
+          <h2 class="mt-0.5 text-[18px] font-extrabold text-slate-800">${esc(r.type)}</h2>
           <p class="mt-0.5 text-[12px] text-slate-500">Recibido ${SafePulse.formatRelativeTime(r.createdAt)} · Canal anónimo cifrado</p>
         </div>
-        <span class="rounded-full px-3 py-1 text-[11px] font-bold ${statusBadge(r.status)}">${r.status}</span>
+        <span class="rounded-full px-3 py-1 text-[11px] font-bold ${statusBadge(r.status)}">${esc(r.status)}</span>
       </div>
 
       <div class="mt-4 flex gap-1.5 rounded-xl bg-slate-100 p-1">
@@ -243,13 +251,13 @@
       ${state.detailTab === "summary" ? `
         <div class="mt-4 space-y-4">
           <div class="rounded-xl bg-slate-50 p-4 text-[13px] leading-relaxed text-slate-700">
-            ${r.description}
+            ${esc(r.description)}
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <label class="block text-[12px] font-bold text-slate-600">
               Severidad
-              <select onchange="StaffApp.updateSeverity('${r.id}', this.value)" class="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]">
+              <select onchange="StaffApp.updateSeverity('${esc(r.id)}', this.value)" class="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]">
                 <option ${r.severity === "Alta" ? "selected" : ""}>Alta</option>
                 <option ${r.severity === "Media" ? "selected" : ""}>Media</option>
                 <option ${r.severity === "Baja" ? "selected" : ""}>Baja</option>
@@ -257,7 +265,7 @@
             </label>
             <label class="block text-[12px] font-bold text-slate-600">
               Estado del caso
-              <select onchange="StaffApp.updateStatus('${r.id}', this.value)" class="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]">
+              <select onchange="StaffApp.updateStatus('${esc(r.id)}', this.value)" class="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]">
                 <option ${r.status === "Pendiente" ? "selected" : ""}>Pendiente</option>
                 <option ${r.status === "En revisión" ? "selected" : ""}>En revisión</option>
                 <option ${r.status === "Atendido" ? "selected" : ""}>Atendido</option>
@@ -269,7 +277,7 @@
             <div class="flex items-center justify-between gap-2">
               <div>
                 <p class="text-[12px] font-extrabold text-[#0369a1]">Visor de evidencia protegido (sin EXIF)</p>
-                <p class="text-[11px] text-slate-600">${r.fileName || "captura_evidencia_anonima.png"} · Descarga bloqueada</p>
+                <p class="text-[11px] text-slate-600">${esc(r.fileName || "captura_evidencia_anonima.png")} · Descarga bloqueada</p>
               </div>
               <button
                 type="button"
@@ -284,11 +292,12 @@
           <label class="block text-[12px] font-bold text-slate-600">
             Notas clínicas / Plan de acompañamiento
             <textarea
+              id="sp-staff-notes"
               rows="3"
-              onblur="StaffApp.saveNotes('${r.id}', this.value)"
+              onblur="StaffApp.saveNotes('${esc(r.id)}', this.value)"
               placeholder="Registra observaciones de entrevista o derivación..."
               class="mt-1 w-full rounded-xl border border-slate-200 p-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#0284c7]"
-            >${r.notes || ""}</textarea>
+            >${esc(r.notes || "")}</textarea>
           </label>
         </div>
       ` : state.detailTab === "messages" ? `
@@ -298,15 +307,16 @@
               <p class="text-center text-[12px] text-slate-400">Sin mensajes aún en este caso.</p>
             ` : (r.messages || []).map((m) => `
               <div class="rounded-xl p-3 text-[12px] ${m.fromStaff ? "bg-[#e0f2fe] text-[#0369a1]" : "bg-white text-slate-700 ring-1 ring-slate-200"}">
-                <p class="font-semibold">${m.fromStaff ? "Psicología escolar" : "Estudiante (Alias)"} · <span class="font-normal opacity-75">${m.time}</span></p>
-                <p class="mt-1">${m.text}</p>
+                <p class="font-semibold">${m.fromStaff ? "Psicología escolar" : "Estudiante (Alias)"} · <span class="font-normal opacity-75">${esc(m.time)}</span></p>
+                <p class="mt-1">${esc(m.text)}</p>
               </div>
             `).join("")}
           </div>
-          <form onsubmit="event.preventDefault(); StaffApp.sendReply('${r.id}')" class="flex gap-2">
+          <form onsubmit="event.preventDefault(); StaffApp.sendReply('${esc(r.id)}')" class="flex gap-2">
             <input
+              id="sp-staff-reply"
               type="text"
-              value="${state.replyText}"
+              value="${esc(state.replyText)}"
               oninput="StaffApp.setReplyText(this.value)"
               placeholder="Responder de forma segura..."
               class="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-[13px] outline-none focus:border-[#0284c7]"
@@ -318,8 +328,8 @@
         <div class="mt-4 space-y-2">
           ${(r.audit || []).map((a) => `
             <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-[12px]">
-              <span class="font-semibold text-slate-700">${a.text}</span>
-              <span class="text-[11px] font-bold text-slate-400">${a.time}</span>
+              <span class="font-semibold text-slate-700">${esc(a.text)}</span>
+              <span class="text-[11px] font-bold text-slate-400">${esc(a.time)}</span>
             </div>
           `).join("")}
         </div>
@@ -344,7 +354,7 @@
             Exportar reporte anonimizado
           </button>
         </div>
-        ${state.exportNotice ? `<p class="mt-3 rounded-xl bg-[#d1fae5] px-4 py-2.5 text-[12px] font-bold text-[#047857]">${state.exportNotice}</p>` : ""}
+        ${state.exportNotice ? `<p class="mt-3 rounded-xl bg-[#d1fae5] px-4 py-2.5 text-[12px] font-bold text-[#047857]">${esc(state.exportNotice)}</p>` : ""}
 
         <div class="mt-4 overflow-x-auto">
           <table class="w-full text-left text-[13px]">
@@ -360,12 +370,12 @@
             <tbody class="divide-y divide-slate-100">
               ${reports.map((r) => `
                 <tr>
-                  <td class="py-3 pr-3 font-extrabold text-[#0284c7]">#${r.id}</td>
-                  <td class="py-3 pr-3 font-semibold text-slate-700">${r.type}</td>
-                  <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${severityBadge(r.severity)}">${r.severity}</span></td>
-                  <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadge(r.status)}">${r.status}</span></td>
+                  <td class="py-3 pr-3 font-extrabold text-[#0284c7]">#${esc(r.id)}</td>
+                  <td class="py-3 pr-3 font-semibold text-slate-700">${esc(r.type)}</td>
+                  <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${severityBadge(r.severity)}">${esc(r.severity)}</span></td>
+                  <td class="py-3 pr-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadge(r.status)}">${esc(r.status)}</span></td>
                   <td class="py-3">
-                    <button type="button" onclick="StaffApp.openReportFromTable('${r.id}')" class="rounded-lg bg-[#e0f2fe] px-3 py-1.5 text-[11px] font-bold text-[#0369a1]">Gestionar</button>
+                    <button type="button" onclick="StaffApp.openReportFromTable('${esc(r.id)}')" class="rounded-lg bg-[#e0f2fe] px-3 py-1.5 text-[11px] font-bold text-[#0369a1]">Gestionar</button>
                   </td>
                 </tr>
               `).join("")}
@@ -402,7 +412,7 @@
           ${bars.map((b) => `
             <div>
               <div class="flex justify-between text-[12px] font-bold text-slate-700">
-                <span>${b.label}</span>
+                <span>${esc(b.label)}</span>
                 <span>${b.val}% de participación preventiva</span>
               </div>
               <div class="mt-1.5 h-3 overflow-hidden rounded-full bg-slate-100">
@@ -421,17 +431,17 @@
       <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-5 backdrop-blur-sm">
         <section class="w-full max-w-[480px] rounded-2xl bg-white p-6 shadow-xl">
           <div class="flex items-center justify-between">
-            <h3 class="text-[17px] font-extrabold text-slate-800">Visor seguro · Caso #${sel.id}</h3>
+            <h3 class="text-[17px] font-extrabold text-slate-800">Visor seguro · Caso #${esc(sel.id)}</h3>
             <button type="button" onclick="StaffApp.closeEvidenceModal()" aria-label="Cerrar visor" class="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100">
               <span class="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
           </div>
           <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5 text-center">
             <span class="material-symbols-rounded text-[42px] text-[#0284c7]" aria-hidden="true">verified_user</span>
-            <p class="mt-2 text-[14px] font-bold text-slate-800">${sel.fileName || "captura_evidencia_anonima.png"}</p>
+            <p class="mt-2 text-[14px] font-bold text-slate-800">${esc(sel.fileName || "captura_evidencia_anonima.png")}</p>
             <p class="mt-1 text-[12px] text-slate-500">Metadatos EXIF eliminados · Sin datos personales del remitente</p>
           </div>
-          ${state.modalNotice ? `<p class="mt-3 rounded-xl bg-amber-100 px-3.5 py-2 text-[12px] font-bold text-amber-800">${state.modalNotice}</p>` : ""}
+          ${state.modalNotice ? `<p class="mt-3 rounded-xl bg-amber-100 px-3.5 py-2 text-[12px] font-bold text-amber-800">${esc(state.modalNotice)}</p>` : ""}
           <div class="mt-4 flex gap-2">
             <button type="button" onclick="StaffApp.blockDownload()" class="h-11 flex-1 rounded-xl border border-slate-200 text-[12px] font-bold text-slate-600">Intentar descarga</button>
             <button type="button" onclick="StaffApp.closeEvidenceModal()" class="h-11 flex-1 rounded-xl bg-[#0284c7] text-[12px] font-bold text-white">Cerrar</button>
@@ -442,6 +452,11 @@
   }
 
   function render() {
+    const activeEl = document.activeElement;
+    const activeId = activeEl && activeEl.id ? activeEl.id : null;
+    const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+    const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
     const sel = getSelectedReport();
     let content = "";
     if (state.view === "inbox") content = renderInbox();
@@ -480,8 +495,20 @@
         </div>
       </div>
       ${renderEvidenceModal(sel)}
-      ${state.toast ? `<div class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-800 px-5 py-3 text-[13px] font-semibold text-white shadow-xl">${state.toast}</div>` : ""}
+      ${state.toast ? `<div class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-800 px-5 py-3 text-[13px] font-semibold text-white shadow-xl">${esc(state.toast)}</div>` : ""}
     `;
+
+    if (activeId) {
+      const nextEl = document.getElementById(activeId);
+      if (nextEl && typeof nextEl.focus === "function") {
+        nextEl.focus({ preventScroll: true });
+        if (selStart !== null && selEnd !== null && typeof nextEl.setSelectionRange === "function") {
+          try {
+            nextEl.setSelectionRange(selStart, selEnd);
+          } catch {}
+        }
+      }
+    }
   }
 
   window.StaffApp = {

@@ -25,6 +25,15 @@ window.SafePulse = (function () {
     ticket: '<path d="M2.5 3h11v3a2 2 0 0 0 0 4v3h-11v-3a2 2 0 0 0 0-4Zm5.5.5v1m0 2v1m0 2v1m0 2v.5" />'
   };
 
+  function escapeHTML(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function svg(name, size = 20, className = "", filled = false) {
     const path = ICON_PATHS[name] || "";
     return `<svg aria-hidden="true" class="${className}" width="${size}" height="${size}" viewBox="0 0 16 16" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
@@ -568,7 +577,7 @@ window.SafePulse = (function () {
               ${botState.messages.map((m) => `
                 <div class="flex flex-col ${m.from === "user" ? "items-end" : "items-start"}">
                   <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.from === "user" ? "rounded-br-sm bg-[#0284c7] text-white" : "rounded-bl-sm bg-slate-100 text-slate-700"}">
-                    ${m.text}
+                    ${escapeHTML(m.text)}
                   </div>
                   ${m.action ? `
                     <button
@@ -576,7 +585,7 @@ window.SafePulse = (function () {
                       onclick="${m.action.fn}"
                       class="mt-1.5 rounded-xl bg-[#d1fae5] px-3 py-1.5 text-[12px] font-bold text-[#047857] hover:bg-emerald-200"
                     >
-                      ${m.action.label} →
+                      ${escapeHTML(m.action.label)} →
                     </button>
                   ` : ""}
                 </div>
@@ -587,10 +596,10 @@ window.SafePulse = (function () {
               ${welcome.chips.map((chip) => `
                 <button
                   type="button"
-                  onclick="SafePulse.sendChatBotMessage('${chip}')"
+                  onclick="SafePulse.sendChatBotMessage('${escapeHTML(chip)}')"
                   class="shrink-0 rounded-full border border-sky-200 bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1] hover:bg-sky-200"
                 >
-                  ${chip}
+                  ${escapeHTML(chip)}
                 </button>
               `).join("")}
             </div>
@@ -602,7 +611,7 @@ window.SafePulse = (function () {
               <input
                 id="sp-bot-input"
                 type="text"
-                value="${botState.input}"
+                value="${escapeHTML(botState.input)}"
                 oninput="SafePulse.setChatBotInput(this.value)"
                 placeholder="Escribe tu consulta..."
                 aria-label="Escribe tu consulta al asistente"
@@ -675,6 +684,7 @@ window.SafePulse = (function () {
   return {
     svg,
     hydrateIcons,
+    escapeHTML,
     getDB,
     saveDB,
     generateLinkCode,
