@@ -482,6 +482,36 @@
       </div>
     `;
   }
+  function renderMobileHeader(title = "SafePulse") {
+    return `
+      <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0369a1] text-white">
+            ${SafePulse.svg("shield", 24)}
+          </span>
+          <span class="truncate text-[22px] font-bold tracking-[-0.04em] text-slate-700">${title}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            href="../index.html"
+            aria-label="Cambiar de rol"
+            class="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50"
+          >
+            <span class="material-symbols-rounded text-[22px]" aria-hidden="true">switch_account</span>
+          </a>
+          <button
+            type="button"
+            onclick="StudentApp.setView('camouflage')"
+            aria-label="Salida discreta"
+            class="relative h-11 w-11 rounded-full border border-slate-200 bg-white shadow-md"
+          >
+            <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
+            <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
+          </button>
+        </div>
+      </header>
+    `;
+  }
 
   function renderContainment() {
     const primaryContact = state.contacts[0] || { name: "contacto de confianza", phone: "+51984321765" };
@@ -495,23 +525,7 @@
           ${renderDesktopHeader(state.profileOpen ? "profile" : "containment")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
-            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur lg:hidden">
-              <div class="flex items-center gap-3">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#0369a1] text-white">
-                  ${SafePulse.svg("shield", 24)}
-                </span>
-                <span class="text-[26px] font-bold tracking-[-0.04em] text-slate-700">SafePulse</span>
-              </div>
-              <button
-                type="button"
-                onclick="StudentApp.setView('camouflage')"
-                aria-label="Salida discreta"
-                class="relative h-12 w-12 rounded-full border border-slate-200 bg-white shadow-md"
-              >
-                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
-                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
-              </button>
-            </header>
+            ${renderMobileHeader()}
 
             <div class="mt-2 flex items-center justify-between">
               <p class="text-[15px] font-bold text-[#0369a1]">Hola, ${esc(getStudentAlias())} · Este es tu espacio seguro</p>
@@ -651,29 +665,36 @@
           ${renderDesktopHeader("containment")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
-            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
-              <div class="flex min-w-0 items-center gap-2 sm:gap-4">
+            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-4 backdrop-blur lg:hidden">
+              <div class="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
                   onclick="StudentApp.stopBreathingAndBack()"
                   aria-label="Volver a Contención"
                   class="grid h-11 w-11 shrink-0 place-items-center text-slate-700"
                 >
-                  <span class="block text-[34px] font-light leading-none">←</span>
+                  <span class="block text-[30px] font-light leading-none">←</span>
                 </button>
-                <h1 class="truncate text-[22px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[28px]">
-                  Respiración 4-7-8
-                </h1>
+                <h1 class="truncate text-[18px] font-bold tracking-[-0.03em] text-slate-700">Respiración 4-7-8</h1>
               </div>
-              <button
-                type="button"
-                onclick="StudentApp.setView('camouflage')"
-                aria-label="Salida discreta"
-                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md"
-              >
-                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
-                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
-              </button>
+              <div class="flex items-center gap-2">
+                <a
+                  href="../index.html"
+                  aria-label="Cambiar de rol"
+                  class="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50"
+                >
+                  <span class="material-symbols-rounded text-[22px]" aria-hidden="true">switch_account</span>
+                </a>
+                <button
+                  type="button"
+                  onclick="StudentApp.setView('camouflage')"
+                  aria-label="Salida discreta"
+                  class="relative h-11 w-11 rounded-full border border-slate-200 bg-white shadow-md"
+                >
+                  <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
+                  <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
+                </button>
+              </div>
             </header>
 
             <p class="mt-1 text-center text-[15px] text-slate-500 sm:text-[18px]">
@@ -762,29 +783,36 @@
 
           <div class="mx-auto flex w-full max-w-[1140px] flex-1 gap-8 lg:px-8 lg:py-4">
             <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:px-0">
-              <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
-                <div class="flex min-w-0 items-center gap-2 sm:gap-4">
+              <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-4 backdrop-blur lg:hidden">
+                <div class="flex min-w-0 items-center gap-2">
                   <button
                     type="button"
                     onclick="StudentApp.setView('containment')"
                     aria-label="Volver"
                     class="grid h-11 w-11 shrink-0 place-items-center text-slate-700"
                   >
-                    <span class="block text-[34px] font-light leading-none">←</span>
+                    <span class="block text-[30px] font-light leading-none">←</span>
                   </button>
-                  <h1 class="truncate text-[22px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[28px]">
-                    Reporte anónimo
-                  </h1>
+                  <h1 class="truncate text-[18px] font-bold tracking-[-0.03em] text-slate-700">Reporte anónimo</h1>
                 </div>
-                <button
-                  type="button"
-                  onclick="StudentApp.setView('camouflage')"
-                  aria-label="Salida discreta"
-                  class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md"
-                >
-                  <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
-                  <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
-                </button>
+                <div class="flex items-center gap-2">
+                  <a
+                    href="../index.html"
+                    aria-label="Cambiar de rol"
+                    class="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50"
+                  >
+                    <span class="material-symbols-rounded text-[22px]" aria-hidden="true">switch_account</span>
+                  </a>
+                  <button
+                    type="button"
+                    onclick="StudentApp.setView('camouflage')"
+                    aria-label="Salida discreta"
+                    class="relative h-11 w-11 rounded-full border border-slate-200 bg-white shadow-md"
+                  >
+                    <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
+                    <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
+                  </button>
+                </div>
               </header>
 
               <section class="mt-2 flex min-h-[88px] items-center gap-3 rounded-[22px] border-2 border-slate-200 px-4 sm:min-h-[104px] sm:gap-5 sm:px-6">

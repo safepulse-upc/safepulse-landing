@@ -83,35 +83,21 @@
         </div>
       </a>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button
-          id="btn-theme-toggle"
-          type="button"
-          aria-pressed="false"
-          onclick="handleToggleTheme()"
-          class="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <span id="icon-theme-toggle" class="material-symbols-rounded text-[19px]" aria-hidden="true">dark_mode</span>
-          <span id="label-theme-toggle">Oscuro</span>
+      <div class="flex items-center gap-1.5">
+        <button type="button" data-a11y-dark data-tooltip="Modo oscuro" aria-label="Modo oscuro" aria-pressed="false"
+          onclick="SafePulse.toggleDarkMode()" class="sp-a11y-btn">
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">light_mode</span>
+          <span class="sp-a11y-label">Oscuro</span>
         </button>
-        <button
-          id="btn-text-toggle"
-          type="button"
-          aria-pressed="false"
-          onclick="handleToggleLargeText()"
-          class="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <span class="material-symbols-rounded text-[19px]" aria-hidden="true">format_size</span>
-          <span>A+</span>
+        <button type="button" data-a11y-large data-tooltip="Texto ampliado (A+)" aria-label="Texto ampliado (A+)" aria-pressed="false"
+          onclick="SafePulse.toggleLargeText()" class="sp-a11y-btn">
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">format_size</span>
+          <span class="sp-a11y-label">A+</span>
         </button>
-        <button
-          id="btn-reset-demo"
-          type="button"
-          onclick="handleResetDemo()"
-          class="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-[13px] font-bold text-amber-800 hover:bg-amber-100"
-        >
-          <span class="material-symbols-rounded text-[19px]" aria-hidden="true">restart_alt</span>
-          <span>Reiniciar demo</span>
+        <button type="button" onclick="SafePulse.resetDemo()"
+          class="flex h-10 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-[12px] font-bold text-amber-800 hover:bg-amber-100">
+          <span class="material-symbols-rounded text-[18px]" aria-hidden="true">restart_alt</span>
+          <span class="hidden sm:inline">Reiniciar demo</span>
         </button>
       </div>
     </div>
