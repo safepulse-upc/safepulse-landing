@@ -261,6 +261,7 @@
 
   function renderSidebar() {
     const session = getSession() || { name: "Carolina Mendoza", student: "Martina" };
+    const alias = SafePulse.getDB().studentAlias || "Colibrí Azul";
     const unread = getUnreadCount();
     const nav = [
       { id: "home", label: "Inicio familiar", icon: "dashboard" },
@@ -302,7 +303,7 @@
             <p class="mt-0.5 text-[15px] font-extrabold text-slate-800">${esc(session.name)}</p>
             <p class="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#059669]">
               <span class="h-2 w-2 rounded-full bg-[#059669]"></span>
-              Estudiante: ${esc(session.student || "Martina")} (Colibrí Azul)
+              Estudiante: ${esc(session.student || "Martina")} (${esc(alias)})
             </p>
           </div>
         </div>
@@ -345,6 +346,7 @@
     const moodHistory = db.moodHistory || [];
     const sosActive = !state.sosResolved;
     const citation = db.guardianCitation || null;
+    const studentLabel = (getSession() && getSession().student) || "Martina";
 
     return `
       ${renderTopBar("Resumen familiar", "Privacidad garantizada · Solo tendencias agregadas")}
@@ -356,7 +358,7 @@
                 <span class="material-symbols-rounded text-[28px]" aria-hidden="true">emergency_share</span>
               </span>
               <div>
-                <h2 class="text-[17px] font-extrabold text-[#b91c1c]">Alerta SOS activa de Martina</h2>
+                <h2 class="text-[17px] font-extrabold text-[#b91c1c]">Alerta SOS activa de ${esc(studentLabel)}</h2>
                 <p class="mt-0.5 text-[13px] text-rose-900">Activada hace ${state.minutesAgo} min · Ubicación compartida temporalmente</p>
               </div>
             </div>
@@ -499,6 +501,7 @@
     const db = SafePulse.getDB();
     const mins = Math.floor(state.countdown / 60);
     const secs = state.countdown % 60;
+    const studentLabel = (getSession() && getSession().student) || "Martina";
 
     return `
       ${renderTopBar("Vinculación consentida", "Código temporal de un solo uso")}
@@ -509,7 +512,7 @@
           </span>
           <h2 class="mt-4 text-[22px] font-extrabold text-slate-800">Código temporal de vinculación</h2>
           <p class="mx-auto mt-2 max-w-[460px] text-[14px] text-slate-600">
-            Comparte este código con Martina para que confirme el vínculo desde su sección <strong>Perfil anónimo</strong>.
+            Comparte este código con ${esc(studentLabel)} para que confirme el vínculo desde su sección <strong>Perfil anónimo</strong>.
           </p>
 
           <div class="mt-5 rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50 p-5">
@@ -553,7 +556,15 @@
   }
 
   function renderSos() {
+    const db = SafePulse.getDB();
     const active = !state.sosResolved;
+    const studentLabel = (getSession() && getSession().student) || "Martina";
+    const locationText = db.sosLocation || "Av. La Marina 2810, San Miguel (Puerta Principal)";
+    const primaryContact = Array.isArray(db.studentContacts) && db.studentContacts[0]
+      ? db.studentContacts[0]
+      : { phone: "+51984321765" };
+    const telHref = String(primaryContact.phone || "+51984321765").replace(/[^\d+]/g, "");
+
     return `
       ${renderTopBar("Emergencia SOS", "Protocolo de ubicación temporal condicional")}
       <main class="mx-auto w-full max-w-[760px] space-y-5 p-4 sm:p-6 lg:p-8">
@@ -564,7 +575,7 @@
                 ${active ? "Alerta SOS Activa" : "Sin alerta activa"}
               </span>
               <h2 class="mt-2 text-[21px] font-extrabold text-slate-800">
-                ${active ? `Martina activó SOS hace ${state.minutesAgo} min` : "No hay emergencias en curso"}
+                ${active ? `${esc(studentLabel)} activó SOS hace ${state.minutesAgo} min` : "No hay emergencias en curso"}
               </h2>
             </div>
             ${active ? `
@@ -585,7 +596,7 @@
               </span>
               <div>
                 <p class="text-[14px] font-bold text-slate-800">
-                  ${active ? "Ubicación referencial: Av. La Marina 2810, San Miguel (Puerta Principal)" : "Ubicación oculta por privacidad"}
+                  ${active ? `Ubicación referencial: ${esc(locationText)}` : "Ubicación oculta por privacidad"}
                 </p>
                 <p class="text-[12px] text-slate-500">
                   ${active ? "Se desactiva automáticamente al cerrar la alerta SOS." : "El GPS solo se comparte cuando el estudiante presiona SOS."}
@@ -596,11 +607,11 @@
 
           <div class="mt-5 flex flex-wrap gap-3">
             <a
-              href="tel:+51984321765"
+              href="tel:${telHref}"
               class="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0369a1] px-4 text-[14px] font-bold text-white hover:bg-sky-900"
             >
               <span class="material-symbols-rounded text-[20px]" aria-hidden="true">call</span>
-              Llamar a Martina
+              Llamar a ${esc(studentLabel)}
             </a>
             <button
               type="button"

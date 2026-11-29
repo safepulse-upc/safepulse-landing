@@ -885,9 +885,10 @@
     if (!getSession()) {
       root.innerHTML = renderLogin();
     } else {
-      let bodyHTML = renderInbox();
-      if (state.view === "metrics") bodyHTML = renderMetrics();
-      else if (state.view === "coordination") bodyHTML = renderCoordination();
+      let bodyHTML = "";
+      if (state.view === "coordination") bodyHTML = renderCoordination();
+      else if (state.view === "metrics") bodyHTML = renderMetrics();
+      else bodyHTML = renderInbox();
 
       root.innerHTML = `
         <div class="min-h-screen bg-[#f8fafc] text-slate-700">
@@ -917,31 +918,30 @@
       state[field] = val;
       state.loginError = "";
     },
-    demoLogin(profile) {
-      if (profile === "tutor") {
+    demoLogin(roleType) {
+      if (roleType === "tutor") {
         SafePulse.setSession("staff", {
           name: "Prof. Diego Morales",
-          role: "Tutoría de Aula · 3.º Sec."
+          role: "Docente Tutor · 3.º Secundaria"
         });
-        SafePulse.showToast("Bienvenido, Prof. Diego Morales");
+        SafePulse.showToast("Sesión iniciada como Tutor");
       } else {
         SafePulse.setSession("staff", {
           name: "Dra. Valeria Torres",
           role: "Psicología Escolar · C.Ps.P. 41890"
         });
-        SafePulse.showToast("Bienvenida, Dra. Valeria Torres");
+        SafePulse.showToast("Sesión iniciada como Psicóloga");
       }
       state.view = "inbox";
       render();
     },
     submitLogin() {
       if (!state.loginEmail.trim() || !state.loginPassword.trim()) {
-        state.loginError = "Ingresa correo institucional y contraseña.";
+        state.loginError = "Ingresa tu correo institucional y contraseña.";
         render();
         return;
       }
-      const isTutor = state.loginEmail.toLowerCase().includes("diego") || state.loginEmail.toLowerCase().includes("tutor");
-      this.demoLogin(isTutor ? "tutor" : "psychologist");
+      this.demoLogin("psychologist");
     },
     logout() {
       state.sidebarOpen = false;
@@ -973,32 +973,42 @@
       state.notesDirtyId = null;
       render();
     },
-    changeSeverity(id, sev) {
-      const nowTime = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+    toggleEvidenceModal(open) {
+      state.evidenceModalOpen = Boolean(open);
+      if (open) state.evidenceZoom = 100;
+      render();
+    },
+    adjustZoom(delta) {
+      state.evidenceZoom = Math.max(70, Math.min(145, state.evidenceZoom + delta));
+      render();
+    },
+    changeSeverity(id, severity) {
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       SafePulse.updateReport(id, (r) => ({
-        severity: sev,
-        audit: [{ time: nowTime, text: `Severidad actualizada a ${sev}` }, ...(r.audit || [])]
+        severity,
+        featured: severity === "Alta" ? "Atención Emocional" : r.featured,
+        audit: [{ time: timeStr, text: `Severidad actualizada a: ${severity}` }, ...(r.audit || [])]
       }), { source: "staff" });
-      SafePulse.showToast(`Severidad actualizada a ${sev}`);
+      SafePulse.showToast(`Severidad de ${id} actualizada a ${severity}`);
       render();
     },
     changeStatus(id, status) {
-      const nowTime = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       SafePulse.updateReport(id, (r) => ({
         status,
-        audit: [{ time: nowTime, text: `Estado cambiado a ${status}` }, ...(r.audit || [])]
+        audit: [{ time: timeStr, text: `Estado cambiado a: ${status}` }, ...(r.audit || [])]
       }), { source: "staff" });
-      SafePulse.showToast(`Estado actualizado: ${status}`);
+      SafePulse.showToast(`Estado de ${id}: ${status}`);
       render();
     },
     setNotesDraft(val) {
       state.notesDraft = val;
     },
     saveNotes(id) {
-      const nowTime = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       SafePulse.updateReport(id, (r) => ({
-        notes: state.notesDraft,
-        audit: [{ time: nowTime, text: "Notas clínicas guardadas" }, ...(r.audit || [])]
+        notes: state.notesDraft.trim(),
+        audit: [{ time: timeStr, text: "Notas clínicas actualizadas" }, ...(r.audit || [])]
       }), { source: "staff" });
       SafePulse.showToast("Notas guardadas");
       render();
@@ -1007,19 +1017,19 @@
       state.citationDate = val;
     },
     sendParentCitation(id) {
-      const session = getSession() || { name: "Dra. Valeria Torres" };
-      const nowTime = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       const db = SafePulse.getDB();
+      const staffName = (getSession() && getSession().name) || "Dra. Valeria Torres";
       db.guardianCitation = {
-        caseId: id,
-        reason: `Entrevista de acompañamiento familiar (Caso ${id})`,
+        reportId: id,
+        reason: `Entrevista de orientación por caso ${id}`,
         date: state.citationDate,
-        issuedBy: session.name,
+        issuedBy: staffName,
         confirmed: false
       };
       SafePulse.saveDB(db, { source: "staff" });
       SafePulse.updateReport(id, (r) => ({
-        audit: [{ time: nowTime, text: `Citación enviada a apoderado (${state.citationDate})` }, ...(r.audit || [])]
+        audit: [{ time: timeStr, text: `Citación enviada a apoderado (${state.citationDate})` }, ...(r.audit || [])]
       }), { source: "staff" });
       SafePulse.showToast("Citación enviada al portal del apoderado");
       render();
@@ -1028,82 +1038,65 @@
       state.referralTarget = val;
     },
     sendReferral(id) {
-      const nowTime = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       SafePulse.updateReport(id, (r) => ({
-        audit: [{ time: nowTime, text: `Derivación registrada hacia ${state.referralTarget}` }, ...(r.audit || [])]
+        audit: [{ time: timeStr, text: `Derivación externa registrada: ${state.referralTarget}` }, ...(r.audit || [])]
       }), { source: "staff" });
-      SafePulse.showToast(`Derivación registrada hacia ${state.referralTarget}`);
+      SafePulse.showToast(`Derivación registrada a ${state.referralTarget}`);
       render();
     },
     setReplyInput(val) {
       state.replyInput = val;
     },
     sendReply(id) {
-      if (!state.replyInput.trim()) return;
-      const nowTime = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       const text = state.replyInput.trim();
-      state.replyInput = "";
+      if (!text) return;
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       SafePulse.updateReport(id, (r) => ({
         status: r.status === "Pendiente" ? "En revisión" : r.status,
-        messages: [...(r.messages || []), { text, fromStaff: true, time: nowTime }],
-        audit: [{ time: nowTime, text: "Respuesta enviada por canal PIN" }, ...(r.audit || [])]
+        messages: [...(r.messages || []), { text, fromStaff: true, time: timeStr }],
+        audit: [{ time: timeStr, text: "Respuesta enviada por canal anónimo PIN" }, ...(r.audit || [])]
       }), { source: "staff" });
-      SafePulse.showToast("Respuesta enviada al estudiante");
-      render();
-    },
-    toggleEvidenceModal(open) {
-      state.evidenceModalOpen = Boolean(open);
-      state.evidenceZoom = 100;
-      if (open) {
-        const rep = getSelectedReport();
-        if (rep) {
-          const nowTime = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-          SafePulse.updateReport(rep.id, (r) => ({
-            audit: [{ time: nowTime, text: "Visor seguro abierto (sin descarga, marca de agua activa)" }, ...(r.audit || [])]
-          }), { source: "staff" });
-        }
-      }
-      render();
-    },
-    adjustZoom(delta) {
-      state.evidenceZoom = Math.min(160, Math.max(70, state.evidenceZoom + delta));
-      render();
-    },
-    setGradeFilter(val) {
-      state.gradeFilter = val;
+      state.replyInput = "";
+      SafePulse.showToast("Respuesta enviada al hilo del PIN");
       render();
     },
     setCoordField(field, val) {
       state[field] = val;
     },
     addCoordTask() {
-      if (!state.coordAction.trim()) {
-        SafePulse.showToast("Escribe la acción preventiva para el aula");
+      const action = state.coordAction.trim();
+      if (!action) {
+        SafePulse.showToast("Escribe la actividad preventiva en aula");
         return;
       }
       const db = SafePulse.getDB();
-      const current = getCoordTasks().map((t) => ({ ...t }));
-      current.unshift({
-        id: `CT-${Date.now().toString().slice(-3)}`,
+      const current = getCoordTasks();
+      const nextTask = {
+        id: `CT-${String(current.length + 1).padStart(2, "0")}`,
         grade: state.coordGrade,
-        teacher: state.coordTeacher.trim() || "Tutor de aula",
-        action: state.coordAction.trim(),
+        teacher: state.coordTeacher.trim() || "Docente Tutor",
+        action,
         status: "En curso"
-      });
-      db.teacherTasks = current;
+      };
+      db.teacherTasks = [nextTask, ...current];
       SafePulse.saveDB(db, { source: "staff" });
       state.coordAction = "";
-      SafePulse.showToast("Acción preventiva asignada a tutoría");
+      SafePulse.showToast("Coordinación tutorial registrada");
       render();
     },
-    toggleCoordStatus(id) {
+    toggleCoordStatus(taskId) {
       const db = SafePulse.getDB();
       const current = getCoordTasks().map((t) =>
-        t.id === id ? { ...t, status: t.status === "Completado" ? "En curso" : "Completado" } : { ...t }
+        t.id === taskId ? { ...t, status: t.status === "Completado" ? "En curso" : "Completado" } : t
       );
       db.teacherTasks = current;
       SafePulse.saveDB(db, { source: "staff" });
       SafePulse.showToast("Estado de coordinación actualizado");
+      render();
+    },
+    setGradeFilter(val) {
+      state.gradeFilter = val;
       render();
     }
   };

@@ -114,6 +114,7 @@ window.SafePulse = (function () {
     removeStorage(SESSIONS_KEY);
     removeStorage("student-privacy-accepted");
     removeStorage("safepulse-dark-mode");
+    removeStorage("safepulse_dark");
     removeStorage("safepulse-large-text");
     saveDB(getDefaultData(), { silent: true });
     showToast("Demo reiniciada al estado inicial");
@@ -128,6 +129,7 @@ window.SafePulse = (function () {
       studentAlias: "Colibrí Azul",
       sosActive: false,
       sosTimestamp: now - 60000,
+      sosLocation: "Av. La Marina 2810, San Miguel (Puerta Principal)",
       linkCode: "482 - 915",
       linkAccepted: false,
       nightBlockEnabled: true,
@@ -137,6 +139,8 @@ window.SafePulse = (function () {
       ],
       signedAgreements: ["AC-018"],
       guardianMeeting: null,
+      guardianCitation: null,
+      teacherTasks: null,
       guardianMessages: [
         {
           id: 1,
@@ -312,7 +316,7 @@ window.SafePulse = (function () {
     const id = `SP-${randomNum}`;
     const now = new Date();
     const timeStr = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-    const isHigh = /acoso|amenaza|golpe|miedo|llorar|suicid|mal|imagen|foto/i.test(description) || type === "Ciberacoso";
+    const isHigh = /acoso|amenaza|golpe|miedo|llorar|suicid|mal|imagen|foto/i.test(description) || type === "Ciberacoso" || type === "Difusión no consentida de imágenes";
 
     const newReport = {
       id,
@@ -354,7 +358,12 @@ window.SafePulse = (function () {
   function setSosState(active, options = {}) {
     const db = getDB();
     db.sosActive = Boolean(active);
-    if (active) db.sosTimestamp = Date.now();
+    if (active) {
+      db.sosTimestamp = Date.now();
+      if (!db.sosLocation) {
+        db.sosLocation = "Av. La Marina 2810, San Miguel (Puerta Principal)";
+      }
+    }
     saveDB(db, options);
   }
 
@@ -484,7 +493,9 @@ window.SafePulse = (function () {
   }
 
   function isDarkMode() {
-    return readStorage("safepulse-dark-mode") === "true";
+    const primary = readStorage("safepulse-dark-mode");
+    if (primary !== null) return primary === "true";
+    return readStorage("safepulse_dark") === "true";
   }
 
   function isLargeText() {
@@ -505,6 +516,7 @@ window.SafePulse = (function () {
   function applyDarkMode(enabled) {
     document.documentElement.classList.toggle("dark", Boolean(enabled));
     writeStorage("safepulse-dark-mode", String(Boolean(enabled)));
+    writeStorage("safepulse_dark", String(Boolean(enabled)));
     document.querySelectorAll("[data-dark-switch]").forEach((btn) => {
       btn.setAttribute("aria-checked", String(Boolean(enabled)));
       const track = btn.querySelector("[data-dark-track]");
@@ -739,8 +751,11 @@ window.SafePulse = (function () {
       botState.messages.push({ from: "bot", text: welcome.greeting });
     }
 
+    const isHome = getCurrentRoleContext() === "home";
+    const posClass = isHome ? "fixed bottom-5 right-5 z-50" : "no-print fixed bottom-24 right-4 z-40 lg:bottom-6 lg:right-6";
+
     container.innerHTML = `
-      <div class="no-print fixed bottom-24 right-4 z-40 lg:bottom-6 lg:right-6">
+      <div class="${posClass}">
         ${botState.open ? `
           <section
             role="dialog"

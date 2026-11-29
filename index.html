@@ -14,7 +14,9 @@
     tailwind.config = { darkMode: "class" };
     (function () {
       try {
-        if (localStorage.getItem("safepulse-dark-mode") === "true" || localStorage.getItem("safepulse_dark") === "true") {
+        var darkSaved = localStorage.getItem("safepulse-dark-mode");
+        if (darkSaved === null) darkSaved = localStorage.getItem("safepulse_dark");
+        if (darkSaved === "true") {
           document.documentElement.classList.add("dark");
         }
         if (localStorage.getItem("safepulse-large-text") === "true") {
@@ -34,9 +36,9 @@
     }
     html.dark header,
     html.dark article,
-    html.dark #sp-bot-panel,
-    html.dark #sp-bot-panel form,
-    html.dark #sp-bot-panel .bg-white {
+    html.dark #sp-chatbot-root section,
+    html.dark #sp-chatbot-root form,
+    html.dark #sp-chatbot-root .bg-white {
       background-color: #1e293b !important;
       border-color: #334155 !important;
       color: #f1f5f9 !important;
@@ -58,7 +60,7 @@
       border-color: #475569 !important;
       color: #f8fafc !important;
     }
-    html.dark #sp-bot-messages {
+    html.dark #sp-bot-log {
       background-color: #0f172a !important;
     }
   </style>
@@ -204,193 +206,59 @@
     </section>
   </main>
 
-  <!-- Bot flotante de orientación SafePulse -->
-  <div id="sp-bot-container" class="fixed bottom-5 right-5 z-50 flex flex-col items-end">
-    <section
-      id="sp-bot-panel"
-      role="dialog"
-      aria-label="Asistente de orientación SafePulse"
-      class="mb-3 hidden w-[calc(100vw-2.5rem)] max-w-[370px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
-    >
-      <header class="flex items-center justify-between bg-[#0284c7] px-4 py-3.5 text-white">
-        <div class="flex items-center gap-2.5">
-          <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/15">
-            <span class="material-symbols-rounded text-[21px]" aria-hidden="true">smart_toy</span>
-          </span>
-          <div>
-            <h2 class="text-[14px] font-extrabold leading-tight">PulseBot · Orientación</h2>
-            <p class="text-[11px] text-sky-100">Guía confidencial 24/7</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onclick="toggleHomeBot(false)"
-          aria-label="Cerrar asistente"
-          class="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-white/90 hover:bg-white/15"
-        >
-          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">close</span>
-        </button>
-      </header>
-
-      <div id="sp-bot-messages" class="max-h-[260px] space-y-2.5 overflow-y-auto bg-slate-50 p-4 text-[13px]">
-        <div class="rounded-2xl rounded-bl-sm bg-white p-3 text-slate-700 shadow-sm ring-1 ring-slate-200/70">
-          Hola, soy <strong>PulseBot</strong>. Puedo orientarte sobre reportes anónimos, ejercicios de calma o líneas de ayuda gratuita. ¿En qué te ayudo?
-        </div>
-      </div>
-
-      <div class="flex flex-wrap gap-1.5 border-t border-slate-100 bg-white px-3 py-2">
-        <button type="button" onclick="sendBotPrompt('¿Cómo envío un reporte anónimo?')" class="cursor-pointer rounded-full bg-[#e0f2fe] px-2.5 py-1 text-[11px] font-bold text-[#0369a1] hover:bg-sky-200">
-          Reporte anónimo
-        </button>
-        <button type="button" onclick="sendBotPrompt('Necesito calmarme ahora')" class="cursor-pointer rounded-full bg-[#d1fae5] px-2.5 py-1 text-[11px] font-bold text-[#047857] hover:bg-emerald-200">
-          Necesito calma
-        </button>
-        <button type="button" onclick="sendBotPrompt('Teléfonos de ayuda 24/7')" class="cursor-pointer rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200">
-          Líneas 24/7
-        </button>
-      </div>
-
-      <form onsubmit="event.preventDefault(); submitBotInput();" class="flex items-center gap-2 border-t border-slate-200 bg-white p-2.5">
-        <input
-          id="sp-bot-input"
-          type="text"
-          placeholder="Escribe tu consulta..."
-          aria-label="Escribe tu consulta al asistente"
-          class="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-[13px] outline-none focus:border-[#0284c7]"
-        />
-        <button
-          type="submit"
-          aria-label="Enviar consulta"
-          class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#0284c7] text-white hover:bg-sky-700"
-        >
-          <span class="material-symbols-rounded text-[19px]" aria-hidden="true">send</span>
-        </button>
-      </form>
-    </section>
-
-    <button
-      id="sp-bot-toggle"
-      type="button"
-      aria-expanded="false"
-      aria-controls="sp-bot-panel"
-      onclick="toggleHomeBot()"
-      class="flex cursor-pointer items-center gap-2.5 rounded-full bg-[#0284c7] px-4 py-3 text-[13px] font-extrabold text-white shadow-lg shadow-sky-900/20 transition-transform hover:scale-[1.02] hover:bg-sky-700"
-    >
-      <span class="material-symbols-rounded text-[22px]" aria-hidden="true">smart_toy</span>
-      <span>Asistente SafePulse</span>
-    </button>
-  </div>
-
   <script src="./js/utils.js"></script>
   <script>
     function handleToggleTheme() {
-      const isDark = document.documentElement.classList.toggle("dark");
+      var nextDark = !document.documentElement.classList.contains("dark");
+      if (window.SafePulse && typeof SafePulse.applyDarkMode === "function") {
+        SafePulse.applyDarkMode(nextDark);
+      } else {
+        document.documentElement.classList.toggle("dark", nextDark);
+      }
       try {
-        localStorage.setItem("safepulse-dark-mode", String(isDark));
-        localStorage.setItem("safepulse_dark", String(isDark));
+        localStorage.setItem("safepulse-dark-mode", String(nextDark));
+        localStorage.setItem("safepulse_dark", String(nextDark));
       } catch (e) {}
       updateHomeUI();
     }
 
     function handleToggleLargeText() {
-      const isLarge = document.documentElement.classList.toggle("text-large");
+      var nextLarge = !document.documentElement.classList.contains("text-large");
+      if (window.SafePulse && typeof SafePulse.applyLargeText === "function") {
+        SafePulse.applyLargeText(nextLarge);
+      } else {
+        document.documentElement.classList.toggle("text-large", nextLarge);
+      }
       try {
-        localStorage.setItem("safepulse-large-text", String(isLarge));
+        localStorage.setItem("safepulse-large-text", String(nextLarge));
       } catch (e) {}
       updateHomeUI();
     }
 
     function handleResetDemo() {
+      if (window.SafePulse && typeof SafePulse.resetDemo === "function") {
+        SafePulse.resetDemo();
+        return;
+      }
       try {
         localStorage.removeItem("safepulse_db_v1");
         localStorage.removeItem("safepulse_sessions_v1");
         localStorage.removeItem("student-privacy-accepted");
       } catch (e) {}
-      if (window.SafePulse && typeof SafePulse.showToast === "function") {
-        SafePulse.showToast("Demo reiniciada correctamente");
-      }
-      setTimeout(function () {
-        window.location.reload();
-      }, 250);
-    }
-
-    function escapeBotText(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function toggleHomeBot(forceState) {
-      const panel = document.getElementById("sp-bot-panel");
-      const btn = document.getElementById("sp-bot-toggle");
-      if (!panel || !btn) return;
-      const shouldOpen = typeof forceState === "boolean" ? forceState : panel.classList.contains("hidden");
-      panel.classList.toggle("hidden", !shouldOpen);
-      btn.setAttribute("aria-expanded", String(shouldOpen));
-      if (shouldOpen) {
-        const input = document.getElementById("sp-bot-input");
-        if (input) input.focus();
-      }
-    }
-
-    function getBotReply(text) {
-      const q = text.toLowerCase();
-      if (q.includes("calma") || q.includes("respir") || q.includes("ansied") || q.includes("sos")) {
-        return 'Ingresa al portal <a href="./pages/estudiante.html" class="font-bold underline text-[#0369a1]">Estudiante</a> y pulsa <strong>"Necesito calma"</strong> para iniciar la respiración guiada 4-7-8 de 1 minuto o activar el botón <strong>SOS</strong>.';
-      }
-      if (q.includes("report") || q.includes("anonim") || q.includes("pin") || q.includes("exif")) {
-        return 'En <a href="./pages/estudiante.html" class="font-bold underline text-[#0369a1]">Estudiante → Reportes</a> puedes enviar tu caso sin nombre ni contraseña. Al enviarlo recibirás un código <strong>SP-XXXX</strong> y tus imágenes limpiarán sus metadatos EXIF automáticamente.';
-      }
-      if (q.includes("tel") || q.includes("linea") || q.includes("línea") || q.includes("ayuda") || q.includes("24/7") || q.includes("siseve")) {
-        return 'Canales gratuitos 24/7 en Perú:<br>• <strong>Línea 100 (MIMP):</strong> <a href="tel:100" class="font-bold underline">100</a><br>• <strong>SíseVe (MINEDU):</strong> <a href="tel:080076888" class="font-bold underline">0800-76888</a><br>• <strong>Línea 113 (Salud Mental):</strong> <a href="tel:113" class="font-bold underline">113 (opción 5)</a>';
-      }
-      if (q.includes("apoderado") || q.includes("padre") || q.includes("madre") || q.includes("vincul")) {
-        return 'En <a href="./pages/apoderado.html" class="font-bold underline text-[#059669]">Apoderado</a> puedes usar la cuenta demo de 1 clic, generar un código temporal de vinculación y revisar el expediente con PIN <strong>1234</strong>.';
-      }
-      if (q.includes("psicolog") || q.includes("tutor") || q.includes("docente")) {
-        return 'En <a href="./pages/psicologo.html" class="font-bold underline text-slate-800">Psicólogo / Tutor</a> puedes ingresar con 1 clic para gestionar alertas por PIN, citar padres, coordinar con docentes y ver métricas por grado.';
-      }
-      return 'Puedo ayudarte con: <strong>reportes anónimos con PIN</strong>, <strong>respiración 4-7-8</strong>, <strong>vinculación familiar</strong> o <strong>líneas de ayuda 24/7</strong>. Elige un portal arriba o escribe tu consulta.';
-    }
-
-    function sendBotPrompt(rawText) {
-      const clean = String(rawText || "").trim();
-      if (!clean) return;
-      const box = document.getElementById("sp-bot-messages");
-      if (!box) return;
-
-      box.insertAdjacentHTML(
-        "beforeend",
-        `<div class="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#0284c7] px-3.5 py-2 text-white">${escapeBotText(clean)}</div>`
-      );
-      box.insertAdjacentHTML(
-        "beforeend",
-        `<div class="max-w-[90%] rounded-2xl rounded-bl-sm bg-white p-3 text-slate-700 shadow-sm ring-1 ring-slate-200/70">${getBotReply(clean)}</div>`
-      );
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function submitBotInput() {
-      const input = document.getElementById("sp-bot-input");
-      if (!input || !input.value.trim()) return;
-      const val = input.value;
-      input.value = "";
-      sendBotPrompt(val);
+      window.location.reload();
     }
 
     function updateHomeUI() {
-      const dark = document.documentElement.classList.contains("dark");
-      const themeBtn = document.getElementById("btn-theme-toggle");
-      const themeIcon = document.getElementById("icon-theme-toggle");
-      const themeLabel = document.getElementById("label-theme-toggle");
+      var dark = document.documentElement.classList.contains("dark");
+      var themeBtn = document.getElementById("btn-theme-toggle");
+      var themeIcon = document.getElementById("icon-theme-toggle");
+      var themeLabel = document.getElementById("label-theme-toggle");
       if (themeBtn) themeBtn.setAttribute("aria-pressed", String(dark));
       if (themeIcon) themeIcon.textContent = dark ? "light_mode" : "dark_mode";
       if (themeLabel) themeLabel.textContent = dark ? "Claro" : "Oscuro";
 
-      const large = document.documentElement.classList.contains("text-large");
-      const textBtn = document.getElementById("btn-text-toggle");
+      var large = document.documentElement.classList.contains("text-large");
+      var textBtn = document.getElementById("btn-text-toggle");
       if (textBtn) {
         textBtn.setAttribute("aria-pressed", String(large));
         textBtn.classList.toggle("ring-2", large);
@@ -398,13 +266,13 @@
       }
 
       if (window.SafePulse && typeof SafePulse.getSession === "function") {
-        const roles = [
+        var roles = [
           { key: "student", id: "badge-student", activeText: "Alias activo", fallback: "Acceso sin contraseña" },
           { key: "guardian", id: "badge-guardian", activeText: "Sesión activa", fallback: "Login familiar" },
           { key: "staff", id: "badge-staff", activeText: "Sesión activa", fallback: "Login institucional" }
         ];
         roles.forEach(function (r) {
-          const el = document.getElementById(r.id);
+          var el = document.getElementById(r.id);
           if (!el) return;
           if (SafePulse.getSession(r.key)) {
             el.textContent = r.activeText;
@@ -418,11 +286,8 @@
     }
 
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        const panel = document.getElementById("sp-bot-panel");
-        if (panel && !panel.classList.contains("hidden")) {
-          toggleHomeBot(false);
-        }
+      if (e.key === "Escape" && window.SafePulse && typeof SafePulse.toggleChatbot === "function") {
+        SafePulse.toggleChatbot(false);
       }
     });
 
