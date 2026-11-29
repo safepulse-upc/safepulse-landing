@@ -27,9 +27,6 @@
   </script>
   <link rel="stylesheet" href="./css/styles.css" />
   <style>
-    html.text-large {
-      font-size: 112.5%;
-    }
     html.dark body {
       background-color: #0f172a !important;
       color: #e2e8f0 !important;
@@ -53,8 +50,6 @@
     html.dark .text-slate-500 {
       color: #cbd5e1 !important;
     }
-    html.dark #btn-theme-toggle,
-    html.dark #btn-text-toggle,
     html.dark #sp-bot-input {
       background-color: #0f172a !important;
       border-color: #475569 !important;
@@ -94,10 +89,10 @@
           <span class="material-symbols-rounded text-[20px]" aria-hidden="true">format_size</span>
           <span class="sp-a11y-label">A+</span>
         </button>
-        <button type="button" onclick="SafePulse.resetDemo()"
-          class="flex h-10 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-[12px] font-bold text-amber-800 hover:bg-amber-100">
-          <span class="material-symbols-rounded text-[18px]" aria-hidden="true">restart_alt</span>
-          <span class="hidden sm:inline">Reiniciar demo</span>
+        <button type="button" data-tooltip="Reiniciar demo" aria-label="Reiniciar demo" onclick="SafePulse.resetDemo()"
+          class="sp-icon-btn sp-btn-amber sp-tip-end">
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">restart_alt</span>
+          <span class="sp-icon-label">Reiniciar demo</span>
         </button>
       </div>
     </div>
@@ -194,63 +189,7 @@
 
   <script src="./js/utils.js"></script>
   <script>
-    function handleToggleTheme() {
-      var nextDark = !document.documentElement.classList.contains("dark");
-      if (window.SafePulse && typeof SafePulse.applyDarkMode === "function") {
-        SafePulse.applyDarkMode(nextDark);
-      } else {
-        document.documentElement.classList.toggle("dark", nextDark);
-      }
-      try {
-        localStorage.setItem("safepulse-dark-mode", String(nextDark));
-        localStorage.setItem("safepulse_dark", String(nextDark));
-      } catch (e) {}
-      updateHomeUI();
-    }
-
-    function handleToggleLargeText() {
-      var nextLarge = !document.documentElement.classList.contains("text-large");
-      if (window.SafePulse && typeof SafePulse.applyLargeText === "function") {
-        SafePulse.applyLargeText(nextLarge);
-      } else {
-        document.documentElement.classList.toggle("text-large", nextLarge);
-      }
-      try {
-        localStorage.setItem("safepulse-large-text", String(nextLarge));
-      } catch (e) {}
-      updateHomeUI();
-    }
-
-    function handleResetDemo() {
-      if (window.SafePulse && typeof SafePulse.resetDemo === "function") {
-        SafePulse.resetDemo();
-        return;
-      }
-      try {
-        localStorage.removeItem("safepulse_db_v1");
-        localStorage.removeItem("safepulse_sessions_v1");
-        localStorage.removeItem("student-privacy-accepted");
-      } catch (e) {}
-      window.location.reload();
-    }
-
     function updateHomeUI() {
-      var dark = document.documentElement.classList.contains("dark");
-      var themeBtn = document.getElementById("btn-theme-toggle");
-      var themeIcon = document.getElementById("icon-theme-toggle");
-      var themeLabel = document.getElementById("label-theme-toggle");
-      if (themeBtn) themeBtn.setAttribute("aria-pressed", String(dark));
-      if (themeIcon) themeIcon.textContent = dark ? "light_mode" : "dark_mode";
-      if (themeLabel) themeLabel.textContent = dark ? "Claro" : "Oscuro";
-
-      var large = document.documentElement.classList.contains("text-large");
-      var textBtn = document.getElementById("btn-text-toggle");
-      if (textBtn) {
-        textBtn.setAttribute("aria-pressed", String(large));
-        textBtn.classList.toggle("ring-2", large);
-        textBtn.classList.toggle("ring-[#0284c7]", large);
-      }
-
       if (window.SafePulse && typeof SafePulse.getSession === "function") {
         var roles = [
           { key: "student", id: "badge-student", activeText: "Alias activo", fallback: "Acceso sin contraseña" },

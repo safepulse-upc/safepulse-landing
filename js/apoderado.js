@@ -176,10 +176,13 @@
                   oninput="GuardianApp.setLoginField('loginPassword', this.value)"
                   class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
                 />
-                <div class="mt-2.5 flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-[12px] text-slate-500">
-                  <span>Clave de demostración:</span>
-                  <code class="font-mono font-bold text-slate-700">safepulse2026</code>
-                </div>
+              </div>
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[12px] text-slate-600">
+                <span class="flex items-center gap-1.5 font-medium">
+                  <span class="material-symbols-rounded text-[17px] text-[#047857]" aria-hidden="true">key</span>
+                  Clave de demostración:
+                </span>
+                <code class="rounded-md bg-white px-2.5 py-1 font-mono text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200">safepulse2026</code>
               </div>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
@@ -293,15 +296,11 @@
           }).join("")}
         </nav>
 
-        <div class="space-y-2.5 border-t border-slate-200 p-4">
-          ${SafePulse.renderDarkModeSwitch()}
-          <div class="lg:hidden">
-            ${SafePulse.renderResetButton("w-full")}
-          </div>
+        <div class="border-t border-slate-200 p-4">
           <button
             type="button"
             onclick="GuardianApp.logout()"
-            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100 lg:hidden"
+            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
           >
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
             Cerrar sesión
@@ -415,22 +414,20 @@
             </div>
           </section>
 
-          <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="text-[17px] font-bold text-slate-800">Estado de vinculación</h2>
-                <span class="rounded-full px-2.5 py-1 text-[11px] font-bold ${db.linkAccepted ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
-                  ${db.linkAccepted ? "Consentida y activa" : "Pendiente de confirmación"}
-                </span>
-              </div>
-              <p class="mt-2 text-[13px] leading-relaxed text-slate-600">
-                La conexión familiar requiere aprobación explícita del estudiante mediante código temporal de un solo uso.
-              </p>
+          <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-[17px] font-bold text-slate-800">Estado de vinculación</h2>
+              <span class="rounded-full px-2.5 py-1 text-[11px] font-bold ${db.linkAccepted ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
+                ${db.linkAccepted ? "Consentida y activa" : "Pendiente de confirmación"}
+              </span>
             </div>
+            <p class="text-[13px] leading-relaxed text-slate-600">
+              La conexión familiar requiere aprobación explícita del estudiante mediante código temporal de un solo uso.
+            </p>
             <button
               type="button"
               onclick="GuardianApp.navigate('link')"
-              class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
+              class="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
             >
               ${SafePulse.svg("sync", 18)}
               Gestionar vinculación consentida
@@ -733,6 +730,30 @@
             </article>
           `).join("")}
         </div>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Canales oficiales de orientación">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-[16px] font-bold text-slate-800">Canales oficiales de orientación (24/7 gratuito)</h2>
+              <p class="mt-0.5 text-[12px] text-slate-500">Líneas confidenciales de apoyo psicológico y protección escolar.</p>
+            </div>
+            <span class="material-symbols-rounded text-[#047857]" aria-hidden="true">support_agent</span>
+          </div>
+          <div class="mt-3 grid gap-2.5 sm:grid-cols-3">
+            <a href="tel:100" class="flex min-h-11 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-emerald-300">
+              <span class="text-[13px] font-extrabold text-[#0369a1]">Línea 100 · MIMP</span>
+              <span class="text-[11px] text-slate-500">Orientación familiar 24/7</span>
+            </a>
+            <a href="tel:080076888" class="flex min-h-11 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-emerald-300">
+              <span class="text-[13px] font-extrabold text-[#047857]">SíseVe · 0800-76888</span>
+              <span class="text-[11px] text-slate-500">Convivencia escolar MINEDU</span>
+            </a>
+            <a href="tel:113" class="flex min-h-11 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-emerald-300">
+              <span class="text-[13px] font-extrabold text-slate-800">Línea 113 · Opción 5</span>
+              <span class="text-[11px] text-slate-500">Salud mental MINSA</span>
+            </a>
+          </div>
+        </section>
       </main>
     `;
   }

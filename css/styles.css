@@ -320,7 +320,6 @@ html.dark textarea::placeholder {
   outline-offset: 2px;
 }
 
-/* ===== Controles de accesibilidad y acciones de cabecera con tooltip ===== */
 .sp-a11y-btn,
 .sp-icon-btn {
   position: relative;

@@ -13,6 +13,14 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: "class" };
+    (function () {
+      try {
+        var d = localStorage.getItem("safepulse-dark-mode");
+        if (d === null) d = localStorage.getItem("safepulse_dark");
+        if (d === "true") document.documentElement.classList.add("dark");
+        if (localStorage.getItem("safepulse-large-text") === "true") document.documentElement.classList.add("text-large");
+      } catch (e) {}
+    })();
   </script>
   <link rel="stylesheet" href="../css/styles.css" />
 </head>

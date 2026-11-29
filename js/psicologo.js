@@ -175,10 +175,13 @@
                   oninput="StaffApp.setLoginField('loginPassword', this.value)"
                   class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
                 />
-                <div class="mt-2.5 flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-[12px] text-slate-500">
-                  <span>Clave de demostración:</span>
-                  <code class="font-mono font-bold text-slate-700">safepulse2026</code>
-                </div>
+              </div>
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[12px] text-slate-600">
+                <span class="flex items-center gap-1.5 font-medium">
+                  <span class="material-symbols-rounded text-[17px] text-[#0369a1]" aria-hidden="true">key</span>
+                  Clave de demostración:
+                </span>
+                <code class="rounded-md bg-white px-2.5 py-1 font-mono text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200">safepulse2026</code>
               </div>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
@@ -290,15 +293,11 @@
           }).join("")}
         </nav>
 
-        <div class="space-y-2.5 border-t border-slate-200 p-4">
-          ${SafePulse.renderDarkModeSwitch()}
-          <div class="lg:hidden">
-            ${SafePulse.renderResetButton("w-full")}
-          </div>
+        <div class="border-t border-slate-200 p-4">
           <button
             type="button"
             onclick="StaffApp.logout()"
-            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100 lg:hidden"
+            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
           >
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
             Cerrar sesión

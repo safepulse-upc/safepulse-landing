@@ -271,7 +271,7 @@
     const isAccepted = Boolean(db.linkAccepted);
 
     return `
-      <section class="absolute inset-x-4 bottom-[88px] top-20 z-40 overflow-y-auto rounded-2xl bg-white p-5 pb-24 shadow-2xl ring-1 ring-slate-200 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px] lg:pb-16">
+      <section class="absolute inset-x-4 bottom-[88px] top-20 z-40 overflow-y-auto rounded-2xl bg-white p-5 pb-28 shadow-2xl ring-1 ring-slate-200 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px] lg:pb-24">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-[20px] font-bold text-slate-800">Perfil anónimo</h2>
@@ -418,9 +418,6 @@
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">policy</span>
             Revisar condiciones de privacidad
           </button>
-          <div class="mb-2.5 lg:hidden">
-            ${SafePulse.renderDarkModeSwitch()}
-          </div>
           <button
             type="button"
             onclick="StudentApp.clearDevice()"
