@@ -151,14 +151,16 @@
                 <span class="mt-0.5 block text-[11px] font-semibold text-[#059669]">Portal Familiar · Apoderados</span>
               </div>
             </div>
-                ${SafePulse.renderAccessibilityControls()}
-            <a
-              href="../index.html"
-              class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
-            >
-              <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
-              <span class="hidden sm:inline">Cambiar de rol</span>
-            </a>
+            <div class="flex items-center gap-2">
+              ${SafePulse.renderAccessibilityControls()}
+              <a
+                href="../index.html"
+                class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
+              >
+                <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
+                <span class="hidden sm:inline">Cambiar de rol</span>
+              </a>
+            </div>
           </div>
         </header>
 
