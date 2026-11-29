@@ -2,6 +2,16 @@
   const root = document.getElementById("guardian-root");
   const esc = SafePulse.escapeHTML;
   const initialDB = SafePulse.getDB();
+  const DEMO_PASSWORD = "safepulse2026"; //  clave genérica única
+  const VALID_GUARDIAN_EMAIL = "carolina.mendoza@familia.pe";
+
+  // Coordenadas de Av. La Marina 1420, San Miguel 
+  const SOS_LAT = -12.0749;
+  const SOS_LNG = -77.0912;
+  function buildOsmEmbedUrl(lat, lng, span) {
+  const bbox = `${lng - span},${lat - span * 0.75},${lng + span},${lat + span * 0.75}`;
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
+  }
 
   function getSession() {
     return SafePulse.getSession("guardian");
@@ -22,7 +32,7 @@
 
   const state = {
     loginEmail: "carolina.mendoza@familia.pe",
-    loginPassword: "••••••••••••",
+    loginPassword: "",
     loginError: "",
     screen: "home",
     sidebarOpen: false,
@@ -141,12 +151,13 @@
                 <span class="mt-0.5 block text-[11px] font-semibold text-[#059669]">Portal Familiar · Apoderados</span>
               </div>
             </div>
+                ${SafePulse.renderAccessibilityControls()}
             <a
               href="../index.html"
               class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
             >
               <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
-              Cambiar de rol
+              <span class="hidden sm:inline">Cambiar de rol</span>
             </a>
           </div>
         </header>
@@ -196,10 +207,12 @@
                   id="sp-guardian-pass"
                   type="password"
                   required
+                  placeholder="••••••••"
                   value="${esc(state.loginPassword)}"
                   oninput="GuardianApp.setLoginField('loginPassword', this.value)"
                   class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
                 />
+                <p class="-mt-2 text-[11px] text-slate-400">Clave de demostración: <strong class="text-slate-600">safepulse2026</strong></p>
               </div>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
@@ -211,7 +224,7 @@
             </form>
 
             <div class="mt-5 border-t border-slate-100 pt-3">
-              ${SafePulse.renderDarkModeSwitch()}
+              ${SafePulse.renderResetButton()}
             </div>
           </section>
         </main>
@@ -589,21 +602,45 @@
             ` : ""}
           </div>
 
+        ${active ? `
+          <div class="relative mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+            <iframe
+              title="Mapa de ubicación SOS de ${esc(studentLabel)}"
+              src="${buildOsmEmbedUrl(SOS_LAT, SOS_LNG, 0.004)}"
+              class="block h-[320px] w-full sm:h-[380px]"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+            <div class="pointer-events-none absolute left-3 top-3 max-w-[300px] rounded-xl bg-white/95 px-3.5 py-2.5 shadow-lg ring-1 ring-slate-200 backdrop-blur">
+              <p class="flex items-center gap-1.5 text-[13px] font-extrabold text-slate-800">
+                <span class="material-symbols-rounded text-[18px] text-rose-600" aria-hidden="true">location_on</span>
+                ${esc(locationText)}, Lima
+              </p>
+              <p class="mt-0.5 text-[11px] font-semibold text-slate-500">
+                Actualizado hace ${state.minutesAgo} min · Precisión GPS: 12 m
+              </p>
+            </div>
+            <a
+              href="https://www.openstreetmap.org/?mlat=${SOS_LAT}&mlon=${SOS_LNG}#map=17/${SOS_LAT}/${SOS_LNG}"
+              target="_blank" rel="noopener"
+              class="absolute bottom-2 right-2 rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-white"
+            >
+              Ampliar mapa ↗
+            </a>
+          </div>
+        ` : `
           <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-6">
             <div class="flex items-center gap-3">
               <span class="grid h-11 w-11 place-items-center rounded-full bg-[#0284c7] text-white">
-                <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
+                <span class="material-symbols-rounded" aria-hidden="true">location_off</span>
               </span>
               <div>
-                <p class="text-[14px] font-bold text-slate-800">
-                  ${active ? `Ubicación referencial: ${esc(locationText)}` : "Ubicación oculta por privacidad"}
-                </p>
-                <p class="text-[12px] text-slate-500">
-                  ${active ? "Se desactiva automáticamente al cerrar la alerta SOS." : "El GPS solo se comparte cuando el estudiante presiona SOS."}
-                </p>
+                <p class="text-[14px] font-bold text-slate-800">Ubicación oculta por privacidad</p>
+                <p class="text-[12px] text-slate-500">El mapa solo se comparte cuando el estudiante presiona SOS.</p>
               </div>
             </div>
           </div>
+        `}
 
           <div class="mt-5 flex flex-wrap gap-3">
             <a
@@ -894,13 +931,24 @@
       render();
     },
     submitLogin() {
-      if (!state.loginEmail.trim() || !state.loginPassword.trim()) {
+      const email = state.loginEmail.trim().toLowerCase();
+      if (!email || !state.loginPassword.trim()) {
         state.loginError = "Ingresa correo y contraseña para continuar.";
         render();
         return;
       }
+      if (email !== VALID_GUARDIAN_EMAIL) {
+        state.loginError = "Este correo no está registrado como apoderado en la I.E. San Martín.";
+        render();
+        return;
+      }
+      if (state.loginPassword !== DEMO_PASSWORD) {
+        state.loginError = "Contraseña incorrecta. Revisa tu clave familiar.";
+        render();
+        return;
+      }
       this.demoLogin();
-    },
+      },
     logout() {
       clearInterval(state.countdownTimer);
       state.sidebarOpen = false;

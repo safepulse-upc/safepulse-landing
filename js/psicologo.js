@@ -18,7 +18,11 @@
       } catch {}
     }
   }
-
+  const DEMO_PASSWORD = "safepulse2026"; // misma clave genérica
+  const STAFF_ACCOUNTS = {
+    "valeria.torres@colegio.edu.pe": { name: "Dra. Valeria Torres", role: "Psicología Escolar · C.Ps.P. 41890" },
+    "diego.morales@colegio.edu.pe": { name: "Prof. Diego Morales", role: "Docente Tutor · 3.º Secundaria" }
+  };
   const DEFAULT_COORD_TASKS = [
     {
       id: "CT-01",
@@ -45,7 +49,7 @@
 
   const state = {
     loginEmail: "valeria.torres@colegio.edu.pe",
-    loginPassword: "••••••••••••",
+    loginPassword: "",
     loginError: "",
     view: "inbox",
     sidebarOpen: false,
@@ -103,12 +107,13 @@
                 <span class="mt-0.5 block text-[11px] font-semibold text-slate-500">Convivencia y Psicología Escolar</span>
               </div>
             </div>
+            ${SafePulse.renderAccessibilityControls()}
             <a
               href="../index.html"
               class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
             >
               <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
-              Cambiar de rol
+              <span class="hidden sm:inline">Cambiar de rol</span>
             </a>
           </div>
         </header>
@@ -168,11 +173,13 @@
                   id="sp-staff-pass"
                   type="password"
                   required
+                  placeholder="••••••••"
                   value="${esc(state.loginPassword)}"
                   oninput="StaffApp.setLoginField('loginPassword', this.value)"
                   class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
                 />
               </div>
+              <p class="-mt-2 text-[11px] text-slate-400">Clave de demostración: <strong class="text-slate-600">safepulse2026</strong></p>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
                 type="submit"
@@ -183,7 +190,7 @@
             </form>
 
             <div class="mt-5 border-t border-slate-100 pt-3">
-              ${SafePulse.renderDarkModeSwitch()}
+              ${SafePulse.renderResetButton()}
             </div>
           </section>
         </main>
@@ -935,14 +942,31 @@
       state.view = "inbox";
       render();
     },
+
     submitLogin() {
-      if (!state.loginEmail.trim() || !state.loginPassword.trim()) {
+      const email = state.loginEmail.trim().toLowerCase();
+      if (!email || !state.loginPassword.trim()) {
         state.loginError = "Ingresa tu correo institucional y contraseña.";
         render();
         return;
       }
-      this.demoLogin("psychologist");
+      const account = STAFF_ACCOUNTS[email];
+      if (!account) {
+        state.loginError = "Correo institucional no reconocido. Usa un correo del colegio.";
+        render();
+        return;
+      }
+      if (state.loginPassword !== DEMO_PASSWORD) {
+        state.loginError = "Contraseña incorrecta.";
+        render();
+        return;
+      }
+      SafePulse.setSession("staff", account);
+      state.view = "inbox";
+      SafePulse.showToast(`Sesión iniciada como ${account.name}`);
+      render();
     },
+
     logout() {
       state.sidebarOpen = false;
       state.evidenceModalOpen = false;

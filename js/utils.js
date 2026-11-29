@@ -129,7 +129,7 @@ window.SafePulse = (function () {
       studentAlias: "Colibrí Azul",
       sosActive: false,
       sosTimestamp: now - 60000,
-      sosLocation: "Av. La Marina 2810, San Miguel (Puerta Principal)",
+      sosLocation: "Av. La Marina 1420, San Miguel",
       linkCode: "482 - 915",
       linkAccepted: false,
       nightBlockEnabled: true,
@@ -361,7 +361,7 @@ window.SafePulse = (function () {
     if (active) {
       db.sosTimestamp = Date.now();
       if (!db.sosLocation) {
-        db.sosLocation = "Av. La Marina 2810, San Miguel (Puerta Principal)";
+        db.sosLocation = "Av. La Marina 1420, San Miguel";
       }
     }
     saveDB(db, options);
@@ -505,6 +505,7 @@ window.SafePulse = (function () {
   function applyLargeText(enabled) {
     document.documentElement.classList.toggle("text-large", Boolean(enabled));
     writeStorage("safepulse-large-text", String(Boolean(enabled)));
+    refreshA11yControls();
   }
 
   function toggleLargeText() {
@@ -532,6 +533,7 @@ window.SafePulse = (function () {
         icon.textContent = enabled ? "dark_mode" : "light_mode";
       }
     });
+    refreshA11yControls();
   }
 
   function renderDarkModeSwitch() {
@@ -582,6 +584,45 @@ window.SafePulse = (function () {
       </div>
     `;
   }
+  function renderResetButton() {
+  return `<button type="button" onclick="SafePulse.resetDemo()" class="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-[12px] font-bold text-amber-800 hover:bg-amber-100">
+    <span class="material-symbols-rounded text-[18px]" aria-hidden="true">restart_alt</span> Reiniciar datos de demo
+  </button>`;
+}
+
+function renderAccessibilityControls() {
+  const dark = isDarkMode();
+  const large = isLargeText();
+  return `
+    <div class="flex flex-wrap items-center justify-end gap-1.5">
+      <button type="button" data-a11y-dark data-tooltip="Modo oscuro" aria-label="Modo oscuro" aria-pressed="${dark}"
+        onclick="SafePulse.toggleDarkMode()" class="sp-a11y-btn ${dark ? "sp-a11y-on" : ""}">
+        <span class="material-symbols-rounded text-[20px]" aria-hidden="true">${dark ? "dark_mode" : "light_mode"}</span>
+        <span class="sp-a11y-label">Oscuro</span>
+      </button>
+      <button type="button" data-a11y-large data-tooltip="Texto ampliado (A+)" aria-label="Texto ampliado (A+)" aria-pressed="${large}"
+        onclick="SafePulse.toggleLargeText()" class="sp-a11y-btn ${large ? "sp-a11y-on" : ""}">
+        <span class="material-symbols-rounded text-[20px]" aria-hidden="true">format_size</span>
+        <span class="sp-a11y-label">A+</span>
+      </button>
+    </div>
+  `;
+}
+
+function refreshA11yControls() {
+  const dark = isDarkMode();
+  document.querySelectorAll("[data-a11y-dark]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(dark));
+    btn.classList.toggle("sp-a11y-on", dark);
+    const icon = btn.querySelector(".material-symbols-rounded");
+    if (icon) icon.textContent = dark ? "dark_mode" : "light_mode";
+  });
+  const large = isLargeText();
+  document.querySelectorAll("[data-a11y-large]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(large));
+    btn.classList.toggle("sp-a11y-on", large);
+  });
+}
 
   function toggleDarkMode() {
     applyDarkMode(!isDarkMode());
@@ -921,6 +962,8 @@ window.SafePulse = (function () {
     toggleChatbot,
     setChatBotInput,
     sendChatBotMessage,
-    setCamouflageVisibility
+    setCamouflageVisibility,
+    renderAccessibilityControls,
+    renderResetButton,
   };
 })();

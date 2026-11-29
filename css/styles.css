@@ -319,3 +319,66 @@ html.dark textarea::placeholder {
   outline: 2px solid #0284c7;
   outline-offset: 2px;
 }
+/* ===== Controles de accesibilidad con tooltip ===== */
+.sp-a11y-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.sp-a11y-btn:hover { background: #f1f5f9; }
+.sp-a11y-on { border-color: #0284c7; background: #e0f2fe; color: #0369a1; }
+html.dark .sp-a11y-btn { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+html.dark .sp-a11y-btn:hover { background: #334155; }
+html.dark .sp-a11y-on { background: #0c4a6e; border-color: #0284c7; color: #bae6fd; }
+
+/* Escritorio: solo ícono + tooltip al pasar el mouse */
+@media (hover: hover) and (min-width: 768px) {
+  .sp-a11y-label { display: none; }
+  .sp-a11y-btn { width: 42px; padding: 0; }
+  .sp-a11y-btn::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 8px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    z-index: 70;
+    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.25);
+  }
+  .sp-a11y-btn::before {
+    content: "";
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-bottom-color: #0f172a;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    z-index: 70;
+  }
+  .sp-a11y-btn:hover::after, .sp-a11y-btn:focus-visible::after { opacity: 1; }
+  .sp-a11y-btn:hover::before, .sp-a11y-btn:focus-visible::before { opacity: 1; }
+}
