@@ -3,6 +3,25 @@
   const esc = SafePulse.escapeHTML;
   const initialDB = SafePulse.getDB();
 
+  const ENCOURAGEMENT_MESSAGES = [
+    {
+      title: "Hoy puedes ir paso a paso.",
+      subtitle: "Aquí no estás solo/a. Lo que sientes importa y merece ser escuchado."
+    },
+    {
+      title: "Pedir ayuda es un acto de valentía.",
+      subtitle: "No tienes que resolver esto por tu cuenta; hay adultos preparados para apoyarte."
+    },
+    {
+      title: "Tu bienestar está primero.",
+      subtitle: "Tómate un minuto para respirar; nada de lo que ocurre en redes define tu valor."
+    },
+    {
+      title: "Cuentas con un espacio seguro y confidencial.",
+      subtitle: "Puedes guardar evidencia sin exponerte y recibir orientación anónima."
+    }
+  ];
+
   function ensureStudentSession() {
     if (!SafePulse.getSession("student")) {
       SafePulse.setSession("student", {
@@ -54,6 +73,8 @@
     view: "containment",
     profileOpen: false,
     privacyModal: !getPrivacyAccepted(),
+    privacyDetailsOpen: false,
+    encouragementIdx: Math.floor(Math.random() * ENCOURAGEMENT_MESSAGES.length),
     sosActive: Boolean(initialDB.sosActive),
     mood: "",
     lofiPlaying: false,
@@ -75,7 +96,7 @@
     breathingTimer: null,
 
     anonymous: true,
-    incidentType: "Ciberacoso",
+    incidentType: "Ciberacoso por mensajería",
     description: "",
     fileName: "",
     lastSentReportId: "SP-2041",
@@ -399,7 +420,15 @@
         </div>
 
         <div class="mt-4 border-t border-slate-200 pt-3">
-          <p class="mb-1 text-[12px] font-bold text-slate-500">Accesibilidad y dispositivo compartido</p>
+          <p class="mb-1 text-[12px] font-bold text-slate-500">Privacidad, accesibilidad y dispositivo compartido</p>
+          <button
+            type="button"
+            onclick="StudentApp.openPrivacyConditions()"
+            class="mb-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 text-[12px] font-bold text-[#0369a1]"
+          >
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">policy</span>
+            Revisar condiciones de privacidad
+          </button>
           ${SafePulse.renderDarkModeSwitch()}
           <div class="mt-3 grid grid-cols-2 gap-2">
             <a
@@ -427,22 +456,27 @@
     if (!state.privacyModal) return "";
     return `
       <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-5 backdrop-blur-sm">
-        <section class="w-full max-w-[480px] rounded-2xl bg-white p-6 shadow-xl">
+        <section role="dialog" aria-label="Condiciones de privacidad" class="w-full max-w-[500px] rounded-2xl bg-white p-6 shadow-xl">
           <span class="grid h-12 w-12 place-items-center rounded-xl bg-[#e0f2fe] text-[#0369a1]">
             ${SafePulse.svg("lock", 25)}
           </span>
-          <h1 class="mt-5 text-[22px] font-extrabold text-slate-800">
-            Tu privacidad es nuestro compromiso
+          <h1 class="mt-4 text-[22px] font-extrabold text-slate-800">
+            Condiciones de privacidad y uso seguro
           </h1>
-          <p class="mt-3 text-[15px] leading-6 text-slate-600">
-            Usas el alias anónimo <strong>${esc(getStudentAlias())}</strong>. Tu nombre no aparece en reportes y las evidencias se procesan sin metadatos personales.
+          <p class="mt-2.5 text-[14px] leading-6 text-slate-600">
+            Ingresas bajo el alias anónimo <strong>${esc(getStudentAlias())}</strong>. Tu identidad real no se solicita ni aparece en los reportes enviados a Psicología.
           </p>
+          <ul class="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-[12px] leading-5 text-slate-700">
+            <li>• <strong>Anonimato por PIN:</strong> Cada reporte genera un código único (<code>SP-XXXX</code>) para seguimiento sin correo ni contraseña.</li>
+            <li>• <strong>Limpieza de metadatos EXIF:</strong> Las capturas adjuntas se reprocesan localmente para borrar ubicación y datos del dispositivo.</li>
+            <li>• <strong>Control de vinculación:</strong> Tu apoderado solo ve tendencias por emojis si aceptas su código temporal, y nunca lee tus textos.</li>
+          </ul>
           <button
             type="button"
             onclick="StudentApp.acceptPrivacy()"
-            class="mt-6 h-12 w-full rounded-xl bg-[#0369a1] font-bold text-white shadow-md shadow-sky-200"
+            class="mt-5 h-12 w-full rounded-xl bg-[#0369a1] font-bold text-white shadow-md shadow-sky-200"
           >
-            Entendido, continuar
+            Acepto y deseo continuar
           </button>
         </section>
       </div>
@@ -452,6 +486,8 @@
   function renderContainment() {
     const primaryContact = state.contacts[0] || { name: "contacto de confianza", phone: "+51984321765" };
     const safePrimaryTel = String(primaryContact.phone || "").replace(/[^\d+]/g, "");
+    const currentEncouragement = ENCOURAGEMENT_MESSAGES[state.encouragementIdx % ENCOURAGEMENT_MESSAGES.length];
+
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
         <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
@@ -482,18 +518,29 @@
               <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">Alias anónimo</span>
             </div>
 
-            <section class="mt-3 flex min-h-[92px] items-center gap-3 rounded-[24px] bg-gradient-to-r from-emerald-100 to-sky-100 px-4 sm:min-h-[108px] sm:gap-5 sm:px-6">
-              <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-[#047857] sm:h-16 sm:w-16">
-                <span class="material-symbols-rounded text-[34px]" aria-hidden="true">spa</span>
-              </span>
-              <div>
-                <h1 class="text-[20px] font-bold leading-tight text-slate-700 sm:text-[24px]">
-                  Hoy puedes ir paso a paso.
-                </h1>
-                <p class="mt-1 text-[15px] leading-tight text-slate-600 sm:text-[18px]">
-                  Aquí no estás solo/a.
-                </p>
+            <section class="mt-3 flex min-h-[96px] items-center justify-between gap-3 rounded-[24px] bg-gradient-to-r from-emerald-100 to-sky-100 px-4 py-3 sm:min-h-[112px] sm:gap-5 sm:px-6">
+              <div class="flex items-center gap-3 sm:gap-4">
+                <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-[#047857] sm:h-16 sm:w-16">
+                  <span class="material-symbols-rounded text-[34px]" aria-hidden="true">spa</span>
+                </span>
+                <div>
+                  <h1 class="text-[19px] font-bold leading-tight text-slate-700 sm:text-[23px]">
+                    ${esc(currentEncouragement.title)}
+                  </h1>
+                  <p class="mt-1 text-[13px] leading-snug text-slate-600 sm:text-[15px]">
+                    ${esc(currentEncouragement.subtitle)}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onclick="StudentApp.nextEncouragement()"
+                aria-label="Mostrar otro mensaje de aliento"
+                title="Otro mensaje de aliento"
+                class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/85 text-[#0369a1] shadow-sm hover:bg-white"
+              >
+                <span class="material-symbols-rounded text-[22px]" aria-hidden="true">refresh</span>
+              </button>
             </section>
 
             <button
@@ -710,6 +757,7 @@
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
         <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+          ${renderPrivacyModal()}
           ${renderDesktopHeader("report")}
 
           <div class="mx-auto flex w-full max-w-[1140px] flex-1 gap-8 lg:px-8 lg:py-4">
@@ -770,9 +818,10 @@
                   onchange="StudentApp.setIncidentType(this.value)"
                   class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-[15px] font-semibold outline-none focus:border-sky-400"
                 >
-                  <option ${state.incidentType === "Ciberacoso" ? "selected" : ""}>Ciberacoso</option>
-                  <option ${state.incidentType === "Burlas" ? "selected" : ""}>Burlas</option>
-                  <option ${state.incidentType === "Exclusión" ? "selected" : ""}>Exclusión</option>
+                  <option ${state.incidentType === "Ciberacoso por mensajería" ? "selected" : ""}>Ciberacoso por mensajería</option>
+                  <option ${state.incidentType === "Difusión no consentida de imágenes" ? "selected" : ""}>Difusión no consentida de imágenes</option>
+                  <option ${state.incidentType === "Exclusión en grupos digitales" ? "selected" : ""}>Exclusión en grupos digitales</option>
+                  <option ${state.incidentType === "Insultos o burlas en redes" ? "selected" : ""}>Insultos o burlas en redes</option>
                 </select>
               </label>
 
@@ -869,6 +918,30 @@
                   </button>
                 </section>
               </div>
+
+              <section class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-label="Directorio de apoyo externo">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-[15px] font-bold text-slate-800">Directorio de apoyo externo (24/7 gratuito)</h3>
+                    <p class="text-[12px] text-slate-500">Canales confidenciales fuera de la escuela si necesitas orientación inmediata.</p>
+                  </div>
+                  <span class="material-symbols-rounded text-[#0369a1]" aria-hidden="true">support_agent</span>
+                </div>
+                <div class="mt-3 grid gap-2 sm:grid-cols-3">
+                  <a href="tel:100" class="flex min-h-11 flex-col justify-center rounded-xl border border-slate-200 bg-white p-3 hover:border-sky-300">
+                    <span class="text-[12px] font-extrabold text-[#0369a1]">Línea 100 · MIMP</span>
+                    <span class="text-[11px] text-slate-500">Orientación gratuita 24/7</span>
+                  </a>
+                  <a href="tel:080076888" class="flex min-h-11 flex-col justify-center rounded-xl border border-slate-200 bg-white p-3 hover:border-sky-300">
+                    <span class="text-[12px] font-extrabold text-[#047857]">SíseVe · 0800-76888</span>
+                    <span class="text-[11px] text-slate-500">Convivencia escolar MINEDU</span>
+                  </a>
+                  <a href="tel:113" class="flex min-h-11 flex-col justify-center rounded-xl border border-slate-200 bg-white p-3 hover:border-sky-300">
+                    <span class="text-[12px] font-extrabold text-slate-800">Línea 113 · Opción 5</span>
+                    <span class="text-[11px] text-slate-500">Salud mental MINSA</span>
+                  </a>
+                </div>
+              </section>
             </main>
 
             <aside class="hidden w-[300px] shrink-0 space-y-3 pt-6 lg:block">
@@ -878,6 +951,13 @@
                 <p class="mt-2 text-[13px] leading-5 text-slate-500">
                   El reporte se envía directo al equipo de Psicología de tu institución educativa con código PIN anónimo.
                 </p>
+                <button
+                  type="button"
+                  onclick="StudentApp.openPrivacyConditions()"
+                  class="mt-3 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 text-[12px] font-bold text-[#0369a1] hover:bg-slate-100"
+                >
+                  Ver condiciones de privacidad
+                </button>
               </section>
             </aside>
           </div>
@@ -1138,10 +1218,19 @@
       SafePulse.showToast(accepted ? "Vinculación familiar aceptada con éxito" : "Vinculación familiar revocada");
       render();
     },
+    openPrivacyConditions() {
+      state.profileOpen = false;
+      state.privacyModal = true;
+      render();
+    },
     acceptPrivacy() {
       ensureStudentSession();
       setPrivacyAccepted();
       state.privacyModal = false;
+      render();
+    },
+    nextEncouragement() {
+      state.encouragementIdx = (state.encouragementIdx + 1) % ENCOURAGEMENT_MESSAGES.length;
       render();
     },
     toggleSos() {

@@ -99,6 +99,34 @@
     return state.messages.filter((m) => m.author === "school" && !m.read).length;
   }
 
+  function renderExternalDirectoryCard() {
+    return `
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Directorio de apoyo externo">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-[16px] font-bold text-slate-800">Directorio de apoyo externo y orientación</h2>
+            <p class="mt-0.5 text-[12px] text-slate-500">Canales oficiales gratuitos para orientación familiar e intervención especializada.</p>
+          </div>
+          <span class="material-symbols-rounded text-[24px] text-[#0369a1]" aria-hidden="true">support_agent</span>
+        </div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-3">
+          <a href="tel:100" class="flex min-h-12 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-sky-300">
+            <span class="text-[13px] font-extrabold text-[#0369a1]">Línea 100 · MIMP</span>
+            <span class="mt-0.5 text-[12px] text-slate-600">Atención gratuita 24/7</span>
+          </a>
+          <a href="tel:080076888" class="flex min-h-12 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-emerald-300">
+            <span class="text-[13px] font-extrabold text-[#047857]">SíseVe · 0800-76888</span>
+            <span class="mt-0.5 text-[12px] text-slate-600">Protocolos escolares MINEDU</span>
+          </a>
+          <a href="tel:113" class="flex min-h-12 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-slate-300">
+            <span class="text-[13px] font-extrabold text-slate-800">DEMUNA / Línea 113</span>
+            <span class="mt-0.5 text-[12px] text-slate-600">Defensoría y soporte psicológico</span>
+          </a>
+        </div>
+      </section>
+    `;
+  }
+
   function renderLogin() {
     return `
       <div class="flex min-h-screen flex-col bg-[#f8fafc] text-slate-700">
@@ -316,6 +344,7 @@
     const db = SafePulse.getDB();
     const moodHistory = db.moodHistory || [];
     const sosActive = !state.sosResolved;
+    const citation = db.guardianCitation || null;
 
     return `
       ${renderTopBar("Resumen familiar", "Privacidad garantizada · Solo tendencias agregadas")}
@@ -338,6 +367,27 @@
             >
               Ver ubicación y atender
             </button>
+          </section>
+        ` : ""}
+
+        ${citation ? `
+          <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-300 bg-[#e0f2fe] p-4 sm:p-5">
+            <div>
+              <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0369a1]">Citación de Psicología Escolar</span>
+              <h2 class="mt-1.5 text-[16px] font-extrabold text-slate-800">${esc(citation.reason)}</h2>
+              <p class="mt-0.5 text-[13px] text-slate-600">Fecha sugerida: <strong>${esc(citation.date)}</strong> · Emitida por ${esc(citation.issuedBy)}</p>
+            </div>
+            ${citation.confirmed ? `
+              <span class="rounded-xl bg-[#d1fae5] px-4 py-2 text-[12px] font-bold text-[#047857]">✓ Asistencia confirmada</span>
+            ` : `
+              <button
+                type="button"
+                onclick="GuardianApp.confirmCitation()"
+                class="h-11 rounded-xl bg-[#0369a1] px-4 text-[13px] font-bold text-white hover:bg-sky-900"
+              >
+                Confirmar asistencia
+              </button>
+            `}
           </section>
         ` : ""}
 
@@ -439,6 +489,8 @@
             <span class="material-symbols-rounded text-[24px] text-slate-400" aria-hidden="true">chevron_right</span>
           </button>
         </section>
+
+        ${renderExternalDirectoryCard()}
       </main>
     `;
   }
@@ -559,6 +611,8 @@
             </button>
           </div>
         </section>
+
+        ${renderExternalDirectoryCard()}
       </main>
     `;
   }
@@ -658,7 +712,7 @@
 
           <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 class="text-[17px] font-bold text-slate-800">Agendar reunión con Tutoría</h2>
-            <p class="mt-1 text-[13px] text-slate-500">Coordina una entrevista con el Prof. Diego Morales o Psicología.</p>
+            <p class="mt-1 text-[13px] text-slate-500">Coordina una entrevista presencial o virtual con el Prof. Diego Morales o Psicología.</p>
 
             <div class="mt-4 space-y-3">
               <label class="block text-[13px] font-bold text-slate-700">
@@ -685,8 +739,8 @@
                   onchange="GuardianApp.setMeetingField('meetingMode', this.value)"
                   class="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-[14px]"
                 >
-                  <option ${state.meetingMode === "Videollamada" ? "selected" : ""}>Videollamada</option>
                   <option ${state.meetingMode === "Presencial en colegio" ? "selected" : ""}>Presencial en colegio</option>
+                  <option ${state.meetingMode === "Videollamada" ? "selected" : ""}>Videollamada</option>
                 </select>
               </label>
               <button
@@ -890,6 +944,15 @@
       SafePulse.setSosState(false, { source: "guardian" });
       SafePulse.showToast("Alerta SOS marcada como atendida");
       render();
+    },
+    confirmCitation() {
+      const db = SafePulse.getDB();
+      if (db.guardianCitation) {
+        db.guardianCitation.confirmed = true;
+        SafePulse.saveDB(db, { source: "guardian" });
+        SafePulse.showToast("Asistencia a citación confirmada");
+        render();
+      }
     },
     copyCode() {
       const code = SafePulse.getDB().linkCode || "482 - 915";
