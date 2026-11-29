@@ -907,7 +907,7 @@
       render();
     },
     unlockPin() {
-      if (state.pinValue === "1234" || state.pinValue.length === 4) {
+      if (state.pinValue === "1234") {
         state.casesUnlocked = true;
         state.pinError = false;
         render();

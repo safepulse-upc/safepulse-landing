@@ -1072,6 +1072,7 @@
   window.StudentApp = {
     clearDevice() {
       clearInterval(state.breathingTimer);
+      state.mood = "";
       state.lofiPlaying = false;
       state.profileOpen = false;
       state.addingContact = false;

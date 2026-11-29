@@ -790,7 +790,8 @@ window.SafePulse = (function () {
               ${welcome.chips.map((chip) => `
                 <button
                   type="button"
-                  onclick="SafePulse.sendChatBotMessage('${escapeHTML(chip)}')"
+                  data-chip="${escapeHTML(chip)}"
+                  onclick="SafePulse.sendChatBotMessage(this.dataset.chip)"
                   class="shrink-0 rounded-full border border-sky-200 bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1] hover:bg-sky-200"
                 >
                   ${escapeHTML(chip)}
