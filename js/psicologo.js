@@ -109,8 +109,8 @@
             </div>
             <div class="flex flex-wrap items-center justify-end gap-2">
               ${SafePulse.renderAccessibilityControls()}
-              ${SafePulse.renderResetButton()}
-              ${SafePulse.renderRoleSwitchButton("../index.html", "sp-tip-end")}
+              ${SafePulse.renderRoleSwitchButton("../index.html")}
+              ${SafePulse.renderResetButton("sp-tip-end")}
             </div>
           </div>
         </header>
@@ -219,9 +219,11 @@
         <div class="flex shrink-0 items-center gap-2">
           <div class="hidden md:flex items-center gap-2">
             ${SafePulse.renderAccessibilityControls()}
-            ${SafePulse.renderResetButton()}
           </div>
           ${SafePulse.renderRoleSwitchButton("../index.html")}
+          <div class="hidden md:flex items-center gap-2">
+            ${SafePulse.renderResetButton()}
+          </div>
           ${SafePulse.renderLogoutButton("StaffApp.logout()", "sp-tip-end")}
         </div>
       </header>

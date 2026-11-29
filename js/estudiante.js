@@ -230,8 +230,8 @@
         </nav>
         <div class="ml-auto flex items-center gap-2">
           ${SafePulse.renderAccessibilityControls()}
-          ${SafePulse.renderResetButton()}
           ${SafePulse.renderRoleSwitchButton("../index.html")}
+          ${SafePulse.renderResetButton()}
           ${SafePulse.renderDiscreteExitButton("StudentApp.setView('camouflage')", "sp-tip-end")}
         </div>
       </header>
