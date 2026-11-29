@@ -18,7 +18,7 @@
       } catch {}
     }
   }
-  const DEMO_PASSWORD = "safepulse2026"; // misma clave genérica
+  const DEMO_PASSWORD = "safepulse2026";
   const STAFF_ACCOUNTS = {
     "valeria.torres@colegio.edu.pe": { name: "Dra. Valeria Torres", role: "Psicología Escolar · C.Ps.P. 41890" },
     "diego.morales@colegio.edu.pe": { name: "Prof. Diego Morales", role: "Docente Tutor · 3.º Secundaria" }
@@ -107,15 +107,10 @@
                 <span class="mt-0.5 block text-[11px] font-semibold text-slate-500">Convivencia y Psicología Escolar</span>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-end gap-2">
               ${SafePulse.renderAccessibilityControls()}
-              <a
-                href="../index.html"
-                class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
-              >
-                <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
-                <span class="hidden sm:inline">Cambiar de rol</span>
-              </a>
+              ${SafePulse.renderResetButton()}
+              ${SafePulse.renderRoleSwitchButton("../index.html", "sp-tip-end")}
             </div>
           </div>
         </header>
@@ -157,7 +152,7 @@
               <span class="h-px flex-1 bg-slate-200"></span>
             </div>
 
-            <form onsubmit="event.preventDefault(); StaffApp.submitLogin();" class="space-y-3.5">
+            <form onsubmit="event.preventDefault(); StaffApp.submitLogin();" class="space-y-4">
               <div>
                 <label for="sp-staff-email" class="block text-[13px] font-bold text-slate-700">Correo institucional</label>
                 <input
@@ -166,7 +161,7 @@
                   required
                   value="${esc(state.loginEmail)}"
                   oninput="StaffApp.setLoginField('loginEmail', this.value)"
-                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
+                  class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
                 />
               </div>
               <div>
@@ -178,22 +173,21 @@
                   placeholder="••••••••"
                   value="${esc(state.loginPassword)}"
                   oninput="StaffApp.setLoginField('loginPassword', this.value)"
-                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
+                  class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
                 />
+                <div class="mt-2.5 flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-[12px] text-slate-500">
+                  <span>Clave de demostración:</span>
+                  <code class="font-mono font-bold text-slate-700">safepulse2026</code>
+                </div>
               </div>
-              <p class="-mt-2 text-[11px] text-slate-400">Clave de demostración: <strong class="text-slate-600">safepulse2026</strong></p>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
                 type="submit"
-                class="h-11 w-full rounded-xl bg-[#0369a1] text-[13px] font-bold text-white hover:bg-sky-900"
+                class="mt-1 h-11 w-full rounded-xl bg-[#0369a1] text-[13px] font-bold text-white hover:bg-sky-900"
               >
                 Iniciar sesión institucional
               </button>
             </form>
-
-            <div class="mt-5 border-t border-slate-100 pt-3">
-              ${SafePulse.renderResetButton()}
-            </div>
           </section>
         </main>
       </div>
@@ -220,21 +214,12 @@
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2">
-          <a
-            href="../index.html"
-            class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
-          >
-            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
-            <span class="hidden sm:inline">Cambiar de rol</span>
-          </a>
-          <button
-            type="button"
-            onclick="StaffApp.logout()"
-            class="flex h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
-          >
-            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">logout</span>
-            <span class="hidden sm:inline">Cerrar sesión</span>
-          </button>
+          <div class="hidden md:flex items-center gap-2">
+            ${SafePulse.renderAccessibilityControls()}
+            ${SafePulse.renderResetButton()}
+          </div>
+          ${SafePulse.renderRoleSwitchButton("../index.html")}
+          ${SafePulse.renderLogoutButton("StaffApp.logout()", "sp-tip-end")}
         </div>
       </header>
     `;
@@ -305,12 +290,15 @@
           }).join("")}
         </nav>
 
-        <div class="space-y-2 border-t border-slate-200 p-4">
+        <div class="space-y-2.5 border-t border-slate-200 p-4">
           ${SafePulse.renderDarkModeSwitch()}
+          <div class="lg:hidden">
+            ${SafePulse.renderResetButton("w-full")}
+          </div>
           <button
             type="button"
             onclick="StaffApp.logout()"
-            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100 lg:hidden"
           >
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
             Cerrar sesión

@@ -573,56 +573,71 @@ window.SafePulse = (function () {
             ${large ? "Activado" : "Activar"}
           </button>
         </div>
-        <button
-          type="button"
-          onclick="SafePulse.resetDemo()"
-          class="mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-[12px] font-bold text-amber-800 hover:bg-amber-100"
-        >
-          <span class="material-symbols-rounded text-[18px]" aria-hidden="true">restart_alt</span>
-          Reiniciar datos de demo
+      </div>
+    `;
+  }
+
+  function renderResetButton(extraClass = "") {
+    return `<button type="button" data-tooltip="Reiniciar demo" aria-label="Reiniciar demo" onclick="SafePulse.resetDemo()" class="sp-icon-btn sp-btn-amber ${extraClass}">
+      <span class="material-symbols-rounded text-[20px]" aria-hidden="true">restart_alt</span>
+      <span class="sp-icon-label">Reiniciar demo</span>
+    </button>`;
+  }
+
+  function renderRoleSwitchButton(href = "../index.html", extraClass = "") {
+    return `<a href="${escapeHTML(href)}" data-tooltip="Cambiar de rol" aria-label="Cambiar de rol" class="sp-icon-btn ${extraClass}">
+      <span class="material-symbols-rounded text-[20px]" aria-hidden="true">switch_account</span>
+      <span class="sp-icon-label">Cambiar de rol</span>
+    </a>`;
+  }
+
+  function renderDiscreteExitButton(onClickCode = "StudentApp.setView('camouflage')", extraClass = "sp-tip-end") {
+    return `<button type="button" onclick="${onClickCode}" data-tooltip="Salida discreta [Esc]" aria-label="Salida discreta [Esc]" class="sp-icon-btn sp-btn-danger ${extraClass}">
+      <span class="material-symbols-rounded text-[20px]" aria-hidden="true">close</span>
+      <span class="sp-icon-label">Salida discreta</span>
+    </button>`;
+  }
+
+  function renderLogoutButton(onClickCode, extraClass = "sp-tip-end") {
+    return `<button type="button" onclick="${onClickCode}" data-tooltip="Cerrar sesión" aria-label="Cerrar sesión" class="sp-icon-btn sp-btn-danger ${extraClass}">
+      <span class="material-symbols-rounded text-[20px]" aria-hidden="true">logout</span>
+      <span class="sp-icon-label">Cerrar sesión</span>
+    </button>`;
+  }
+
+  function renderAccessibilityControls() {
+    const dark = isDarkMode();
+    const large = isLargeText();
+    return `
+      <div class="flex flex-wrap items-center justify-end gap-1.5">
+        <button type="button" data-a11y-dark data-tooltip="Modo oscuro" aria-label="Modo oscuro" aria-pressed="${dark}"
+          onclick="SafePulse.toggleDarkMode()" class="sp-a11y-btn ${dark ? "sp-a11y-on" : ""}">
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">${dark ? "dark_mode" : "light_mode"}</span>
+          <span class="sp-a11y-label">Oscuro</span>
+        </button>
+        <button type="button" data-a11y-large data-tooltip="Texto ampliado (A+)" aria-label="Texto ampliado (A+)" aria-pressed="${large}"
+          onclick="SafePulse.toggleLargeText()" class="sp-a11y-btn ${large ? "sp-a11y-on" : ""}">
+          <span class="material-symbols-rounded text-[20px]" aria-hidden="true">format_size</span>
+          <span class="sp-a11y-label">A+</span>
         </button>
       </div>
     `;
   }
-  function renderResetButton() {
-  return `<button type="button" onclick="SafePulse.resetDemo()" class="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-[12px] font-bold text-amber-800 hover:bg-amber-100">
-    <span class="material-symbols-rounded text-[18px]" aria-hidden="true">restart_alt</span> Reiniciar datos de demo
-  </button>`;
-}
 
-function renderAccessibilityControls() {
-  const dark = isDarkMode();
-  const large = isLargeText();
-  return `
-    <div class="flex flex-wrap items-center justify-end gap-1.5">
-      <button type="button" data-a11y-dark data-tooltip="Modo oscuro" aria-label="Modo oscuro" aria-pressed="${dark}"
-        onclick="SafePulse.toggleDarkMode()" class="sp-a11y-btn ${dark ? "sp-a11y-on" : ""}">
-        <span class="material-symbols-rounded text-[20px]" aria-hidden="true">${dark ? "dark_mode" : "light_mode"}</span>
-        <span class="sp-a11y-label">Oscuro</span>
-      </button>
-      <button type="button" data-a11y-large data-tooltip="Texto ampliado (A+)" aria-label="Texto ampliado (A+)" aria-pressed="${large}"
-        onclick="SafePulse.toggleLargeText()" class="sp-a11y-btn ${large ? "sp-a11y-on" : ""}">
-        <span class="material-symbols-rounded text-[20px]" aria-hidden="true">format_size</span>
-        <span class="sp-a11y-label">A+</span>
-      </button>
-    </div>
-  `;
-}
-
-function refreshA11yControls() {
-  const dark = isDarkMode();
-  document.querySelectorAll("[data-a11y-dark]").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(dark));
-    btn.classList.toggle("sp-a11y-on", dark);
-    const icon = btn.querySelector(".material-symbols-rounded");
-    if (icon) icon.textContent = dark ? "dark_mode" : "light_mode";
-  });
-  const large = isLargeText();
-  document.querySelectorAll("[data-a11y-large]").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(large));
-    btn.classList.toggle("sp-a11y-on", large);
-  });
-}
+  function refreshA11yControls() {
+    const dark = isDarkMode();
+    document.querySelectorAll("[data-a11y-dark]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(dark));
+      btn.classList.toggle("sp-a11y-on", dark);
+      const icon = btn.querySelector(".material-symbols-rounded");
+      if (icon) icon.textContent = dark ? "dark_mode" : "light_mode";
+    });
+    const large = isLargeText();
+    document.querySelectorAll("[data-a11y-large]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(large));
+      btn.classList.toggle("sp-a11y-on", large);
+    });
+  }
 
   function toggleDarkMode() {
     applyDarkMode(!isDarkMode());
@@ -793,7 +808,10 @@ function refreshA11yControls() {
     }
 
     const isHome = getCurrentRoleContext() === "home";
-    const posClass = isHome ? "fixed bottom-5 right-5 z-50" : "no-print fixed bottom-24 right-4 z-40 lg:bottom-6 lg:right-6";
+    const zClass = botState.open ? "z-50" : "z-30";
+    const posClass = isHome
+      ? `fixed bottom-5 right-5 ${botState.open ? "z-50" : "z-40"}`
+      : `no-print fixed bottom-24 right-4 ${zClass} lg:bottom-6 lg:right-6`;
 
     container.innerHTML = `
       <div class="${posClass}">
@@ -965,5 +983,8 @@ function refreshA11yControls() {
     setCamouflageVisibility,
     renderAccessibilityControls,
     renderResetButton,
+    renderRoleSwitchButton,
+    renderDiscreteExitButton,
+    renderLogoutButton
   };
 })();

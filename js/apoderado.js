@@ -1,17 +1,6 @@
 (function () {
   const root = document.getElementById("guardian-root");
   const esc = SafePulse.escapeHTML;
-  const initialDB = SafePulse.getDB();
-  const DEMO_PASSWORD = "safepulse2026"; //  clave genérica única
-  const VALID_GUARDIAN_EMAIL = "carolina.mendoza@familia.pe";
-
-  // Coordenadas de Av. La Marina 1420, San Miguel 
-  const SOS_LAT = -12.0749;
-  const SOS_LNG = -77.0912;
-  function buildOsmEmbedUrl(lat, lng, span) {
-  const bbox = `${lng - span},${lat - span * 0.75},${lng + span},${lat + span * 0.75}`;
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
-  }
 
   function getSession() {
     return SafePulse.getSession("guardian");
@@ -30,55 +19,71 @@
     }
   }
 
+  const DEMO_PASSWORD = "safepulse2026";
+  const GUARDIAN_ACCOUNTS = {
+    "carolina.mendez@familia.pe": {
+      name: "Carolina Méndez",
+      relation: "Madre de Martina (14 años)",
+      student: "Martina · 3.º de secundaria"
+    },
+    "roberto.mendez@familia.pe": {
+      name: "Roberto Méndez",
+      relation: "Padre de Martina (14 años)",
+      student: "Martina · 3.º de secundaria"
+    }
+  };
+
+  const AGREEMENTS = [
+    {
+      id: "AC-018",
+      date: "14 nov 2026",
+      title: "Acuerdo de acompañamiento tutorial y bienestar digital",
+      summary: "Compromiso conjunto entre familia y tutoría para acompañar los horarios de descanso y comunicación empática en el hogar."
+    },
+    {
+      id: "AC-019",
+      date: "22 nov 2026",
+      title: "Acta preventiva de convivencia en grupos escolares",
+      summary: "Seguimiento preventivo sin exposición pública del estudiante y canales confidenciales abiertos con Psicología Escolar."
+    }
+  ];
+
+  const GUIDES = [
+    {
+      title: "Cómo conversar sin juzgar cuando notas cambios de ánimo",
+      tag: "Comunicación empática",
+      summary: "Frases de apertura segura, escucha activa y validación emocional antes de buscar soluciones inmediatas."
+    },
+    {
+      title: "Señales tempranas de ciberacoso y exclusión digital",
+      tag: "Prevención",
+      summary: "Indicadores conductuales frecuentes: aislamiento repentino, rechazo a revisar el celular o alteraciones del sueño."
+    },
+    {
+      title: "Resguardar evidencia digital sin revictimizar",
+      tag: "Protocolo familiar",
+      summary: "Cómo conservar capturas con fecha y contexto y canalizarlas mediante vías institucionales seguras."
+    }
+  ];
+
   const state = {
-    loginEmail: "carolina.mendoza@familia.pe",
+    loginEmail: "carolina.mendez@familia.pe",
     loginPassword: "",
     loginError: "",
-    screen: "home",
+    view: "home",
     sidebarOpen: false,
-    nightBlock: initialDB.nightBlockEnabled !== false,
-    sosResolved: !initialDB.sosActive,
-    minutesAgo: 1,
-    countdown: 540,
-    countdownTimer: null,
     casesUnlocked: false,
-    pinValue: "",
-    pinError: false,
-    selectedAgreement: null,
-    signedAgreements: new Set(initialDB.signedAgreements || ["AC-018"]),
-    meetingSaved: Boolean(initialDB.guardianMeeting),
-    meetingDate: (initialDB.guardianMeeting && initialDB.guardianMeeting.date) || "2026-11-24",
-    meetingTime: (initialDB.guardianMeeting && initialDB.guardianMeeting.time) || "17:00",
-    meetingMode: (initialDB.guardianMeeting && initialDB.guardianMeeting.mode) || "Videollamada",
+    pinInput: "",
+    pinError: "",
     messageInput: "",
-    messages: Array.isArray(initialDB.guardianMessages) ? initialDB.guardianMessages.map((m) => ({ ...m })) : [],
-    quickReplies: [
-      "Gracias por avisarme",
-      "¿Podemos agendar una reunión?",
-      "Quedo atenta a su seguimiento"
-    ]
+    meetingDate: "2026-12-03",
+    meetingTime: "16:30",
+    meetingModalOpen: false,
+    linkInput: ""
   };
 
   function syncFromDB(e) {
     if (e && e.detail && e.detail.source === "guardian") return;
-    const db = SafePulse.getDB();
-    state.sosResolved = !db.sosActive;
-    state.nightBlock = db.nightBlockEnabled !== false;
-    state.signedAgreements = new Set(db.signedAgreements || ["AC-018"]);
-    if (db.guardianMeeting) {
-      state.meetingSaved = true;
-      state.meetingDate = db.guardianMeeting.date;
-      state.meetingTime = db.guardianMeeting.time;
-      state.meetingMode = db.guardianMeeting.mode;
-    } else {
-      state.meetingSaved = false;
-    }
-    if (Array.isArray(db.guardianMessages)) {
-      state.messages = db.guardianMessages.map((m) => ({ ...m }));
-    }
-    if (db.sosActive && db.sosTimestamp) {
-      state.minutesAgo = Math.max(1, Math.floor((Date.now() - db.sosTimestamp) / 60000));
-    }
     render();
   }
 
@@ -87,55 +92,7 @@
       syncFromDB();
     }
   });
-
   window.addEventListener("safepulse-db-updated", syncFromDB);
-
-  const agreements = [
-    {
-      id: "AC-018",
-      title: "Acta de seguimiento tutorial",
-      date: "18 nov 2026",
-      summary: "Acuerdos de acompañamiento emocional en aula y seguimiento semanal."
-    },
-    {
-      id: "AC-012",
-      title: "Plan de convivencia familiar",
-      date: "12 nov 2026",
-      summary: "Pautas de comunicación en casa y descanso digital."
-    }
-  ];
-
-  function getUnreadCount() {
-    return state.messages.filter((m) => m.author === "school" && !m.read).length;
-  }
-
-  function renderExternalDirectoryCard() {
-    return `
-      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Directorio de apoyo externo">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-[16px] font-bold text-slate-800">Directorio de apoyo externo y orientación</h2>
-            <p class="mt-0.5 text-[12px] text-slate-500">Canales oficiales gratuitos para orientación familiar e intervención especializada.</p>
-          </div>
-          <span class="material-symbols-rounded text-[24px] text-[#0369a1]" aria-hidden="true">support_agent</span>
-        </div>
-        <div class="mt-4 grid gap-3 sm:grid-cols-3">
-          <a href="tel:100" class="flex min-h-12 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-sky-300">
-            <span class="text-[13px] font-extrabold text-[#0369a1]">Línea 100 · MIMP</span>
-            <span class="mt-0.5 text-[12px] text-slate-600">Atención gratuita 24/7</span>
-          </a>
-          <a href="tel:080076888" class="flex min-h-12 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-emerald-300">
-            <span class="text-[13px] font-extrabold text-[#047857]">SíseVe · 0800-76888</span>
-            <span class="mt-0.5 text-[12px] text-slate-600">Protocolos escolares MINEDU</span>
-          </a>
-          <a href="tel:113" class="flex min-h-12 flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-slate-300">
-            <span class="text-[13px] font-extrabold text-slate-800">DEMUNA / Línea 113</span>
-            <span class="mt-0.5 text-[12px] text-slate-600">Defensoría y soporte psicológico</span>
-          </a>
-        </div>
-      </section>
-    `;
-  }
 
   function renderLogin() {
     return `
@@ -148,50 +105,55 @@
               </span>
               <div>
                 <span class="block text-[19px] font-extrabold leading-none text-slate-800">SafePulse</span>
-                <span class="mt-0.5 block text-[11px] font-semibold text-[#059669]">Portal Familiar · Apoderados</span>
+                <span class="mt-0.5 block text-[11px] font-semibold text-[#047857]">Portal de Apoderado</span>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-end gap-2">
               ${SafePulse.renderAccessibilityControls()}
-              <a
-                href="../index.html"
-                class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
-              >
-                <span class="material-symbols-rounded text-[19px]" aria-hidden="true">arrow_back</span>
-                <span class="hidden sm:inline">Cambiar de rol</span>
-              </a>
+              ${SafePulse.renderResetButton()}
+              ${SafePulse.renderRoleSwitchButton("../index.html", "sp-tip-end")}
             </div>
           </div>
         </header>
 
-        <main class="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center p-5">
+        <main class="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center p-5">
           <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#d1fae5] text-[#059669]">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#d1fae5] text-[#047857]">
               <span class="material-symbols-rounded text-[28px]" aria-hidden="true">family_restroom</span>
             </span>
             <h1 class="mt-4 text-[24px] font-extrabold tracking-[-0.02em] text-slate-800">
               Ingreso Portal Familiar
             </h1>
             <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">
-              Accede al acompañamiento semanal, alertas SOS condicionales y comunicación directa con Tutoría.
+              Acompañamiento consentido respetando la privacidad de tu hijo/a. Nunca se muestran textos ni diarios privados.
             </p>
 
-            <button
-              type="button"
-              onclick="GuardianApp.demoLogin()"
-              class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 text-[13px] font-bold text-white shadow-sm hover:bg-emerald-700"
-            >
-              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">bolt</span>
-              Entrar rápido con cuenta demo (Carolina Mendoza)
-            </button>
+            <div class="mt-5 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onclick="GuardianApp.demoLogin('mother')"
+                class="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3 text-[12px] font-bold text-white shadow-sm hover:bg-emerald-700"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">bolt</span>
+                Demo Madre
+              </button>
+              <button
+                type="button"
+                onclick="GuardianApp.demoLogin('father')"
+                class="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-[#d1fae5] px-3 text-[12px] font-bold text-[#047857] hover:bg-emerald-200"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">person</span>
+                Demo Padre
+              </button>
+            </div>
 
             <div class="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
               <span class="h-px flex-1 bg-slate-200"></span>
-              o con credenciales
+              o credenciales familiares
               <span class="h-px flex-1 bg-slate-200"></span>
             </div>
 
-            <form onsubmit="event.preventDefault(); GuardianApp.submitLogin();" class="space-y-3.5">
+            <form onsubmit="event.preventDefault(); GuardianApp.submitLogin();" class="space-y-4">
               <div>
                 <label for="sp-guardian-email" class="block text-[13px] font-bold text-slate-700">Correo familiar</label>
                 <input
@@ -200,7 +162,7 @@
                   required
                   value="${esc(state.loginEmail)}"
                   oninput="GuardianApp.setLoginField('loginEmail', this.value)"
-                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
+                  class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
                 />
               </div>
               <div>
@@ -212,22 +174,21 @@
                   placeholder="••••••••"
                   value="${esc(state.loginPassword)}"
                   oninput="GuardianApp.setLoginField('loginPassword', this.value)"
-                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
+                  class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
                 />
-                <p class="-mt-2 text-[11px] text-slate-400">Clave de demostración: <strong class="text-slate-600">safepulse2026</strong></p>
+                <div class="mt-2.5 flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-[12px] text-slate-500">
+                  <span>Clave de demostración:</span>
+                  <code class="font-mono font-bold text-slate-700">safepulse2026</code>
+                </div>
               </div>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
                 type="submit"
-                class="h-11 w-full rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
+                class="mt-1 h-11 w-full rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
               >
                 Iniciar sesión familiar
               </button>
             </form>
-
-            <div class="mt-5 border-t border-slate-100 pt-3">
-              ${SafePulse.renderResetButton()}
-            </div>
           </section>
         </main>
       </div>
@@ -254,36 +215,30 @@
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2">
-          <a
-            href="../index.html"
-            class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
-          >
-            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
-            <span class="hidden sm:inline">Cambiar de rol</span>
-          </a>
-          <button
-            type="button"
-            onclick="GuardianApp.logout()"
-            class="flex h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
-          >
-            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">logout</span>
-            <span class="hidden sm:inline">Cerrar sesión</span>
-          </button>
+          <div class="hidden md:flex items-center gap-2">
+            ${SafePulse.renderAccessibilityControls()}
+            ${SafePulse.renderResetButton()}
+          </div>
+          ${SafePulse.renderRoleSwitchButton("../index.html")}
+          ${SafePulse.renderLogoutButton("GuardianApp.logout()", "sp-tip-end")}
         </div>
       </header>
     `;
   }
 
   function renderSidebar() {
-    const session = getSession() || { name: "Carolina Mendoza", student: "Martina" };
-    const alias = SafePulse.getDB().studentAlias || "Colibrí Azul";
-    const unread = getUnreadCount();
+    const session = getSession() || {
+      name: "Carolina Méndez",
+      relation: "Madre de Martina (14 años)",
+      student: "Martina · 3.º de secundaria"
+    };
+    const db = SafePulse.getDB();
     const nav = [
-      { id: "home", label: "Inicio familiar", icon: "dashboard" },
-      { id: "link", label: "Vincular cuenta", icon: "sync" },
-      { id: "sos", label: "Emergencia SOS", icon: "alert", badge: !state.sosResolved ? "1" : "" },
-      { id: "cases", label: "Expediente y Actas", icon: "folder" },
-      { id: "messages", label: "Mensajes", icon: "mail", badge: unread > 0 ? String(unread) : "" }
+      { id: "home", label: "Resumen familiar", icon: "dashboard", badge: db.sosActive ? "SOS" : "" },
+      { id: "link", label: "Vinculación consentida", icon: "sync" },
+      { id: "cases", label: "Expediente y actas", icon: "folder" },
+      { id: "messages", label: "Mensajes con tutoría", icon: "mail" },
+      { id: "guides", label: "Guías y bienestar", icon: "heart" }
     ];
 
     return `
@@ -299,7 +254,7 @@
             </span>
             <div>
               <span class="block text-[18px] font-extrabold leading-none text-slate-800">SafePulse</span>
-              <span class="mt-0.5 block text-[11px] font-semibold text-[#059669]">Portal Familiar</span>
+              <span class="mt-0.5 block text-[11px] font-semibold text-[#047857]">Portal Apoderado</span>
             </div>
           </div>
           <button
@@ -314,18 +269,15 @@
 
         <div class="border-b border-slate-100 p-4">
           <div class="rounded-2xl bg-slate-50 p-3.5">
-            <p class="text-[12px] font-bold text-slate-500">Apoderada vinculada</p>
+            <p class="text-[12px] font-bold text-slate-500">Apoderado activo</p>
             <p class="mt-0.5 text-[15px] font-extrabold text-slate-800">${esc(session.name)}</p>
-            <p class="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#059669]">
-              <span class="h-2 w-2 rounded-full bg-[#059669]"></span>
-              Estudiante: ${esc(session.student || "Martina")} (${esc(alias)})
-            </p>
+            <p class="mt-1 text-[12px] font-medium text-[#047857]">${esc(session.student || session.relation)}</p>
           </div>
         </div>
 
         <nav class="flex-1 space-y-1.5 overflow-y-auto p-3">
           ${nav.map((item) => {
-            const active = state.screen === item.id;
+            const active = state.view === item.id;
             return `
               <button
                 type="button"
@@ -333,20 +285,23 @@
                 onclick="GuardianApp.navigate('${item.id}')"
                 class="flex h-12 w-full items-center gap-3 rounded-xl px-3.5 text-left text-[14px] font-bold transition-colors ${active ? "bg-[#d1fae5] text-[#047857]" : "text-slate-600 hover:bg-slate-50"}"
               >
-                ${SafePulse.svg(item.icon, 20, active ? "text-[#059669]" : "text-slate-400")}
+                ${SafePulse.svg(item.icon, 20, active ? "text-[#047857]" : "text-slate-400")}
                 <span class="min-w-0 flex-1 truncate">${item.label}</span>
-                ${item.badge ? `<span class="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-extrabold text-white">${esc(item.badge)}</span>` : ""}
+                ${item.badge ? `<span class="rounded-full bg-[#b91c1c] px-2 py-0.5 text-[10px] font-extrabold text-white">${esc(item.badge)}</span>` : ""}
               </button>
             `;
           }).join("")}
         </nav>
 
-        <div class="space-y-2 border-t border-slate-200 p-4">
+        <div class="space-y-2.5 border-t border-slate-200 p-4">
           ${SafePulse.renderDarkModeSwitch()}
+          <div class="lg:hidden">
+            ${SafePulse.renderResetButton("w-full")}
+          </div>
           <button
             type="button"
             onclick="GuardianApp.logout()"
-            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-[13px] font-bold text-rose-700 hover:bg-rose-100 lg:hidden"
           >
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
             Cerrar sesión
@@ -359,80 +314,110 @@
   function renderHome() {
     const db = SafePulse.getDB();
     const moodHistory = db.moodHistory || [];
-    const sosActive = !state.sosResolved;
-    const citation = db.guardianCitation || null;
-    const studentLabel = (getSession() && getSession().student) || "Martina";
+    const citation = db.guardianCitation;
 
     return `
-      ${renderTopBar("Resumen familiar", "Privacidad garantizada · Solo tendencias agregadas")}
-      <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 sm:p-6 lg:p-8">
-        ${sosActive ? `
-          <section role="alert" class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-rose-300 bg-[#fee2e2] p-4 sm:p-5">
-            <div class="flex items-center gap-3.5">
-              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-rose-600 text-white">
-                <span class="material-symbols-rounded text-[28px]" aria-hidden="true">emergency_share</span>
-              </span>
-              <div>
-                <h2 class="text-[17px] font-extrabold text-[#b91c1c]">Alerta SOS activa de ${esc(studentLabel)}</h2>
-                <p class="mt-0.5 text-[13px] text-rose-900">Activada hace ${state.minutesAgo} min · Ubicación compartida temporalmente</p>
+      ${renderTopBar("Resumen familiar", "Tendencias generales sin invasión de privacidad")}
+      <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 sm:p-6 lg:p-8">
+        ${db.sosActive ? `
+          <section role="alert" class="rounded-3xl border-2 border-rose-300 bg-[#fff1f2] p-5 shadow-sm sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="flex items-start gap-3.5">
+                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#b91c1c] text-white">
+                  <span class="material-symbols-rounded text-[28px]" aria-hidden="true">emergency_share</span>
+                </span>
+                <div>
+                  <span class="inline-block rounded-full bg-[#fee2e2] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-[#b91c1c]">
+                    Alerta SOS activa · ${esc(SafePulse.formatRelativeTime(db.sosTimestamp))}
+                  </span>
+                  <h2 class="mt-1.5 text-[20px] font-extrabold text-slate-800">
+                    Tu hijo/a activó el botón de ayuda inmediata
+                  </h2>
+                  <p class="mt-1 text-[13px] text-slate-600">
+                    Ubicación referencial compartida: <strong>${esc(db.sosLocation)}</strong>
+                  </p>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onclick="GuardianApp.navigate('messages')"
+                  class="h-11 rounded-xl bg-[#0369a1] px-4 text-[13px] font-bold text-white hover:bg-sky-900"
+                >
+                  Escribir a tutoría
+                </button>
+                <button
+                  type="button"
+                  onclick="GuardianApp.acknowledgeSos()"
+                  class="h-11 rounded-xl border border-rose-300 bg-white px-4 text-[13px] font-bold text-[#b91c1c] hover:bg-rose-50"
+                >
+                  Marcar como atendida
+                </button>
               </div>
             </div>
-            <button
-              type="button"
-              onclick="GuardianApp.navigate('sos')"
-              class="h-11 rounded-xl bg-rose-700 px-4 text-[13px] font-bold text-white hover:bg-rose-800"
-            >
-              Ver ubicación y atender
-            </button>
+            <div class="mt-4 overflow-hidden rounded-2xl border border-rose-200 bg-white">
+              <iframe
+                title="Mapa referencial de alerta SOS"
+                class="h-44 w-full border-0"
+                loading="lazy"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=-77.089%2C-12.083%2C-77.075%2C-12.073&layer=mapnik&marker=-12.078%2C-77.082"
+              ></iframe>
+            </div>
           </section>
         ` : ""}
 
         ${citation ? `
-          <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-300 bg-[#e0f2fe] p-4 sm:p-5">
-            <div>
-              <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0369a1]">Citación de Psicología Escolar</span>
-              <h2 class="mt-1.5 text-[16px] font-extrabold text-slate-800">${esc(citation.reason)}</h2>
-              <p class="mt-0.5 text-[13px] text-slate-600">Fecha sugerida: <strong>${esc(citation.date)}</strong> · Emitida por ${esc(citation.issuedBy)}</p>
+          <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-[#e0f2fe] p-5">
+            <div class="flex items-start gap-3">
+              <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0369a1] text-white">
+                ${SafePulse.svg("calendar", 22)}
+              </span>
+              <div>
+                <p class="text-[12px] font-extrabold uppercase text-[#0369a1]">Citación institucional de Psicología</p>
+                <h2 class="text-[16px] font-bold text-slate-800">${esc(citation.reason)}</h2>
+                <p class="mt-0.5 text-[13px] text-slate-600">
+                  Fecha propuesta: <strong>${esc(citation.date)}</strong> · Emitida por ${esc(citation.issuedBy)}
+                </p>
+              </div>
             </div>
-            ${citation.confirmed ? `
-              <span class="rounded-xl bg-[#d1fae5] px-4 py-2 text-[12px] font-bold text-[#047857]">✓ Asistencia confirmada</span>
-            ` : `
-              <button
-                type="button"
-                onclick="GuardianApp.confirmCitation()"
-                class="h-11 rounded-xl bg-[#0369a1] px-4 text-[13px] font-bold text-white hover:bg-sky-900"
-              >
-                Confirmar asistencia
-              </button>
-            `}
+            <button
+              type="button"
+              onclick="GuardianApp.confirmCitation()"
+              ${citation.confirmed ? "disabled" : ""}
+              class="h-11 rounded-xl px-4 text-[13px] font-bold ${citation.confirmed ? "bg-[#d1fae5] text-[#047857]" : "bg-[#0369a1] text-white hover:bg-sky-900"}"
+            >
+              ${citation.confirmed ? "Asistencia confirmada ✓" : "Confirmar asistencia"}
+            </button>
           </section>
         ` : ""}
 
-        <div class="grid gap-5 md:grid-cols-2">
+        <div class="grid items-start gap-5 md:grid-cols-2">
           <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="flex items-center justify-between">
-              <h2 class="text-[17px] font-bold text-slate-800">Tendencia semanal de ánimo</h2>
-              <span class="rounded-full bg-[#e0f2fe] px-2.5 py-1 text-[11px] font-bold text-[#0369a1]">Solo emojis</span>
+              <div>
+                <h2 class="text-[17px] font-bold text-slate-800">Tendencia semanal de ánimo</h2>
+                <p class="text-[12px] text-slate-500">Resumen agregado por emojis (sin textos privados)</p>
+              </div>
+              <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">
+                ${db.linkAccepted ? "Vinculado" : "Vista referencial"}
+              </span>
             </div>
-            <p class="mt-1 text-[12px] text-slate-500">
-              Para respetar su autonomía, sus diarios y textos nunca se muestran aquí.
-            </p>
-            <div class="mt-4 grid grid-cols-7 gap-1.5 rounded-xl bg-slate-50 p-3 text-center">
+            <div class="mt-5 grid grid-cols-7 items-end gap-2 rounded-2xl bg-slate-50 px-3 pb-3 pt-6 text-center">
               ${moodHistory.map((m) => `
-                <div class="flex flex-col items-center justify-end gap-1.5">
-                  <div class="flex h-20 w-full items-end justify-center">
-                    <div class="w-4 rounded-t-md bg-sky-200" style="height: ${Number(m.height) || 50}%"></div>
-                  </div>
+                <div class="flex flex-col items-center gap-1.5" title="${esc(m.day)}: ${esc(m.label)}">
                   <span class="text-[20px]">${esc(m.emoji)}</span>
-                  <span class="text-[10px] font-bold text-slate-500">${esc(m.day)}</span>
+                  <div class="flex h-20 w-full items-end justify-center">
+                    <span class="w-4 rounded-t-lg bg-[#059669]/80" style="height: ${Number(m.height || 50)}%"></span>
+                  </div>
+                  <span class="text-[11px] font-bold text-slate-500">${esc(m.day)}</span>
                 </div>
               `).join("")}
             </div>
           </section>
 
-          <section class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <h2 class="text-[17px] font-bold text-slate-800">Estado de vinculación</h2>
                 <span class="rounded-full px-2.5 py-1 text-[11px] font-bold ${db.linkAccepted ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
                   ${db.linkAccepted ? "Consentida y activa" : "Pendiente de confirmación"}
@@ -445,7 +430,7 @@
             <button
               type="button"
               onclick="GuardianApp.navigate('link')"
-              class="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
+              class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
             >
               ${SafePulse.svg("sync", 18)}
               Gestionar vinculación consentida
@@ -453,395 +438,253 @@
           </section>
         </div>
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5">
-              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e0f2fe] text-[#0369a1]">
-                <span class="material-symbols-rounded text-[26px]" aria-hidden="true">bedtime</span>
-              </span>
-              <div>
-                <h2 class="text-[16px] font-bold text-slate-800">Descanso nocturno digital (22:00 – 06:30)</h2>
-                <p class="mt-0.5 text-[13px] text-slate-500">
-                  Silencia notificaciones no urgentes durante la noche manteniendo siempre activo el botón SOS.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked="${state.nightBlock}"
-              aria-label="Activar descanso nocturno digital"
-              onclick="GuardianApp.toggleNightBlock()"
-              class="relative h-10 w-[68px] shrink-0 rounded-full transition-colors ${state.nightBlock ? "bg-[#059669]" : "bg-slate-300"}"
-            >
-              <span class="absolute top-1 h-8 w-8 rounded-full bg-white shadow transition-all ${state.nightBlock ? "left-8" : "left-1"}"></span>
-            </button>
+        <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <h2 class="text-[16px] font-bold text-slate-800">Recordatorio de descanso digital nocturno</h2>
+            <p class="mt-0.5 text-[12px] text-slate-500">Sugiere pausa saludable de pantalla a partir de las 22:00 h sin bloquear llamadas de emergencia.</p>
           </div>
-        </section>
-
-        <section class="grid gap-4 sm:grid-cols-2">
           <button
             type="button"
-            onclick="GuardianApp.navigate('cases')"
-            class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm hover:border-sky-300"
+            role="switch"
+            aria-checked="${Boolean(db.nightBlockEnabled)}"
+            aria-label="Activar recordatorio de descanso digital nocturno"
+            onclick="GuardianApp.toggleNightBlock()"
+            class="relative h-9 w-16 shrink-0 rounded-full transition-colors ${db.nightBlockEnabled ? "bg-[#059669]" : "bg-slate-300"}"
           >
-            <div>
-              <span class="text-[12px] font-bold text-[#0369a1]">Acceso con PIN o biometría</span>
-              <h3 class="mt-1 text-[17px] font-bold text-slate-800">Expediente y actas tutoriales</h3>
-              <p class="mt-1 text-[13px] text-slate-500">Revisa acuerdos firmados y agenda reuniones con tutoría.</p>
-            </div>
-            <span class="material-symbols-rounded text-[24px] text-slate-400" aria-hidden="true">chevron_right</span>
-          </button>
-
-          <button
-            type="button"
-            onclick="GuardianApp.navigate('messages')"
-            class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm hover:border-emerald-300"
-          >
-            <div>
-              <span class="text-[12px] font-bold text-[#059669]">Canal directo escuela - familia</span>
-              <h3 class="mt-1 text-[17px] font-bold text-slate-800">Mensajes con Tutoría</h3>
-              <p class="mt-1 text-[13px] text-slate-500">Comunicación con el Prof. Diego Morales.</p>
-            </div>
-            <span class="material-symbols-rounded text-[24px] text-slate-400" aria-hidden="true">chevron_right</span>
+            <span class="absolute top-1 h-7 w-7 rounded-full bg-white shadow transition-all ${db.nightBlockEnabled ? "left-8" : "left-1"}"></span>
           </button>
         </section>
-
-        ${renderExternalDirectoryCard()}
       </main>
     `;
   }
 
   function renderLink() {
     const db = SafePulse.getDB();
-    const mins = Math.floor(state.countdown / 60);
-    const secs = state.countdown % 60;
-    const studentLabel = (getSession() && getSession().student) || "Martina";
-
     return `
-      ${renderTopBar("Vinculación consentida", "Código temporal de un solo uso")}
-      <main class="mx-auto w-full max-w-[680px] space-y-5 p-4 sm:p-6 lg:p-8">
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-          <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#e0f2fe] text-[#0369a1]">
-            ${SafePulse.svg("sync", 28)}
-          </span>
-          <h2 class="mt-4 text-[22px] font-extrabold text-slate-800">Código temporal de vinculación</h2>
-          <p class="mx-auto mt-2 max-w-[460px] text-[14px] text-slate-600">
-            Comparte este código con ${esc(studentLabel)} para que confirme el vínculo desde su sección <strong>Perfil anónimo</strong>.
-          </p>
-
-          <div class="mt-5 rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50 p-5">
-            <strong class="block text-[34px] font-extrabold tracking-[0.12em] text-[#0369a1]">
-              ${esc(db.linkCode || "482 - 915")}
-            </strong>
-            <p class="mt-2 text-[12px] font-semibold text-slate-500">
-              Expira en ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")} min
-            </p>
-          </div>
-
-          <div class="mt-5 flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
-              onclick="GuardianApp.copyCode()"
-              class="flex h-11 items-center gap-2 rounded-xl bg-[#0369a1] px-4 text-[13px] font-bold text-white hover:bg-sky-900"
-            >
-              <span class="material-symbols-rounded text-[19px]" aria-hidden="true">content_copy</span>
-              Copiar código
-            </button>
-            <button
-              type="button"
-              onclick="GuardianApp.regenerateCode()"
-              class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
-            >
-              <span class="material-symbols-rounded text-[19px]" aria-hidden="true">refresh</span>
-              Generar nuevo código
-            </button>
-          </div>
-
-          <div class="mt-6 rounded-xl p-4 text-left ${db.linkAccepted ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-50 text-amber-800"}">
-            <p class="text-[13px] font-bold">
-              ${db.linkAccepted
-                ? "✓ Vinculación aceptada por el estudiante. Ya recibes alertas SOS y resumen semanal."
-                : "⏳ Esperando aceptación desde el portal del estudiante."}
-            </p>
-          </div>
-        </section>
-      </main>
-    `;
-  }
-
-  function renderSos() {
-    const db = SafePulse.getDB();
-    const active = !state.sosResolved;
-    const studentLabel = (getSession() && getSession().student) || "Martina";
-    const locationText = db.sosLocation || "Av. La Marina 2810, San Miguel (Puerta Principal)";
-    const primaryContact = Array.isArray(db.studentContacts) && db.studentContacts[0]
-      ? db.studentContacts[0]
-      : { phone: "+51984321765" };
-    const telHref = String(primaryContact.phone || "+51984321765").replace(/[^\d+]/g, "");
-
-    return `
-      ${renderTopBar("Emergencia SOS", "Protocolo de ubicación temporal condicional")}
-      <main class="mx-auto w-full max-w-[760px] space-y-5 p-4 sm:p-6 lg:p-8">
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      ${renderTopBar("Vinculación consentida", "Código temporal de un solo uso aprobado por el estudiante")}
+      <main class="mx-auto w-full max-w-[820px] space-y-5 p-4 sm:p-6 lg:p-8">
+        <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span class="rounded-full px-3 py-1 text-[12px] font-bold ${active ? "bg-[#fee2e2] text-[#b91c1c]" : "bg-[#d1fae5] text-[#047857]"}">
-                ${active ? "Alerta SOS Activa" : "Sin alerta activa"}
-              </span>
-              <h2 class="mt-2 text-[21px] font-extrabold text-slate-800">
-                ${active ? `${esc(studentLabel)} activó SOS hace ${state.minutesAgo} min` : "No hay emergencias en curso"}
-              </h2>
+              <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">Privacidad por diseño</span>
+              <h2 class="mt-2 text-[21px] font-extrabold text-slate-800">Código temporal de vinculación familiar</h2>
             </div>
-            ${active ? `
+            <span class="rounded-full px-3 py-1 text-[12px] font-bold ${db.linkAccepted ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
+              ${db.linkAccepted ? "Vínculo activo ✓" : "Esperando aceptación"}
+            </span>
+          </div>
+
+          <p class="mt-2 text-[14px] leading-relaxed text-slate-600">
+            Comparte este código con tu hijo/a para que lo acepte desde su sección <strong>Perfil anónimo</strong>. En cualquier momento puede revocar el acceso.
+          </p>
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-emerald-200 bg-[#d1fae5]/70 p-5">
+            <div>
+              <span class="text-[12px] font-semibold text-slate-600">Código activo</span>
+              <strong class="mt-1 block text-[32px] font-extrabold tracking-[0.08em] text-slate-800">${esc(db.linkCode)}</strong>
+            </div>
+            <div class="flex flex-wrap gap-2">
               <button
                 type="button"
-                onclick="GuardianApp.resolveSos()"
+                onclick="SafePulse.copyText('${esc(db.linkCode)}', 'Código de vinculación copiado')"
+                class="h-11 rounded-xl bg-white px-4 text-[13px] font-bold text-[#047857] shadow-sm hover:bg-slate-50"
+              >
+                Copiar código
+              </button>
+              <button
+                type="button"
+                onclick="GuardianApp.renewCode()"
                 class="h-11 rounded-xl bg-[#059669] px-4 text-[13px] font-bold text-white hover:bg-emerald-700"
               >
-                Marcar como atendida
+                Generar nuevo código
               </button>
-            ` : ""}
-          </div>
-
-        ${active ? `
-          <div class="relative mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-            <iframe
-              title="Mapa de ubicación SOS de ${esc(studentLabel)}"
-              src="${buildOsmEmbedUrl(SOS_LAT, SOS_LNG, 0.004)}"
-              class="block h-[320px] w-full sm:h-[380px]"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-            ></iframe>
-            <div class="pointer-events-none absolute left-3 top-3 max-w-[300px] rounded-xl bg-white/95 px-3.5 py-2.5 shadow-lg ring-1 ring-slate-200 backdrop-blur">
-              <p class="flex items-center gap-1.5 text-[13px] font-extrabold text-slate-800">
-                <span class="material-symbols-rounded text-[18px] text-rose-600" aria-hidden="true">location_on</span>
-                ${esc(locationText)}, Lima
-              </p>
-              <p class="mt-0.5 text-[11px] font-semibold text-slate-500">
-                Actualizado hace ${state.minutesAgo} min · Precisión GPS: 12 m
-              </p>
-            </div>
-            <a
-              href="https://www.openstreetmap.org/?mlat=${SOS_LAT}&mlon=${SOS_LNG}#map=17/${SOS_LAT}/${SOS_LNG}"
-              target="_blank" rel="noopener"
-              class="absolute bottom-2 right-2 rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-white"
-            >
-              Ampliar mapa ↗
-            </a>
-          </div>
-        ` : `
-          <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-6">
-            <div class="flex items-center gap-3">
-              <span class="grid h-11 w-11 place-items-center rounded-full bg-[#0284c7] text-white">
-                <span class="material-symbols-rounded" aria-hidden="true">location_off</span>
-              </span>
-              <div>
-                <p class="text-[14px] font-bold text-slate-800">Ubicación oculta por privacidad</p>
-                <p class="text-[12px] text-slate-500">El mapa solo se comparte cuando el estudiante presiona SOS.</p>
-              </div>
             </div>
           </div>
-        `}
 
-          <div class="mt-5 flex flex-wrap gap-3">
-            <a
-              href="tel:${telHref}"
-              class="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0369a1] px-4 text-[14px] font-bold text-white hover:bg-sky-900"
-            >
-              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">call</span>
-              Llamar a ${esc(studentLabel)}
-            </a>
-            <button
-              type="button"
-              onclick="GuardianApp.navigate('messages')"
-              class="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-bold text-slate-700 hover:bg-slate-50"
-            >
-              Escribir a Tutoría
-            </button>
+          <div class="mt-6 rounded-2xl bg-slate-50 p-4 text-[13px] text-slate-600">
+            <h3 class="font-bold text-slate-800">¿Qué se comparte y qué permanece privado?</h3>
+            <ul class="mt-2 space-y-1.5">
+              <li>• <strong>Se comparte:</strong> Tendencia semanal agregada de ánimo y alertas SOS de emergencia.</li>
+              <li>• <strong>Nunca se comparte:</strong> Relatos de reportes anónimos, mensajes con psicología ni contactos personales.</li>
+            </ul>
           </div>
         </section>
-
-        ${renderExternalDirectoryCard()}
       </main>
     `;
   }
 
   function renderCases() {
+    const db = SafePulse.getDB();
+    const signed = db.signedAgreements || [];
+    const meeting = db.guardianMeeting;
+
     if (!state.casesUnlocked) {
       return `
-        ${renderTopBar("Expediente y Actas", "Acceso protegido por verificación familiar")}
-        <main class="mx-auto w-full max-w-[460px] p-4 sm:p-6 lg:p-10">
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+        ${renderTopBar("Expediente y actas", "Área protegida con verificación de identidad")}
+        <main class="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center p-5">
+          <section class="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
             <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#e0f2fe] text-[#0369a1]">
-              ${SafePulse.svg("lock", 26)}
+              ${SafePulse.svg("lock", 28)}
             </span>
-            <h2 class="mt-4 text-[20px] font-extrabold text-slate-800">Ingresa tu PIN familiar</h2>
-            <p class="mt-1 text-[13px] text-slate-500">Usa 4 dígitos (demo: <strong>1234</strong>) o desbloqueo rápido.</p>
-
-            <input
-              id="sp-guardian-pin"
-              type="password"
-              inputmode="numeric"
-              maxlength="4"
-              value="${esc(state.pinValue)}"
-              oninput="GuardianApp.setPin(this.value)"
-              placeholder="••••"
-              aria-label="PIN familiar de 4 dígitos"
-              class="mt-4 h-12 w-full rounded-xl border ${state.pinError ? "border-rose-500" : "border-slate-200"} text-center text-[24px] font-extrabold tracking-[0.4em] outline-none focus:border-[#0369a1]"
-            />
-            ${state.pinError ? `<p class="mt-2 text-[12px] font-bold text-rose-600">PIN incorrecto. Prueba con 1234.</p>` : ""}
-
-            <button
-              type="button"
-              onclick="GuardianApp.unlockPin()"
-              class="mt-4 h-12 w-full rounded-xl bg-[#0369a1] text-[14px] font-bold text-white hover:bg-sky-900"
-            >
-              Desbloquear expediente
-            </button>
-            <button
-              type="button"
-              onclick="GuardianApp.unlockBiometric()"
-              class="mt-2.5 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-[13px] font-bold text-slate-700"
-            >
-              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">fingerprint</span>
-              Verificación biométrica demo
-            </button>
+            <h2 class="mt-4 text-[21px] font-extrabold text-slate-800">Verificación de seguridad</h2>
+            <p class="mt-1.5 text-[13px] text-slate-500">
+              Ingresa tu PIN familiar de 4 dígitos (demo: <strong>2026</strong>) o valida con biometría para revisar las actas firmadas.
+            </p>
+            <form onsubmit="event.preventDefault(); GuardianApp.unlockCases();" class="mt-5 space-y-3">
+              <input
+                id="sp-guardian-pin"
+                type="password"
+                inputmode="numeric"
+                maxlength="6"
+                value="${esc(state.pinInput)}"
+                oninput="GuardianApp.setPinInput(this.value)"
+                placeholder="PIN (ej. 2026)"
+                aria-label="PIN de seguridad familiar"
+                class="h-12 w-full rounded-xl border border-slate-200 text-center text-[18px] font-extrabold tracking-[0.2em] outline-none focus:border-[#059669]"
+              />
+              ${state.pinError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.pinError)}</p>` : ""}
+              <button
+                type="submit"
+                class="h-11 w-full rounded-xl bg-[#059669] text-[13px] font-bold text-white hover:bg-emerald-700"
+              >
+                Desbloquear expediente
+              </button>
+              <button
+                type="button"
+                onclick="GuardianApp.unlockBiometric()"
+                class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-[13px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                <span class="material-symbols-rounded text-[20px]" aria-hidden="true">fingerprint</span>
+                Verificar con huella / rostro
+              </button>
+            </form>
           </section>
         </main>
       `;
     }
 
     return `
-      ${renderTopBar("Expediente y Actas", "Documentación tutorial y coordinación escolar")}
-      <main class="mx-auto w-full max-w-[920px] space-y-5 p-4 sm:p-6 lg:p-8">
-        <div class="grid gap-5 md:grid-cols-2">
-          <section class="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 class="text-[17px] font-bold text-slate-800">Actas y compromisos</h2>
-            ${agreements.map((ag) => {
-              const isSigned = state.signedAgreements.has(ag.id);
-              return `
-                <article class="rounded-xl border border-slate-200 p-4">
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <span class="text-[11px] font-bold text-slate-400">${esc(ag.id)} · ${esc(ag.date)}</span>
-                      <h3 class="mt-0.5 text-[15px] font-bold text-slate-800">${esc(ag.title)}</h3>
-                    </div>
-                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${isSigned ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
-                      ${isSigned ? "Firmada" : "Pendiente"}
-                    </span>
-                  </div>
-                  <p class="mt-2 text-[13px] text-slate-600">${esc(ag.summary)}</p>
-                  <div class="mt-3 flex gap-2">
-                    ${!isSigned ? `
-                      <button
-                        type="button"
-                        onclick="GuardianApp.signAgreement('${ag.id}')"
-                        class="h-10 rounded-xl bg-[#059669] px-3.5 text-[12px] font-bold text-white"
-                      >
-                        Firmar conformidad
-                      </button>
-                    ` : ""}
-                    <button
-                      type="button"
-                      onclick="GuardianApp.openAgreement('${ag.id}')"
-                      class="h-10 rounded-xl border border-slate-200 px-3.5 text-[12px] font-bold text-slate-700"
-                    >
-                      Ver detalle
-                    </button>
-                  </div>
-                </article>
-              `;
-            }).join("")}
-            ${state.selectedAgreement ? `
-              <div class="rounded-xl bg-sky-50 p-3.5 text-[13px] text-slate-700">
-                <strong>${esc(state.selectedAgreement.title)}:</strong> ${esc(state.selectedAgreement.summary)}
-              </div>
-            ` : ""}
-          </section>
-
-          <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 class="text-[17px] font-bold text-slate-800">Agendar reunión con Tutoría</h2>
-            <p class="mt-1 text-[13px] text-slate-500">Coordina una entrevista presencial o virtual con el Prof. Diego Morales o Psicología.</p>
-
-            <div class="mt-4 space-y-3">
-              <label class="block text-[13px] font-bold text-slate-700">
-                Fecha
-                <input
-                  type="date"
-                  value="${esc(state.meetingDate)}"
-                  onchange="GuardianApp.setMeetingField('meetingDate', this.value)"
-                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3 text-[14px]"
-                />
-              </label>
-              <label class="block text-[13px] font-bold text-slate-700">
-                Hora
-                <input
-                  type="time"
-                  value="${esc(state.meetingTime)}"
-                  onchange="GuardianApp.setMeetingField('meetingTime', this.value)"
-                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3 text-[14px]"
-                />
-              </label>
-              <label class="block text-[13px] font-bold text-slate-700">
-                Modalidad
-                <select
-                  onchange="GuardianApp.setMeetingField('meetingMode', this.value)"
-                  class="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-[14px]"
-                >
-                  <option ${state.meetingMode === "Presencial en colegio" ? "selected" : ""}>Presencial en colegio</option>
-                  <option ${state.meetingMode === "Videollamada" ? "selected" : ""}>Videollamada</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                onclick="GuardianApp.saveMeeting()"
-                class="h-12 w-full rounded-xl bg-[#0369a1] text-[14px] font-bold text-white hover:bg-sky-900"
-              >
-                Confirmar cita
-              </button>
-              ${state.meetingSaved ? `
-                <div class="rounded-xl bg-[#d1fae5] p-3 text-[12px] font-bold text-[#047857]">
-                  ✓ Reunión confirmada: ${esc(state.meetingDate)} a las ${esc(state.meetingTime)} (${esc(state.meetingMode)}).
-                </div>
-              ` : ""}
-            </div>
-          </section>
+      ${renderTopBar("Expediente y actas", "Acuerdos de convivencia y citas programadas con tutoría")}
+      <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 sm:p-6 lg:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-[13px] font-semibold text-[#047857]">Sesión verificada · Documentos confidenciales</p>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="GuardianApp.openMeetingModal(true)"
+              class="h-11 rounded-xl bg-[#059669] px-4 text-[13px] font-bold text-white hover:bg-emerald-700"
+            >
+              Solicitar reunión con tutoría
+            </button>
+            <button
+              type="button"
+              onclick="GuardianApp.lockCases()"
+              class="h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-600 hover:bg-slate-50"
+            >
+              Bloquear
+            </button>
+          </div>
         </div>
+
+        ${meeting ? `
+          <section class="rounded-2xl border border-emerald-200 bg-[#d1fae5] p-4 text-[13px]">
+            <p class="font-extrabold text-[#047857]">Reunión solicitada con el equipo de convivencia</p>
+            <p class="mt-1 text-slate-700">Fecha: <strong>${esc(meeting.date)}</strong> · Hora: <strong>${esc(meeting.time)}</strong> · Estado: ${esc(meeting.status)}</p>
+          </section>
+        ` : ""}
+
+        <div class="space-y-4">
+          ${AGREEMENTS.map((ag) => {
+            const isSigned = signed.includes(ag.id);
+            return `
+              <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase text-slate-400">${esc(ag.id)} · ${esc(ag.date)}</span>
+                    <h2 class="mt-1 text-[17px] font-bold text-slate-800">${esc(ag.title)}</h2>
+                  </div>
+                  <span class="rounded-full px-3 py-1 text-[11px] font-bold ${isSigned ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
+                    ${isSigned ? "Firmado digitalmente ✓" : "Pendiente de firma"}
+                  </span>
+                </div>
+                <p class="mt-2 text-[13px] leading-relaxed text-slate-600">${esc(ag.summary)}</p>
+                ${!isSigned ? `
+                  <button
+                    type="button"
+                    onclick="GuardianApp.signAgreement('${esc(ag.id)}')"
+                    class="mt-4 h-11 rounded-xl bg-[#0369a1] px-4 text-[13px] font-bold text-white hover:bg-sky-900"
+                  >
+                    Firmar conformidad digital
+                  </button>
+                ` : ""}
+              </article>
+            `;
+          }).join("")}
+        </div>
+
+        ${state.meetingModalOpen ? `
+          <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4 backdrop-blur-sm">
+            <section role="dialog" aria-label="Solicitar reunión con tutoría" class="w-full max-w-[420px] rounded-3xl bg-white p-6 shadow-2xl">
+              <h2 class="text-[19px] font-extrabold text-slate-800">Agendar reunión de acompañamiento</h2>
+              <p class="mt-1 text-[13px] text-slate-500">Selecciona fecha y horario preferido con el docente tutor.</p>
+              <div class="mt-4 space-y-3">
+                <label class="block text-[13px] font-bold">
+                  Fecha
+                  <input
+                    type="date"
+                    value="${esc(state.meetingDate)}"
+                    onchange="GuardianApp.setMeetingField('meetingDate', this.value)"
+                    class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3"
+                  />
+                </label>
+                <label class="block text-[13px] font-bold">
+                  Hora
+                  <input
+                    type="time"
+                    value="${esc(state.meetingTime)}"
+                    onchange="GuardianApp.setMeetingField('meetingTime', this.value)"
+                    class="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3"
+                  />
+                </label>
+              </div>
+              <div class="mt-5 flex gap-2">
+                <button type="button" onclick="GuardianApp.openMeetingModal(false)" class="h-11 flex-1 rounded-xl border border-slate-200 text-[13px] font-bold">
+                  Cancelar
+                </button>
+                <button type="button" onclick="GuardianApp.confirmMeeting()" class="h-11 flex-1 rounded-xl bg-[#059669] text-[13px] font-bold text-white">
+                  Confirmar cita
+                </button>
+              </div>
+            </section>
+          </div>
+        ` : ""}
       </main>
     `;
   }
 
   function renderMessages() {
+    const db = SafePulse.getDB();
+    const messages = db.guardianMessages || [];
+
     return `
-      ${renderTopBar("Mensajes con Tutoría", "Prof. Diego Morales · Tutor de aula")}
-      <main class="mx-auto flex w-full max-w-[820px] flex-1 flex-col p-4 sm:p-6 lg:p-8">
-        <div class="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div class="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
-            ${state.messages.map((m) => `
+      ${renderTopBar("Mensajes con tutoría", "Canal directo con Prof. Diego Morales")}
+      <main class="mx-auto flex w-full max-w-[840px] flex-1 flex-col p-4 sm:p-6 lg:p-8">
+        <section class="flex flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div class="flex-1 space-y-3 overflow-y-auto p-5">
+            ${messages.map((m) => `
               <div class="flex flex-col ${m.author === "guardian" ? "items-end" : "items-start"}">
-                <div class="max-w-[82%] rounded-2xl px-4 py-3 text-[14px] leading-relaxed ${m.author === "guardian" ? "rounded-br-sm bg-[#059669] text-white" : "rounded-bl-sm bg-slate-100 text-slate-700"}">
+                <div class="max-w-[82%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed ${m.author === "guardian" ? "bg-[#059669] text-white" : "bg-slate-100 text-slate-700"}">
                   ${esc(m.text)}
                 </div>
-                <span class="mt-1 text-[11px] text-slate-400">${esc(m.date)} · ${esc(m.time)}</span>
+                <span class="mt-1 text-[11px] text-slate-400">
+                  ${m.author === "guardian" ? "Tú" : "Docente Tutor"} · ${esc(m.date)} · ${esc(m.time)}
+                </span>
               </div>
             `).join("")}
           </div>
 
-          <div class="flex flex-wrap gap-2 border-t border-slate-100 px-4 py-2.5">
-            ${state.quickReplies.map((qr, idx) => `
-              <button
-                type="button"
-                onclick="GuardianApp.useQuickReply(${idx})"
-                class="rounded-full border border-emerald-200 bg-[#d1fae5] px-3 py-1 text-[12px] font-bold text-[#047857] hover:bg-emerald-200"
-              >
-                ${esc(qr)}
-              </button>
-            `).join("")}
-          </div>
-
           <form
-            onsubmit="event.preventDefault(); GuardianApp.sendMessage()"
+            onsubmit="event.preventDefault(); GuardianApp.sendMessage();"
             class="flex items-center gap-2 border-t border-slate-200 p-3"
           >
             <input
@@ -850,7 +693,8 @@
               value="${esc(state.messageInput)}"
               oninput="GuardianApp.setMessageInput(this.value)"
               placeholder="Escribe un mensaje al docente tutor..."
-              class="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
+              aria-label="Escribe un mensaje al docente tutor"
+              class="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 text-[13px] outline-none focus:border-[#059669]"
             />
             <button
               type="submit"
@@ -860,6 +704,34 @@
               Enviar
             </button>
           </form>
+        </section>
+      </main>
+    `;
+  }
+
+  function renderGuides() {
+    return `
+      ${renderTopBar("Guías y bienestar familiar", "Recursos prácticos de acompañamiento respetuoso")}
+      <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 sm:p-6 lg:p-8">
+        <div class="grid gap-4 md:grid-cols-3">
+          ${GUIDES.map((g) => `
+            <article class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div>
+                <span class="inline-block rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">
+                  ${esc(g.tag)}
+                </span>
+                <h2 class="mt-3 text-[16px] font-bold text-slate-800">${esc(g.title)}</h2>
+                <p class="mt-2 text-[13px] leading-relaxed text-slate-600">${esc(g.summary)}</p>
+              </div>
+              <button
+                type="button"
+                onclick="SafePulse.copyText('${esc(g.title)}: ${esc(g.summary)}', 'Resumen de guía copiado')"
+                class="mt-4 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 text-[12px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                Copiar ficha práctica
+              </button>
+            </article>
+          `).join("")}
         </div>
       </main>
     `;
@@ -876,10 +748,10 @@
       root.innerHTML = renderLogin();
     } else {
       let bodyHTML = "";
-      if (state.screen === "link") bodyHTML = renderLink();
-      else if (state.screen === "sos") bodyHTML = renderSos();
-      else if (state.screen === "cases") bodyHTML = renderCases();
-      else if (state.screen === "messages") bodyHTML = renderMessages();
+      if (state.view === "link") bodyHTML = renderLink();
+      else if (state.view === "cases") bodyHTML = renderCases();
+      else if (state.view === "messages") bodyHTML = renderMessages();
+      else if (state.view === "guides") bodyHTML = renderGuides();
       else bodyHTML = renderHome();
 
       root.innerHTML = `
@@ -905,58 +777,49 @@
     }
   }
 
-  function startCountdown() {
-    clearInterval(state.countdownTimer);
-    state.countdown = 540;
-    state.countdownTimer = setInterval(() => {
-      if (state.countdown > 0) {
-        state.countdown -= 1;
-        if (state.screen === "link" && getSession()) render();
-      } else {
-        clearInterval(state.countdownTimer);
-      }
-    }, 1000);
-  }
-
   window.GuardianApp = {
     setLoginField(field, val) {
       state[field] = val;
       state.loginError = "";
     },
-    demoLogin() {
-      SafePulse.setSession("guardian", {
-        name: "Carolina Mendoza",
-        student: "Martina"
-      });
-      state.screen = "home";
-      SafePulse.showToast("Bienvenida, Carolina Mendoza");
+    demoLogin(roleType) {
+      if (roleType === "father") {
+        SafePulse.setSession("guardian", GUARDIAN_ACCOUNTS["roberto.mendez@familia.pe"]);
+        SafePulse.showToast("Sesión iniciada como Padre");
+      } else {
+        SafePulse.setSession("guardian", GUARDIAN_ACCOUNTS["carolina.mendez@familia.pe"]);
+        SafePulse.showToast("Sesión iniciada como Madre");
+      }
+      state.view = "home";
       render();
     },
     submitLogin() {
       const email = state.loginEmail.trim().toLowerCase();
       if (!email || !state.loginPassword.trim()) {
-        state.loginError = "Ingresa correo y contraseña para continuar.";
+        state.loginError = "Ingresa tu correo familiar y contraseña.";
         render();
         return;
       }
-      if (email !== VALID_GUARDIAN_EMAIL) {
-        state.loginError = "Este correo no está registrado como apoderado en la I.E. San Martín.";
+      const account = GUARDIAN_ACCOUNTS[email];
+      if (!account) {
+        state.loginError = "Correo familiar no registrado en la demo.";
         render();
         return;
       }
       if (state.loginPassword !== DEMO_PASSWORD) {
-        state.loginError = "Contraseña incorrecta. Revisa tu clave familiar.";
+        state.loginError = "Contraseña incorrecta.";
         render();
         return;
       }
-      this.demoLogin();
-      },
+      SafePulse.setSession("guardian", account);
+      state.view = "home";
+      SafePulse.showToast(`Bienvenido/a, ${account.name}`);
+      render();
+    },
     logout() {
-      clearInterval(state.countdownTimer);
       state.sidebarOpen = false;
       state.casesUnlocked = false;
-      state.pinValue = "";
-      state.screen = "home";
+      state.view = "home";
       clearGuardianSession();
       SafePulse.showToast("Sesión familiar cerrada");
       render();
@@ -965,43 +828,12 @@
       state.sidebarOpen = !state.sidebarOpen;
       render();
     },
-    navigate(s) {
+    navigate(v) {
       state.sidebarOpen = false;
-      this.setScreen(s);
-    },
-    setScreen(s) {
-      state.screen = s;
-      if (s === "link") {
-        startCountdown();
-      } else {
-        clearInterval(state.countdownTimer);
-      }
-      if (s === "messages") {
-        let changed = false;
-        state.messages.forEach((m) => {
-          if (m.author === "school" && !m.read) {
-            m.read = true;
-            changed = true;
-          }
-        });
-        if (changed) {
-          const db = SafePulse.getDB();
-          db.guardianMessages = state.messages.map((m) => ({ ...m }));
-          SafePulse.saveDB(db, { source: "guardian" });
-        }
-      }
+      state.view = v;
       render();
     },
-    toggleNightBlock() {
-      state.nightBlock = !state.nightBlock;
-      const db = SafePulse.getDB();
-      db.nightBlockEnabled = state.nightBlock;
-      SafePulse.saveDB(db, { source: "guardian" });
-      SafePulse.showToast(state.nightBlock ? "Descanso nocturno activado" : "Descanso nocturno desactivado");
-      render();
-    },
-    resolveSos() {
-      state.sosResolved = true;
+    acknowledgeSos() {
       SafePulse.setSosState(false, { source: "guardian" });
       SafePulse.showToast("Alerta SOS marcada como atendida");
       render();
@@ -1015,92 +847,89 @@
         render();
       }
     },
-    copyCode() {
-      const code = SafePulse.getDB().linkCode || "482 - 915";
-      SafePulse.copyText(code.replace(/\s+/g, ""), "Código copiado");
-    },
-    regenerateCode() {
-      SafePulse.generateLinkCode({ source: "guardian" });
-      startCountdown();
-      SafePulse.showToast("Nuevo código temporal generado");
+    toggleNightBlock() {
+      const db = SafePulse.getDB();
+      db.nightBlockEnabled = !db.nightBlockEnabled;
+      SafePulse.saveDB(db, { source: "guardian" });
+      SafePulse.showToast(db.nightBlockEnabled ? "Recordatorio nocturno activado" : "Recordatorio nocturno desactivado");
       render();
     },
-    setPin(v) {
-      state.pinValue = v.replace(/\D/g, "").slice(0, 4);
-      state.pinError = false;
+    renewCode() {
+      const code = SafePulse.generateLinkCode({ source: "guardian" });
+      SafePulse.showToast(`Nuevo código generado: ${code}`);
       render();
     },
-    unlockPin() {
-      if (state.pinValue === "1234") {
+    setPinInput(val) {
+      state.pinInput = val;
+      state.pinError = "";
+    },
+    unlockCases() {
+      if (state.pinInput.trim() === "2026" || state.pinInput.trim() === "1234") {
         state.casesUnlocked = true;
-        state.pinError = false;
+        state.pinInput = "";
+        state.pinError = "";
+        SafePulse.showToast("Expediente desbloqueado");
         render();
       } else {
-        state.pinError = true;
+        state.pinError = "PIN incorrecto. Usa 2026 para la demo.";
         render();
       }
     },
     unlockBiometric() {
       state.casesUnlocked = true;
-      state.pinError = false;
-      SafePulse.showToast("Identidad verificada");
+      state.pinInput = "";
+      state.pinError = "";
+      SafePulse.showToast("Identidad verificada con biometría");
       render();
     },
-    openAgreement(id) {
-      state.selectedAgreement = agreements.find((a) => a.id === id) || null;
-      render();
-    },
-    closeAgreement() {
-      state.selectedAgreement = null;
+    lockCases() {
+      state.casesUnlocked = false;
       render();
     },
     signAgreement(id) {
-      state.signedAgreements.add(id);
       const db = SafePulse.getDB();
-      db.signedAgreements = Array.from(state.signedAgreements);
-      SafePulse.saveDB(db, { source: "guardian" });
-      SafePulse.showToast("Conformidad firmada");
+      if (!db.signedAgreements.includes(id)) {
+        db.signedAgreements.push(id);
+        SafePulse.saveDB(db, { source: "guardian" });
+        SafePulse.showToast(`Acta ${id} firmada digitalmente`);
+        render();
+      }
+    },
+    openMeetingModal(open) {
+      state.meetingModalOpen = Boolean(open);
       render();
     },
-    setMeetingField(field, value) {
-      state[field] = value;
+    setMeetingField(field, val) {
+      state[field] = val;
     },
-    saveMeeting() {
-      state.meetingSaved = true;
+    confirmMeeting() {
       const db = SafePulse.getDB();
       db.guardianMeeting = {
         date: state.meetingDate,
         time: state.meetingTime,
-        mode: state.meetingMode
+        status: "Confirmada con tutoría"
       };
       SafePulse.saveDB(db, { source: "guardian" });
-      SafePulse.showToast("Reunión agendada con tutoría");
-      render();
-    },
-    useQuickReply(idx) {
-      const text = state.quickReplies[idx];
-      if (!text) return;
-      state.messageInput = text;
+      state.meetingModalOpen = false;
+      SafePulse.showToast("Reunión agendada con éxito");
       render();
     },
     setMessageInput(val) {
       state.messageInput = val;
     },
     sendMessage() {
-      if (!state.messageInput.trim()) return;
+      const text = state.messageInput.trim();
+      if (!text) return;
+      const db = SafePulse.getDB();
       const now = new Date();
-      const dateStr = now.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" }).replace(".", "");
-      const timeStr = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-      state.messages.push({
+      db.guardianMessages.push({
         id: Date.now(),
         author: "guardian",
-        text: state.messageInput.trim(),
-        date: dateStr,
-        time: timeStr,
+        text,
+        date: "Hoy",
+        time: now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }),
         read: true
       });
-      const db = SafePulse.getDB();
-      db.guardianMessages = state.messages.map((m) => ({ ...m }));
       SafePulse.saveDB(db, { source: "guardian" });
       state.messageInput = "";
       render();

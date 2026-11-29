@@ -228,22 +228,11 @@
             `;
           }).join("")}
         </nav>
-        <div class="ml-auto flex items-center gap-3">
-          <a
-            href="../index.html"
-            class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-bold text-slate-600 hover:bg-slate-50"
-          >
-            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">switch_account</span>
-            Cambiar de rol
-          </a>
-          <button
-            type="button"
-            onclick="StudentApp.setView('camouflage')"
-            class="flex h-11 items-center gap-2 rounded-xl bg-[#fee2e2] px-4 text-[14px] font-bold text-[#b91c1c]"
-          >
-            <span class="material-symbols-rounded text-[19px]" aria-hidden="true">close</span>
-            Salida discreta <span class="text-[12px] opacity-70">[Esc]</span>
-          </button>
+        <div class="ml-auto flex items-center gap-2">
+          ${SafePulse.renderAccessibilityControls()}
+          ${SafePulse.renderResetButton()}
+          ${SafePulse.renderRoleSwitchButton("../index.html")}
+          ${SafePulse.renderDiscreteExitButton("StudentApp.setView('camouflage')", "sp-tip-end")}
         </div>
       </header>
     `;
@@ -282,7 +271,7 @@
     const isAccepted = Boolean(db.linkAccepted);
 
     return `
-      <section class="absolute inset-x-4 bottom-24 top-20 z-30 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px]">
+      <section class="absolute inset-x-4 bottom-[88px] top-20 z-40 overflow-y-auto rounded-2xl bg-white p-5 pb-24 shadow-2xl ring-1 ring-slate-200 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px] lg:pb-16">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-[20px] font-bold text-slate-800">Perfil anónimo</h2>
@@ -420,33 +409,26 @@
         </div>
 
         <div class="mt-4 border-t border-slate-200 pt-3">
-          <p class="mb-1 text-[12px] font-bold text-slate-500">Privacidad, accesibilidad y dispositivo compartido</p>
+          <p class="mb-2 text-[12px] font-bold text-slate-500">Privacidad y dispositivo compartido</p>
           <button
             type="button"
             onclick="StudentApp.openPrivacyConditions()"
-            class="mb-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 text-[12px] font-bold text-[#0369a1]"
+            class="mb-2.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 text-[12px] font-bold text-[#0369a1] hover:bg-sky-100"
           >
             <span class="material-symbols-rounded text-[18px]" aria-hidden="true">policy</span>
             Revisar condiciones de privacidad
           </button>
-          ${SafePulse.renderDarkModeSwitch()}
-          <div class="mt-3 grid grid-cols-2 gap-2">
-            <a
-              href="../index.html"
-              class="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[12px] font-bold text-slate-700 hover:bg-slate-100"
-            >
-              <span class="material-symbols-rounded text-[18px]" aria-hidden="true">switch_account</span>
-              Cambiar de rol
-            </a>
-            <button
-              type="button"
-              onclick="StudentApp.clearDevice()"
-              class="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 text-[12px] font-bold text-rose-700 hover:bg-rose-100"
-            >
-              <span class="material-symbols-rounded text-[18px]" aria-hidden="true">delete_sweep</span>
-              Limpiar dispositivo
-            </button>
+          <div class="mb-2.5 lg:hidden">
+            ${SafePulse.renderDarkModeSwitch()}
           </div>
+          <button
+            type="button"
+            onclick="StudentApp.clearDevice()"
+            class="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 text-[12px] font-bold text-rose-700 hover:bg-rose-100"
+          >
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">delete_sweep</span>
+            Limpiar dispositivo
+          </button>
         </div>
       </section>
     `;
@@ -482,32 +464,19 @@
       </div>
     `;
   }
+
   function renderMobileHeader(title = "SafePulse") {
     return `
-      <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-4 backdrop-blur lg:hidden">
-        <div class="flex min-w-0 items-center gap-3">
-          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0369a1] text-white">
-            ${SafePulse.svg("shield", 24)}
+      <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-1 backdrop-blur sm:px-3 lg:hidden">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0369a1] text-white sm:h-11 sm:w-11">
+            ${SafePulse.svg("shield", 22)}
           </span>
-          <span class="truncate text-[22px] font-bold tracking-[-0.04em] text-slate-700">${title}</span>
+          <span class="truncate text-[19px] font-bold tracking-[-0.04em] text-slate-700 sm:text-[22px]">${title}</span>
         </div>
-        <div class="flex items-center gap-2">
-          <a
-            href="../index.html"
-            aria-label="Cambiar de rol"
-            class="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50"
-          >
-            <span class="material-symbols-rounded text-[22px]" aria-hidden="true">switch_account</span>
-          </a>
-          <button
-            type="button"
-            onclick="StudentApp.setView('camouflage')"
-            aria-label="Salida discreta"
-            class="relative h-11 w-11 rounded-full border border-slate-200 bg-white shadow-md"
-          >
-            <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
-            <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
-          </button>
+        <div class="flex shrink-0 items-center gap-1.5">
+          ${SafePulse.renderRoleSwitchButton("../index.html")}
+          ${SafePulse.renderDiscreteExitButton("StudentApp.setView('camouflage')", "sp-tip-end")}
         </div>
       </header>
     `;
@@ -524,7 +493,7 @@
           ${renderPrivacyModal()}
           ${renderDesktopHeader(state.profileOpen ? "profile" : "containment")}
 
-          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
+          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pb-10 lg:pt-4">
             ${renderMobileHeader()}
 
             <div class="mt-2 flex items-center justify-between">
@@ -664,36 +633,22 @@
         <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
           ${renderDesktopHeader("containment")}
 
-          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
-            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-4 backdrop-blur lg:hidden">
-              <div class="flex min-w-0 items-center gap-2">
+          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pb-10 lg:pt-4">
+            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-1 backdrop-blur sm:px-3 lg:hidden">
+              <div class="flex min-w-0 items-center gap-1.5">
                 <button
                   type="button"
                   onclick="StudentApp.stopBreathingAndBack()"
                   aria-label="Volver a Contención"
-                  class="grid h-11 w-11 shrink-0 place-items-center text-slate-700"
+                  class="grid h-10 w-10 shrink-0 place-items-center text-slate-700"
                 >
-                  <span class="block text-[30px] font-light leading-none">←</span>
+                  <span class="block text-[28px] font-light leading-none">←</span>
                 </button>
-                <h1 class="truncate text-[18px] font-bold tracking-[-0.03em] text-slate-700">Respiración 4-7-8</h1>
+                <h1 class="truncate text-[17px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[18px]">Respiración 4-7-8</h1>
               </div>
-              <div class="flex items-center gap-2">
-                <a
-                  href="../index.html"
-                  aria-label="Cambiar de rol"
-                  class="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50"
-                >
-                  <span class="material-symbols-rounded text-[22px]" aria-hidden="true">switch_account</span>
-                </a>
-                <button
-                  type="button"
-                  onclick="StudentApp.setView('camouflage')"
-                  aria-label="Salida discreta"
-                  class="relative h-11 w-11 rounded-full border border-slate-200 bg-white shadow-md"
-                >
-                  <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
-                  <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
-                </button>
+              <div class="flex shrink-0 items-center gap-1.5">
+                ${SafePulse.renderRoleSwitchButton("../index.html")}
+                ${SafePulse.renderDiscreteExitButton("StudentApp.setView('camouflage')", "sp-tip-end")}
               </div>
             </header>
 
@@ -782,36 +737,22 @@
           ${renderDesktopHeader("report")}
 
           <div class="mx-auto flex w-full max-w-[1140px] flex-1 gap-8 lg:px-8 lg:py-4">
-            <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:px-0">
-              <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-4 backdrop-blur lg:hidden">
-                <div class="flex min-w-0 items-center gap-2">
+            <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:px-0 lg:pb-10">
+              <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 px-1 backdrop-blur sm:px-3 lg:hidden">
+                <div class="flex min-w-0 items-center gap-1.5">
                   <button
                     type="button"
                     onclick="StudentApp.setView('containment')"
                     aria-label="Volver"
-                    class="grid h-11 w-11 shrink-0 place-items-center text-slate-700"
+                    class="grid h-10 w-10 shrink-0 place-items-center text-slate-700"
                   >
-                    <span class="block text-[30px] font-light leading-none">←</span>
+                    <span class="block text-[28px] font-light leading-none">←</span>
                   </button>
-                  <h1 class="truncate text-[18px] font-bold tracking-[-0.03em] text-slate-700">Reporte anónimo</h1>
+                  <h1 class="truncate text-[17px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[18px]">Reporte anónimo</h1>
                 </div>
-                <div class="flex items-center gap-2">
-                  <a
-                    href="../index.html"
-                    aria-label="Cambiar de rol"
-                    class="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50"
-                  >
-                    <span class="material-symbols-rounded text-[22px]" aria-hidden="true">switch_account</span>
-                  </a>
-                  <button
-                    type="button"
-                    onclick="StudentApp.setView('camouflage')"
-                    aria-label="Salida discreta"
-                    class="relative h-11 w-11 rounded-full border border-slate-200 bg-white shadow-md"
-                  >
-                    <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
-                    <span class="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
-                  </button>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  ${SafePulse.renderRoleSwitchButton("../index.html")}
+                  ${SafePulse.renderDiscreteExitButton("StudentApp.setView('camouflage')", "sp-tip-end")}
                 </div>
               </header>
 
@@ -1007,20 +948,14 @@
         <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
           ${renderDesktopHeader("report")}
 
-          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 sm:px-8 sm:pb-6 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pt-4">
-            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between bg-white/95 backdrop-blur">
-              <h1 class="text-[22px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[28px]">
+          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pb-10 lg:pt-4">
+            <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 bg-white/95 backdrop-blur">
+              <h1 class="truncate text-[20px] font-bold tracking-[-0.03em] text-slate-700 sm:text-[26px]">
                 Reporte enviado
               </h1>
-              <button
-                type="button"
-                onclick="StudentApp.setView('camouflage')"
-                aria-label="Salida discreta"
-                class="relative h-12 w-12 shrink-0 rounded-full border border-slate-200 bg-white shadow-md"
-              >
-                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-slate-700"></span>
-                <span class="absolute left-1/2 top-1/2 h-[2px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-slate-700"></span>
-              </button>
+              <div class="flex shrink-0 items-center gap-1.5 lg:hidden">
+                ${SafePulse.renderDiscreteExitButton("StudentApp.setView('camouflage')", "sp-tip-end")}
+              </div>
             </header>
 
             <div class="mt-3 flex justify-center sm:mt-5">
