@@ -525,7 +525,7 @@
 
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
           ${renderPrivacyModal()}
           ${renderDesktopHeader(state.profileOpen ? "profile" : "containment")}
 
@@ -652,10 +652,9 @@
                 <span class="material-symbols-rounded" aria-hidden="true">${state.lofiPlaying ? "pause" : "play_arrow"}</span>
               </button>
             </section>
-
-            ${renderProfileDrawer()}
           </main>
 
+          ${renderProfileDrawer()}
           ${renderMobileBottomNav(state.profileOpen ? "profile" : "containment")}
         </div>
       </div>
@@ -682,7 +681,7 @@
 
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
           ${renderDesktopHeader("containment")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pb-10 lg:pt-4">
@@ -796,7 +795,7 @@
 
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
           ${renderPrivacyModal()}
           ${renderDesktopHeader("report")}
 
@@ -1013,7 +1012,7 @@
 
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
-        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col overflow-hidden bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
+        <div class="relative mx-auto flex min-h-[100svh] w-full flex-col bg-white sm:max-w-[680px] lg:min-h-screen lg:max-w-none">
           ${renderDesktopHeader("report")}
 
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pb-10 lg:pt-4">
@@ -1445,6 +1444,7 @@
           state.evidenceUrl = "";
           SafePulse.showToast("Adjunto registrado sin vista previa para cuidar el almacenamiento");
         }
+        input.value = "";
         render();
       }
     },

@@ -420,15 +420,16 @@
               class="w-full max-w-[440px] rounded-2xl border border-slate-300 bg-white p-5 shadow-md transition-transform"
             >
               ${hasPreviewableImage ? `
-                <img
-                  src="${esc(rep.evidenceUrl)}"
-                  alt="Evidencia adjunta saneada del reporte ${esc(rep.id)}"
-                  draggable="false"
-                  oncontextmenu="return false;"
-                  onerror="this.closest('[data-evidence-img-wrap]').classList.add('hidden'); this.closest('[data-evidence-img-wrap]').nextElementSibling.classList.remove('hidden');"
-                  class="max-h-[340px] w-full select-none rounded-xl border border-slate-200 object-contain"
-                />
-                <div data-evidence-img-wrap class="sr-only"></div>
+                <div data-evidence-img-wrap>
+                  <img
+                    src="${esc(rep.evidenceUrl)}"
+                    alt="Evidencia adjunta saneada del reporte ${esc(rep.id)}"
+                    draggable="false"
+                    oncontextmenu="return false;"
+                    onerror="const w=this.closest('[data-evidence-img-wrap]'); if(w){ w.classList.add('hidden'); if(w.nextElementSibling) w.nextElementSibling.classList.remove('hidden'); }"
+                    class="max-h-[340px] w-full select-none rounded-xl border border-slate-200 object-contain"
+                  />
+                </div>
                 <div class="hidden">
                   ${renderNonImageEvidenceNotice(rep, "No se pudo cargar la vista previa de imagen en este dispositivo.")}
                 </div>
