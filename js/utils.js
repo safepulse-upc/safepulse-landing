@@ -277,9 +277,8 @@ window.SafePulse = (function () {
 
   function generateLinkCode(options = {}) {
     const db = getDB();
-    const n1 = Math.floor(100 + Math.random() * 900);
-    const n2 = Math.floor(100 + Math.random() * 900);
-    db.linkCode = `${n1} - ${n2}`;
+    const sixDigits = String(Math.floor(100000 + Math.random() * 900000));
+    db.linkCode = `${sixDigits.slice(0, 3)} - ${sixDigits.slice(3, 6)}`;
     db.linkAccepted = false;
     saveDB(db, options);
     return db.linkCode;
@@ -613,7 +612,7 @@ window.SafePulse = (function () {
       el.id = "sp-global-toast";
       el.setAttribute("role", "status");
       el.setAttribute("aria-live", "polite");
-      el.className = "fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-800 px-5 py-3 text-center text-[13px] font-semibold text-white shadow-xl transition-opacity";
+      el.className = "no-print fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-800 px-5 py-3 text-center text-[13px] font-semibold text-white shadow-xl transition-opacity lg:bottom-6";
       document.body.appendChild(el);
     }
     el.textContent = message;

@@ -209,11 +209,7 @@
   }
 
   function renderDesktopHeader(activeTab) {
-    const navItems = [
-      { id: "containment", label: "Contención" },
-      { id: "report", label: "Reportes y Guías" },
-      { id: "profile", label: "Perfil anónimo" }
-    ];
+    const navItems = [      { id: "containment", label: "Contención" },      { id: "report", label: "Reportes y Guías" },      { id: "profile", label: "Perfil anónimo" }    ];
     return `
       <header class="hidden h-[72px] shrink-0 items-center border-b border-slate-200 bg-white px-8 lg:flex">
         <div class="flex items-center gap-3">
@@ -248,11 +244,7 @@
   }
 
   function renderMobileBottomNav(activeTab) {
-    const items = [
-      { id: "containment", label: "Contención", icon: "spa" },
-      { id: "report", label: "Reportes", icon: "flag" },
-      { id: "profile", label: "Perfil anónimo", icon: "person" }
-    ];
+    const items = [      { id: "containment", label: "Contención", icon: "spa" },      { id: "report", label: "Reportes", icon: "flag" },      { id: "profile", label: "Perfil anónimo", icon: "person" }    ];
     return `
       <nav class="relative grid min-h-[78px] shrink-0 grid-cols-3 border-t border-slate-200 bg-white px-2 py-1.5 lg:hidden" aria-label="Navegación móvil estudiante">
         ${items.map((item) => {
@@ -403,7 +395,7 @@
               <button
                 type="button"
                 onclick="StudentApp.toggleGuardianLink(false)"
-                class="min-h-8 rounded-lg bg-white px-2.5 text-[11px] font-bold text-slate-700"
+                class="sp-compact-btn min-h-8 rounded-lg bg-white px-2.5 text-[11px] font-bold text-slate-700"
               >
                 Revocar
               </button>
@@ -1270,8 +1262,8 @@
         SafePulse.showToast("Completa nombre y teléfono");
         return;
       }
-      if (phone.replace(/\D/g, "").length < 6) {
-        SafePulse.showToast("Ingresa un número telefónico válido");
+      if (phone.replace(/\D/g, "").length < 9) {
+        SafePulse.showToast("Ingresa un número telefónico válido de 9 dígitos");
         return;
       }
       persistContacts([...state.contacts, { name, phone }]);

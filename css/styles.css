@@ -13,6 +13,16 @@ html.text-large body {
   font-size: 1.06rem;
 }
 
+html.text-large body .text-xs {
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+html.text-large body .text-sm {
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+
 html.text-large body [class*="text-[13px]"],
 html.text-large body [class*="text-[14px]"],
 html.text-large body [class*="text-[15px]"],
@@ -74,6 +84,10 @@ button {
   min-height: 44px;
 }
 
+button.sp-compact-btn {
+  min-height: 36px;
+}
+
 button[aria-label] {
   min-width: 44px;
 }
@@ -130,7 +144,6 @@ label:has(input[type="file"]) {
   }
 }
 
-/* Modo oscuro global y contraste entre superficies */
 html.dark {
   color-scheme: dark;
   color: #f1f5f9;
@@ -178,6 +191,12 @@ html.dark .bg-emerald-100,
 html.dark .bg-emerald-100\/80 {
   background-color: #064e3b;
   background-image: none;
+}
+
+html.dark [class*="from-emerald-100"],
+html.dark [class*="to-sky-100"] {
+  background-color: #0f2942;
+  background-image: linear-gradient(to right, #064e3b, #0c4a6e);
 }
 
 html.dark [class*="bg-[#fff1f2]"] {
@@ -338,7 +357,6 @@ html.dark #sp-bot-log {
   outline-offset: 2px;
 }
 
-/* Botones de cabecera: etiquetas compactas en móvil vs ícono + microetiqueta inferior en escritorio */
 .sp-a11y-btn,
 .sp-icon-btn {
   position: relative;
