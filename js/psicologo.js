@@ -63,7 +63,7 @@
     notesDraft: "",
     notesDirtyId: null,
     referralTarget: "DEMUNA Distrital",
-    citationDate: "2026-11-26 · 16:30",
+    citationDate: "2026-12-03 · 16:30",
     gradeFilter: "all",
     coordGrade: "3.º Sec. · Sección B",
     coordTeacher: "Prof. Diego Morales",
@@ -672,11 +672,13 @@
                     <p class="mt-1 text-[12px] text-slate-500">Cita al apoderado vinculado o registra derivación externa.</p>
                     <div class="mt-2 flex gap-2">
                       <input
+                        id="sp-staff-citation"
                         type="text"
                         value="${esc(state.citationDate)}"
                         oninput="StaffApp.setCitationDate(this.value)"
+                        placeholder="AAAA-MM-DD · HH:MM"
                         aria-label="Fecha y hora de citación a apoderado"
-                        class="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-[12px] font-semibold"
+                        class="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-[12px] font-semibold outline-none focus:border-[#0369a1]"
                       />
                       <button
                         type="button"
@@ -1083,19 +1085,24 @@
       state.citationDate = val;
     },
     sendParentCitation(id) {
+      const dateStr = state.citationDate.trim();
+      if (!dateStr) {
+        SafePulse.showToast("Ingresa fecha y hora para la citación");
+        return;
+      }
       const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
       const db = SafePulse.getDB();
       const staffName = (getSession() && getSession().name) || "Dra. Valeria Torres";
       db.guardianCitation = {
         reportId: id,
         reason: `Entrevista de orientación por caso ${id}`,
-        date: state.citationDate,
+        date: dateStr,
         issuedBy: staffName,
         confirmed: false
       };
       SafePulse.saveDB(db, { source: "staff" });
       SafePulse.updateReport(id, (r) => ({
-        audit: [{ time: timeStr, text: `Citación enviada a apoderado (${state.citationDate})` }, ...(r.audit || [])]
+        audit: [{ time: timeStr, text: `Citación enviada a apoderado (${dateStr})` }, ...(r.audit || [])]
       }), { source: "staff" });
       SafePulse.showToast("Citación enviada al portal del apoderado");
       render();

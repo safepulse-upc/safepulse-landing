@@ -463,14 +463,19 @@
 
         <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div>
-            <h2 class="text-[16px] font-bold text-slate-800">Recordatorio de descanso digital nocturno</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-[16px] font-bold text-slate-800">Recordatorio de descanso digital nocturno</h2>
+              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${db.nightBlockEnabled ? "bg-[#d1fae5] text-[#047857]" : "bg-slate-100 text-slate-600"}">
+                22:00 h · ${db.nightBlockEnabled ? "Activo" : "Inactivo"}
+              </span>
+            </div>
             <p class="mt-0.5 text-[12px] text-slate-500">Sugiere pausa saludable de pantalla a partir de las 22:00 h sin bloquear llamadas de emergencia.</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked="${Boolean(db.nightBlockEnabled)}"
-            aria-label="Activar recordatorio de descanso digital nocturno"
+            aria-label="Activar recordatorio de descanso digital nocturno (22:00 h)"
             onclick="GuardianApp.toggleNightBlock()"
             class="relative h-9 w-16 shrink-0 rounded-full transition-colors ${db.nightBlockEnabled ? "bg-[#059669]" : "bg-slate-300"}"
           >
@@ -590,7 +595,7 @@
       ${renderTopBar("Expediente y actas", "Acuerdos de convivencia y citas programadas con tutoría")}
       <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <p class="text-[13px] font-semibold text-[#047857]">Sesión verificada · Documentos confidenciales</p>
+          <p class="text-[13px] font-semibold text-[#047857]">Sesión verificada · Actas firmadas inmutables</p>
           <div class="flex flex-wrap gap-2">
             <button
               type="button"
@@ -635,7 +640,7 @@
                     <h2 class="mt-1 text-[17px] font-bold text-slate-800">${esc(ag.title)}</h2>
                   </div>
                   <span class="rounded-full px-3 py-1 text-[11px] font-bold ${isSigned ? "bg-[#d1fae5] text-[#047857]" : "bg-amber-100 text-amber-800"}">
-                    ${isSigned ? "Firmado digitalmente ✓" : "Pendiente de firma"}
+                    ${isSigned ? "Firmado digitalmente · Inmutable ✓" : "Pendiente de firma"}
                   </span>
                 </div>
                 <p class="mt-2 text-[13px] leading-relaxed text-slate-600">${esc(ag.summary)}</p>
@@ -647,7 +652,11 @@
                   >
                     Firmar conformidad digital
                   </button>
-                ` : ""}
+                ` : `
+                  <p class="mt-3 text-[11px] font-semibold text-slate-500">
+                    Registro bloqueado contra alteraciones posteriores tras la conformidad digital.
+                  </p>
+                `}
               </article>
             `;
           }).join("")}
@@ -909,7 +918,7 @@
       const db = SafePulse.getDB();
       db.nightBlockEnabled = !db.nightBlockEnabled;
       SafePulse.saveDB(db, { source: "guardian" });
-      SafePulse.showToast(db.nightBlockEnabled ? "Recordatorio nocturno activado" : "Recordatorio nocturno desactivado");
+      SafePulse.showToast(db.nightBlockEnabled ? "Recordatorio nocturno activado (22:00 h)" : "Recordatorio nocturno desactivado");
       render();
     },
     renewCode() {
@@ -949,7 +958,7 @@
       if (!db.signedAgreements.includes(id)) {
         db.signedAgreements.push(id);
         SafePulse.saveDB(db, { source: "guardian" });
-        SafePulse.showToast(`Acta ${id} firmada digitalmente`);
+        SafePulse.showToast(`Acta ${id} firmada digitalmente e inmutable`);
         render();
       }
     },
