@@ -73,7 +73,6 @@
     view: "containment",
     profileOpen: false,
     privacyModal: !getPrivacyAccepted(),
-    privacyDetailsOpen: false,
     encouragementIdx: Math.floor(Math.random() * ENCOURAGEMENT_MESSAGES.length),
     sosActive: Boolean(initialDB.sosActive),
     mood: "",
@@ -88,6 +87,7 @@
     newContactName: "",
     newContactPhone: "",
 
+    breathingTotal: 60,
     breathingRemaining: 60,
     breathingElapsed: 0,
     breathingPaused: false,
@@ -107,6 +107,14 @@
 
     calcDisplay: "0"
   };
+
+  function syncChatbotOverlay() {
+    if (typeof SafePulse.setChatbotOverlayHidden === "function") {
+      SafePulse.setChatbotOverlayHidden(Boolean(state.profileOpen || state.privacyModal));
+    }
+  }
+
+  syncChatbotOverlay();
 
   function persistContacts(nextContacts) {
     state.contacts = nextContacts.slice(0, 3);
@@ -241,12 +249,12 @@
 
   function renderMobileBottomNav(activeTab) {
     const items = [
-      { id: "containment", label: "Contención", icon: "♨" },
-      { id: "report", label: "Reportes", icon: "⚐" },
-      { id: "profile", label: "Perfil anónimo", icon: "♙" }
+      { id: "containment", label: "Contención", icon: "spa" },
+      { id: "report", label: "Reportes", icon: "flag" },
+      { id: "profile", label: "Perfil anónimo", icon: "person" }
     ];
     return `
-      <nav class="relative grid min-h-[82px] shrink-0 grid-cols-3 border-t border-slate-200 bg-white px-2 py-2 lg:hidden" aria-label="Navegación móvil estudiante">
+      <nav class="relative grid min-h-[78px] shrink-0 grid-cols-3 border-t border-slate-200 bg-white px-2 py-1.5 lg:hidden" aria-label="Navegación móvil estudiante">
         ${items.map((item) => {
           const selected = activeTab === item.id;
           return `
@@ -254,9 +262,10 @@
               type="button"
               ${selected ? 'aria-current="page"' : ""}
               onclick="StudentApp.navMobile('${item.id}')"
-              class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] sm:text-[14px] ${selected ? "bg-[#d1fae5] font-bold text-emerald-800" : "text-slate-500"}"
+              class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] sm:text-[13px] ${selected ? "bg-[#d1fae5] font-bold text-[#047857]" : "text-slate-500"}"
             >
-              <span class="text-[22px] ${selected ? "text-[#0369a1]" : ""}" aria-hidden="true">${item.icon}</span>${item.label}
+              <span class="material-symbols-rounded text-[22px] ${selected ? "text-[#0369a1]" : ""}" aria-hidden="true">${item.icon}</span>
+              <span>${item.label}</span>
             </button>
           `;
         }).join("")}
@@ -272,7 +281,8 @@
     const isAccepted = Boolean(db.linkAccepted);
 
     return `
-      <section class="absolute inset-x-4 bottom-[88px] top-20 z-40 overflow-y-auto rounded-2xl bg-white p-5 pb-28 shadow-2xl ring-1 ring-slate-200 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px] lg:pb-24">
+      <div onclick="StudentApp.toggleProfile(false)" class="fixed inset-0 z-30 bg-slate-900/35 backdrop-blur-[1px]"></div>
+      <section role="dialog" aria-label="Perfil anónimo" class="fixed inset-x-4 bottom-[86px] top-[80px] z-40 overflow-y-auto rounded-2xl bg-white p-5 pb-8 shadow-2xl ring-1 ring-slate-200 sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-[616px] sm:-translate-x-1/2 lg:bottom-8 lg:left-auto lg:right-8 lg:top-24 lg:w-[440px] lg:translate-x-0">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-[20px] font-bold text-slate-800">Perfil anónimo</h2>
@@ -409,6 +419,14 @@
           `}
         </div>
 
+        <div class="mt-4 border-t border-slate-200 pt-3 lg:hidden">
+          <p class="mb-2 text-[12px] font-bold text-slate-500">Accesibilidad y demo</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            ${SafePulse.renderAccessibilityControls()}
+            ${SafePulse.renderResetButton()}
+          </div>
+        </div>
+
         <div class="mt-4 border-t border-slate-200 pt-3">
           <p class="mb-2 text-[12px] font-bold text-slate-500">Privacidad y dispositivo compartido</p>
           <button
@@ -494,7 +512,7 @@
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pb-10 lg:pt-4">
             ${renderMobileHeader()}
 
-            <div class="mt-2 flex items-center justify-between">
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
               <p class="text-[15px] font-bold text-[#0369a1]">Hola, ${esc(getStudentAlias())} · Este es tu espacio seguro</p>
               <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">Alias anónimo</span>
             </div>
@@ -617,7 +635,10 @@
     const phaseSeconds = cycle < 4 ? 4 - cycle : cycle < 11 ? 11 - cycle : 19 - cycle;
     const minutes = Math.floor(state.breathingRemaining / 60);
     const seconds = state.breathingRemaining % 60;
-    const progress = Math.max(3, Math.min(100, (state.breathingRemaining / 60) * 100));
+    const total = Math.max(60, state.breathingTotal || 60);
+    const progress = state.breathingRemaining === 0
+      ? 0
+      : Math.max(3, Math.min(100, (state.breathingRemaining / total) * 100));
     const scaleClass = state.breathingPaused || state.breathingRemaining === 0
       ? ""
       : phase === "Inhala"
@@ -650,8 +671,20 @@
               </div>
             </header>
 
-            <p class="mt-1 text-center text-[15px] text-slate-500 sm:text-[18px]">
-              1 minuto · Sigue el ritmo del círculo
+            <div class="hidden items-center justify-between lg:flex">
+              <button
+                type="button"
+                onclick="StudentApp.stopBreathingAndBack()"
+                class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <span class="material-symbols-rounded text-[18px]" aria-hidden="true">arrow_back</span>
+                Volver a Contención
+              </button>
+              <span class="text-[13px] font-semibold text-slate-500">Ejercicio guiado 4-7-8</span>
+            </div>
+
+            <p class="mt-2 text-center text-[15px] text-slate-500 sm:text-[18px]">
+              ${Math.round(total / 60)} min · Sigue el ritmo del círculo
             </p>
 
             <div class="flex min-h-[292px] items-center justify-center sm:min-h-[360px]">
@@ -828,7 +861,7 @@
               <button
                 type="button"
                 onclick="StudentApp.submitReport()"
-                class="mt-5 flex min-h-[60px] items-center justify-center gap-3 rounded-[20px] border border-emerald-300 bg-[#d1fae5] text-[18px] font-bold text-emerald-800 hover:bg-emerald-200 sm:min-h-[68px] sm:text-[20px]"
+                class="mt-5 flex min-h-[60px] items-center justify-center gap-3 rounded-[20px] border border-emerald-300 bg-[#d1fae5] text-[18px] font-bold text-[#047857] hover:bg-emerald-200 sm:min-h-[68px] sm:text-[20px]"
               >
                 ${SafePulse.svg("send", 24, "", true)} Enviar reporte
               </button>
@@ -1032,7 +1065,7 @@
         <section class="mx-auto flex min-h-screen max-w-[390px] flex-col bg-white p-5 lg:hidden">
           <div class="flex items-center justify-between">
             <p class="text-[12px] font-bold text-slate-400">Calculadora</p>
-            <button type="button" onclick="StudentApp.setView('containment')" class="text-[11px] text-slate-300">Volver</button>
+            <button type="button" onclick="StudentApp.setView('containment')" class="text-[11px] text-slate-400">Volver</button>
           </div>
           <div class="mt-6 flex min-h-[120px] items-end justify-end overflow-hidden rounded-xl bg-slate-100 p-5 text-right text-[42px] font-semibold">
             ${esc(state.calcDisplay)}
@@ -1069,6 +1102,7 @@
   }
 
   function render() {
+    syncChatbotOverlay();
     const activeEl = document.activeElement;
     const activeId = activeEl && activeEl.id ? activeEl.id : null;
     const canSelect = SafePulse.isTextSelectableInput(activeEl);
@@ -1097,6 +1131,7 @@
   function enterCamouflage() {
     clearInterval(state.breathingTimer);
     state.profileOpen = false;
+    state.privacyModal = false;
     state.view = "camouflage";
     state.lofiPlaying = false;
     SafePulse.setCamouflageVisibility(true);
@@ -1229,11 +1264,17 @@
       else state.newContactPhone = val;
     },
     saveNewContact() {
-      if (!state.newContactName.trim() || !state.newContactPhone.trim()) {
+      const name = state.newContactName.trim();
+      const phone = state.newContactPhone.trim();
+      if (!name || !phone) {
         SafePulse.showToast("Completa nombre y teléfono");
         return;
       }
-      persistContacts([...state.contacts, { name: state.newContactName.trim(), phone: state.newContactPhone.trim() }]);
+      if (phone.replace(/\D/g, "").length < 6) {
+        SafePulse.showToast("Ingresa un número telefónico válido");
+        return;
+      }
+      persistContacts([...state.contacts, { name, phone }]);
       state.addingContact = false;
       state.newContactName = "";
       state.newContactPhone = "";
@@ -1263,6 +1304,10 @@
         if (state.breathingRemaining > 0) {
           state.breathingRemaining -= 1;
           state.breathingElapsed += 1;
+          const phaseTick = state.breathingElapsed % 19;
+          if (state.vibration && "vibrate" in navigator && (phaseTick === 0 || phaseTick === 4 || phaseTick === 11)) {
+            navigator.vibrate(45);
+          }
           if (state.breathingRemaining === 0) {
             clearInterval(state.breathingTimer);
             if (!state.lofiPlaying) SafePulse.setLofiAudio(false);
@@ -1272,6 +1317,7 @@
       }, 1000);
     },
     startBreathing() {
+      state.breathingTotal = 60;
       state.breathingRemaining = 60;
       state.breathingElapsed = 0;
       state.breathingPaused = false;
@@ -1303,6 +1349,7 @@
     },
     extendBreathing() {
       const wasZero = state.breathingRemaining === 0;
+      state.breathingTotal += 60;
       state.breathingRemaining += 60;
       if (wasZero) {
         if (state.breathingLofi) SafePulse.setLofiAudio(true);
@@ -1323,16 +1370,11 @@
     async setEvidence(input) {
       const file = input.files && input.files[0];
       if (file) {
-        if (state.evidenceUrl && state.evidenceUrl.startsWith("blob:")) {
-          try {
-            URL.revokeObjectURL(state.evidenceUrl);
-          } catch {}
-        }
-        const cleanFile = await SafePulse.stripImageExif(file);
-        state.fileName = (cleanFile && cleanFile.name) || file.name;
-        state.evidenceUrl = cleanFile && /^image\//i.test(cleanFile.type || file.type)
-          ? URL.createObjectURL(cleanFile)
-          : "";
+        const res = typeof SafePulse.stripImageExifWithPreview === "function"
+          ? await SafePulse.stripImageExifWithPreview(file)
+          : { file: await SafePulse.stripImageExif(file), dataUrl: "" };
+        state.fileName = (res.file && res.file.name) || file.name;
+        state.evidenceUrl = res.dataUrl || "";
         SafePulse.showToast("Archivo procesado · Metadatos EXIF eliminados");
         render();
       }
@@ -1356,13 +1398,9 @@
         type: state.incidentType,
         description: state.description.trim(),
         anonymous: state.anonymous,
-        fileName: state.fileName
+        fileName: state.fileName,
+        evidenceUrl: state.evidenceUrl
       }, { source: "student" });
-      if (state.evidenceUrl && created && created.id && typeof SafePulse.updateReport === "function") {
-        SafePulse.updateReport(created.id, () => ({
-          evidenceUrl: state.evidenceUrl
-        }), { source: "student" });
-      }
       state.lastSentReportId = created.id;
       state.trackingCodeInput = created.id;
       state.description = "";

@@ -184,6 +184,7 @@ window.SafePulse = (function () {
           featured: "Atención Emocional",
           anonymous: true,
           fileName: "captura_grupo_aula.png",
+          evidenceUrl: "",
           createdAt: now - 2 * 60 * 1000,
           notes: "Estudiante refiere aislamiento y malestar. Se programa entrevista individual y se coordina con el docente tutor de aula.",
           messages: [
@@ -204,6 +205,7 @@ window.SafePulse = (function () {
           featured: "Posible reincidente",
           anonymous: true,
           fileName: "",
+          evidenceUrl: "",
           createdAt: now - 18 * 60 * 1000,
           notes: "Pendiente de evaluación inicial.",
           messages: [],
@@ -218,6 +220,7 @@ window.SafePulse = (function () {
           featured: "",
           anonymous: true,
           fileName: "",
+          evidenceUrl: "",
           createdAt: now - 65 * 60 * 1000,
           notes: "",
           messages: [],
@@ -232,6 +235,7 @@ window.SafePulse = (function () {
           featured: "",
           anonymous: true,
           fileName: "",
+          evidenceUrl: "",
           createdAt: now - 3 * 3600 * 1000,
           notes: "Monitoreando situación con tutoría.",
           messages: [],
@@ -310,13 +314,13 @@ window.SafePulse = (function () {
     saveDB(db, options);
   }
 
-  function addReport({ type, description, anonymous, fileName }, options = {}) {
+  function addReport({ type, description, anonymous, fileName, evidenceUrl = "" }, options = {}) {
     const db = getDB();
     const randomNum = Math.floor(2042 + Math.random() * 7900);
     const id = `SP-${randomNum}`;
     const now = new Date();
     const timeStr = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-    const isHigh = /acoso|amenaza|golpe|miedo|llorar|suicid|mal|imagen|foto/i.test(description) || type === "Ciberacoso" || type === "Difusión no consentida de imágenes";
+    const isHigh = /acoso|amenaza|golpe|miedo|llorar|suicid|mal|imagen|foto/i.test(description) || type === "Ciberacoso por mensajería" || type === "Difusión no consentida de imágenes";
 
     const newReport = {
       id,
@@ -327,6 +331,7 @@ window.SafePulse = (function () {
       featured: isHigh ? "Atención Emocional" : "",
       anonymous: Boolean(anonymous),
       fileName: fileName || "",
+      evidenceUrl: evidenceUrl || "",
       createdAt: Date.now(),
       notes: "",
       messages: [
@@ -367,38 +372,47 @@ window.SafePulse = (function () {
     saveDB(db, options);
   }
 
-  async function stripImageExif(file) {
+  async function stripImageExifWithPreview(file) {
     if (!file || !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || "")) {
-      return file;
+      return { file, dataUrl: "" };
     }
     if (typeof document === "undefined" || typeof createImageBitmap !== "function") {
-      return file;
+      return { file, dataUrl: "" };
     }
     try {
       const bitmap = await createImageBitmap(file);
+      const maxDim = 960;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width || 1, bitmap.height || 1));
       const canvas = document.createElement("canvas");
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       const ctx = canvas.getContext("2d");
       if (!ctx) {
         bitmap.close?.();
-        return file;
+        return { file, dataUrl: "" };
       }
-      ctx.drawImage(bitmap, 0, 0);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close?.();
 
       const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
+      const dataUrl = canvas.toDataURL(outType, 0.82);
       const blob = await new Promise((resolve) => {
-        canvas.toBlob(resolve, outType, 0.92);
+        canvas.toBlob(resolve, outType, 0.88);
       });
-      if (!blob) return file;
-      return new File([blob], file.name, {
+      if (!blob) return { file, dataUrl };
+      const cleanFile = new File([blob], file.name, {
         type: outType,
         lastModified: Date.now()
       });
+      return { file: cleanFile, dataUrl };
     } catch {
-      return file;
+      return { file, dataUrl: "" };
     }
+  }
+
+  async function stripImageExif(file) {
+    const res = await stripImageExifWithPreview(file);
+    return res.file;
   }
 
   function formatRelativeTime(timestamp) {
@@ -518,90 +532,34 @@ window.SafePulse = (function () {
     document.documentElement.classList.toggle("dark", Boolean(enabled));
     writeStorage("safepulse-dark-mode", String(Boolean(enabled)));
     writeStorage("safepulse_dark", String(Boolean(enabled)));
-    document.querySelectorAll("[data-dark-switch]").forEach((btn) => {
-      btn.setAttribute("aria-checked", String(Boolean(enabled)));
-      const track = btn.querySelector("[data-dark-track]");
-      const thumb = btn.querySelector("[data-dark-thumb]");
-      const icon = btn.closest("[data-dark-row]")?.querySelector("[data-dark-icon]");
-      if (track) {
-        track.className = `relative block h-7 w-[52px] rounded-full transition-colors duration-150 ${enabled ? "bg-[#059669]" : "bg-slate-500"}`;
-      }
-      if (thumb) {
-        thumb.className = `absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform duration-150 ${enabled ? "translate-x-6" : "translate-x-0"}`;
-      }
-      if (icon) {
-        icon.textContent = enabled ? "dark_mode" : "light_mode";
-      }
-    });
     refreshA11yControls();
-  }
-
-  function renderDarkModeSwitch() {
-    const enabled = isDarkMode();
-    const large = isLargeText();
-    return `
-      <div class="space-y-1.5">
-        <div data-dark-row class="flex min-h-11 items-center justify-between gap-4">
-          <span class="flex items-center gap-2 text-[13px] font-bold">
-            <span data-dark-icon class="material-symbols-rounded text-[20px]" aria-hidden="true">${enabled ? "dark_mode" : "light_mode"}</span>
-            Modo oscuro
-          </span>
-          <button
-            type="button"
-            role="switch"
-            data-dark-switch
-            aria-checked="${enabled}"
-            aria-label="Activar modo oscuro"
-            onclick="SafePulse.toggleDarkMode()"
-            class="flex h-11 w-[52px] shrink-0 items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] focus-visible:ring-offset-2"
-          >
-            <span data-dark-track class="relative block h-7 w-[52px] rounded-full transition-colors duration-150 ${enabled ? "bg-[#059669]" : "bg-slate-500"}">
-              <span data-dark-thumb class="absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform duration-150 ${enabled ? "translate-x-6" : "translate-x-0"}"></span>
-            </span>
-          </button>
-        </div>
-        <div class="flex min-h-11 items-center justify-between gap-4">
-          <span class="flex items-center gap-2 text-[13px] font-bold">
-            <span class="material-symbols-rounded text-[20px]" aria-hidden="true">format_size</span>
-            Texto ampliado (A+)
-          </span>
-          <button
-            type="button"
-            onclick="SafePulse.toggleLargeText()"
-            class="h-9 rounded-xl border border-slate-300 px-3 text-[12px] font-extrabold text-[#0284c7]"
-          >
-            ${large ? "Activado" : "Activar"}
-          </button>
-        </div>
-      </div>
-    `;
   }
 
   function renderResetButton(extraClass = "") {
     return `<button type="button" data-tooltip="Reiniciar demo" aria-label="Reiniciar demo" onclick="SafePulse.resetDemo()" class="sp-icon-btn sp-btn-amber ${extraClass}">
       <span class="material-symbols-rounded text-[20px]" aria-hidden="true">restart_alt</span>
-      <span class="sp-icon-label">Reiniciar demo</span>
+      <span class="sp-icon-label">Reiniciar</span>
     </button>`;
   }
 
   function renderRoleSwitchButton(href = "../index.html", extraClass = "") {
     return `<a href="${escapeHTML(href)}" data-tooltip="Cambiar de rol" aria-label="Cambiar de rol" class="sp-icon-btn ${extraClass}">
       <span class="material-symbols-rounded text-[20px]" aria-hidden="true">switch_account</span>
-      <span class="sp-icon-label">Cambiar de rol</span>
+      <span class="sp-icon-label">Roles</span>
     </a>`;
   }
 
   function renderDiscreteExitButton(onClickCode = "StudentApp.setView('camouflage')", extraClass = "sp-tip-end") {
     return `<button type="button" onclick="${onClickCode}" data-tooltip="Salida discreta [Esc]" aria-label="Salida discreta [Esc]" class="sp-icon-btn sp-btn-danger ${extraClass}">
       <span class="material-symbols-rounded text-[20px]" aria-hidden="true">close</span>
-      <span class="sp-icon-label">Salida discreta</span>
+      <span class="sp-icon-label">Salir</span>
     </button>`;
   }
 
   function renderLogoutButton(onClickCode, extraClass = "sp-tip-end") {
     return `<button type="button" onclick="${onClickCode}" data-tooltip="Cerrar sesión" aria-label="Cerrar sesión" class="sp-icon-btn sp-btn-danger ${extraClass}">
       <span class="material-symbols-rounded text-[20px]" aria-hidden="true">logout</span>
-      <span class="sp-icon-label">Cerrar sesión</span>
+      <span class="sp-icon-label">Salir</span>
     </button>`;
   }
 
@@ -610,10 +568,10 @@ window.SafePulse = (function () {
     const large = isLargeText();
     return `
       <div class="flex flex-wrap items-center justify-end gap-1.5">
-        <button type="button" data-a11y-dark data-tooltip="Modo oscuro" aria-label="Modo oscuro" aria-pressed="${dark}"
+        <button type="button" data-a11y-dark data-tooltip="${dark ? "Modo claro" : "Modo oscuro"}" aria-label="${dark ? "Modo claro" : "Modo oscuro"}" aria-pressed="${dark}"
           onclick="SafePulse.toggleDarkMode()" class="sp-a11y-btn ${dark ? "sp-a11y-on" : ""}">
           <span class="material-symbols-rounded text-[20px]" aria-hidden="true">${dark ? "dark_mode" : "light_mode"}</span>
-          <span class="sp-a11y-label">Oscuro</span>
+          <span class="sp-a11y-label">${dark ? "Claro" : "Oscuro"}</span>
         </button>
         <button type="button" data-a11y-large data-tooltip="Texto ampliado (A+)" aria-label="Texto ampliado (A+)" aria-pressed="${large}"
           onclick="SafePulse.toggleLargeText()" class="sp-a11y-btn ${large ? "sp-a11y-on" : ""}">
@@ -628,9 +586,13 @@ window.SafePulse = (function () {
     const dark = isDarkMode();
     document.querySelectorAll("[data-a11y-dark]").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(dark));
+      btn.setAttribute("data-tooltip", dark ? "Modo claro" : "Modo oscuro");
+      btn.setAttribute("aria-label", dark ? "Modo claro" : "Modo oscuro");
       btn.classList.toggle("sp-a11y-on", dark);
       const icon = btn.querySelector(".material-symbols-rounded");
+      const lbl = btn.querySelector(".sp-a11y-label");
       if (icon) icon.textContent = dark ? "dark_mode" : "light_mode";
+      if (lbl) lbl.textContent = dark ? "Claro" : "Oscuro";
     });
     const large = isLargeText();
     document.querySelectorAll("[data-a11y-large]").forEach((btn) => {
@@ -679,6 +641,7 @@ window.SafePulse = (function () {
   const botState = {
     open: false,
     hiddenForCamouflage: false,
+    hiddenForOverlay: false,
     input: "",
     messages: []
   };
@@ -743,7 +706,7 @@ window.SafePulse = (function () {
     if (/pin|codigo|código|seguimiento|estado|expediente/.test(q)) {
       if (role === "guardian") {
         return {
-          text: "El expediente de casos y actas requiere verificación en dos pasos o PIN. En la pantalla de Casos puedes ingresar tu clave o usar la verificación biométrica."
+          text: "El expediente de casos y actas requiere verificación por PIN (demo: 2026) o biometría desde la sección Expediente y actas."
         };
       }
       return {
@@ -769,19 +732,19 @@ window.SafePulse = (function () {
     if (/estudiante/.test(q) && role === "home") {
       return {
         text: "Como estudiante ingresas con un alias anónimo, sin nombre real ni contraseña, con botón SOS, respiración 4-7-8 y salida discreta con la tecla Esc.",
-        action: { label: "Ir a Login Estudiante", fn: "window.location.href='./pages/estudiante.html'" }
+        action: { label: "Ir a Portal Estudiante", fn: "window.location.href='./pages/estudiante.html'" }
       };
     }
     if (/apoderado/.test(q) && role === "home") {
       return {
         text: "En el portal de Apoderado inicias sesión con credenciales familiares, vinculas tu cuenta con consentimiento y accedes al expediente protegido por PIN.",
-        action: { label: "Ir a Login Apoderado", fn: "window.location.href='./pages/apoderado.html'" }
+        action: { label: "Ir a Portal Apoderado", fn: "window.location.href='./pages/apoderado.html'" }
       };
     }
     if (/psicologo|psicólogo|tutor/.test(q) && role === "home") {
       return {
         text: "El panel institucional permite gestionar el buzón de alertas anonimizadas, revisar evidencias sin EXIF y consultar métricas preventivas.",
-        action: { label: "Ir a Login Psicólogo/Tutor", fn: "window.location.href='./pages/psicologo.html'" }
+        action: { label: "Ir a Portal Psicólogo/Tutor", fn: "window.location.href='./pages/psicologo.html'" }
       };
     }
     return {
@@ -797,7 +760,7 @@ window.SafePulse = (function () {
       document.body.appendChild(container);
     }
 
-    if (botState.hiddenForCamouflage) {
+    if (botState.hiddenForCamouflage || botState.hiddenForOverlay) {
       container.innerHTML = "";
       return;
     }
@@ -943,6 +906,18 @@ window.SafePulse = (function () {
     renderChatbot();
   }
 
+  function setChatbotOverlayHidden(isHidden) {
+    botState.hiddenForOverlay = Boolean(isHidden);
+    if (isHidden) botState.open = false;
+    renderChatbot();
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && botState.open) {
+      toggleChatbot(false);
+    }
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
     applyDarkMode(isDarkMode());
     applyLargeText(isLargeText());
@@ -968,12 +943,12 @@ window.SafePulse = (function () {
     updateReport,
     setSosState,
     stripImageExif,
+    stripImageExifWithPreview,
     formatRelativeTime,
     setLofiAudio,
     isDarkMode,
     applyDarkMode,
     toggleLargeText,
-    renderDarkModeSwitch,
     toggleDarkMode,
     showToast,
     copyText,
@@ -981,6 +956,7 @@ window.SafePulse = (function () {
     setChatBotInput,
     sendChatBotMessage,
     setCamouflageVisibility,
+    setChatbotOverlayHidden,
     renderAccessibilityControls,
     renderResetButton,
     renderRoleSwitchButton,

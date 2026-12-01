@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SafePulse: plataforma escolar multirol para la prevención del ciberacoso, contención emocional y acompañamiento familiar e institucional." />
   <title>SafePulse · Convivencia y Bienestar Escolar</title>
   <link rel="icon" href="./favicon.ico" type="image/x-icon" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,49 +17,12 @@
       try {
         var darkSaved = localStorage.getItem("safepulse-dark-mode");
         if (darkSaved === null) darkSaved = localStorage.getItem("safepulse_dark");
-        if (darkSaved === "true") {
-          document.documentElement.classList.add("dark");
-        }
-        if (localStorage.getItem("safepulse-large-text") === "true") {
-          document.documentElement.classList.add("text-large");
-        }
+        if (darkSaved === "true") document.documentElement.classList.add("dark");
+        if (localStorage.getItem("safepulse-large-text") === "true") document.documentElement.classList.add("text-large");
       } catch (e) {}
     })();
   </script>
   <link rel="stylesheet" href="./css/styles.css" />
-  <style>
-    html.dark body {
-      background-color: #0f172a !important;
-      color: #e2e8f0 !important;
-    }
-    html.dark header,
-    html.dark article,
-    html.dark #sp-chatbot-root section,
-    html.dark #sp-chatbot-root form,
-    html.dark #sp-chatbot-root .bg-white {
-      background-color: #1e293b !important;
-      border-color: #334155 !important;
-      color: #f1f5f9 !important;
-    }
-    html.dark h1,
-    html.dark h2,
-    html.dark .text-slate-800 {
-      color: #f8fafc !important;
-    }
-    html.dark p,
-    html.dark .text-slate-600,
-    html.dark .text-slate-500 {
-      color: #cbd5e1 !important;
-    }
-    html.dark #sp-bot-input {
-      background-color: #0f172a !important;
-      border-color: #475569 !important;
-      color: #f8fafc !important;
-    }
-    html.dark #sp-bot-log {
-      background-color: #0f172a !important;
-    }
-  </style>
 </head>
 <body class="min-h-screen bg-[#f8fafc] text-[#334155] transition-colors">
   <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
@@ -92,13 +56,13 @@
         <button type="button" data-tooltip="Reiniciar demo" aria-label="Reiniciar demo" onclick="SafePulse.resetDemo()"
           class="sp-icon-btn sp-btn-amber sp-tip-end">
           <span class="material-symbols-rounded text-[20px]" aria-hidden="true">restart_alt</span>
-          <span class="sp-icon-label">Reiniciar demo</span>
+          <span class="sp-icon-label">Reiniciar</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main id="main-content" class="mx-auto max-w-[1140px] px-5 py-10 pb-28 lg:px-8 lg:py-14">
+  <main id="main-content" tabindex="-1" class="mx-auto max-w-[1140px] px-5 py-10 pb-28 lg:px-8 lg:py-14">
     <section class="max-w-[740px]">
       <span class="inline-flex items-center gap-2 rounded-full bg-[#e0f2fe] px-3.5 py-1.5 text-[12px] font-bold text-[#0369a1]">
         <span class="material-symbols-rounded text-[17px]" aria-hidden="true">verified_user</span>
@@ -209,12 +173,6 @@
         });
       }
     }
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && window.SafePulse && typeof SafePulse.toggleChatbot === "function") {
-        SafePulse.toggleChatbot(false);
-      }
-    });
 
     document.addEventListener("DOMContentLoaded", updateHomeUI);
     window.addEventListener("pageshow", updateHomeUI);

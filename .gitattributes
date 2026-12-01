@@ -1,1 +1,5 @@
-*.css linguist-generated=false
+* text=auto eol=lf
+*.html text eol=lf linguist-generated=false
+*.css text eol=lf linguist-generated=false
+*.js text eol=lf linguist-generated=false
+*.md text eol=lf

@@ -18,6 +18,7 @@
       } catch {}
     }
   }
+
   const DEMO_PASSWORD = "safepulse2026";
   const STAFF_ACCOUNTS = {
     "valeria.torres@colegio.edu.pe": { name: "Dra. Valeria Torres", role: "Psicología Escolar · C.Ps.P. 41890" },
@@ -93,6 +94,18 @@
   });
   window.addEventListener("safepulse-db-updated", syncFromDB);
 
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (state.evidenceModalOpen) {
+        state.evidenceModalOpen = false;
+        render();
+      } else if (state.sidebarOpen) {
+        state.sidebarOpen = false;
+        render();
+      }
+    }
+  });
+
   function renderLogin() {
     return `
       <div class="flex min-h-screen flex-col bg-[#f8fafc] text-slate-700">
@@ -115,7 +128,7 @@
           </div>
         </header>
 
-        <main class="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center p-5">
+        <main class="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center p-5 pb-28">
           <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <span class="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-[#334155]">
               <span class="material-symbols-rounded text-[28px]" aria-hidden="true">psychology</span>
@@ -179,9 +192,18 @@
               <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[12px] text-slate-600">
                 <span class="flex items-center gap-1.5 font-medium">
                   <span class="material-symbols-rounded text-[17px] text-[#0369a1]" aria-hidden="true">key</span>
-                  Clave de demostración:
+                  Clave demo:
                 </span>
-                <code class="rounded-md bg-white px-2.5 py-1 font-mono text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200">safepulse2026</code>
+                <div class="flex items-center gap-2">
+                  <code class="rounded-md bg-white px-2.5 py-1 font-mono text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200">${DEMO_PASSWORD}</code>
+                  <button
+                    type="button"
+                    onclick="SafePulse.copyText('${DEMO_PASSWORD}', 'Clave institucional copiada')"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#0369a1] hover:bg-slate-100"
+                  >
+                    Copiar
+                  </button>
+                </div>
               </div>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
@@ -295,7 +317,11 @@
           }).join("")}
         </nav>
 
-        <div class="border-t border-slate-200 p-4">
+        <div class="space-y-3 border-t border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 md:hidden">
+            ${SafePulse.renderAccessibilityControls()}
+            ${SafePulse.renderResetButton()}
+          </div>
           <button
             type="button"
             onclick="StaffApp.logout()"
@@ -347,7 +373,10 @@
             </button>
           </header>
 
-          <div class="flex flex-1 flex-col items-center justify-center overflow-auto bg-slate-100 p-6">
+          <div
+            oncontextmenu="return false;"
+            class="flex flex-1 flex-col items-center justify-center overflow-auto bg-slate-100 p-6 select-none"
+          >
             <div
               style="transform: scale(${state.evidenceZoom / 100}); transform-origin: center;"
               class="w-full max-w-[440px] rounded-2xl border border-slate-300 bg-white p-5 shadow-md transition-transform"
@@ -440,7 +469,7 @@
     return `
       ${renderTopBar("Buzón de alertas anonimizadas", "Triaje prioritario · Seguimiento por PIN sin exposición de identidad")}
       ${renderEvidenceModal(selected)}
-      <main class="mx-auto w-full max-w-[1280px] p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-[1280px] p-4 pb-28 sm:p-6 lg:p-8">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap gap-2">
             ${["Todos", "Pendiente", "En revisión", "Atendido", "Alta", "Falso positivo"].map((tab) => `
@@ -572,7 +601,7 @@
                   </div>
                   <button
                     type="button"
-                    onclick="StaffApp.toggleEvidenceModal(true)"
+                    onclick="StaffApp.openEvidenceViewer('${esc(selected.id)}')"
                     class="h-10 rounded-xl bg-[#0369a1] px-4 text-[12px] font-bold text-white hover:bg-sky-900"
                   >
                     Abrir visor seguro
@@ -580,7 +609,44 @@
                 </div>
               ` : ""}
 
-              <div class="grid gap-4 md:grid-cols-2">
+              <div class="border-t border-slate-100 pt-4">
+                <h3 class="text-[14px] font-bold text-slate-700">Canal anónimo por PIN (${esc(selected.id)})</h3>
+                <div class="mt-3 max-h-56 space-y-2.5 overflow-y-auto rounded-xl bg-slate-50 p-3.5">
+                  ${(selected.messages || []).length === 0 ? `
+                    <p class="text-[12px] text-slate-400">Aún no hay mensajes en este hilo.</p>
+                  ` : (selected.messages || []).map((m) => `
+                    <div class="flex flex-col ${m.fromStaff ? "items-end" : "items-start"}">
+                      <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-[13px] ${m.fromStaff ? "bg-[#0369a1] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}">
+                        ${esc(m.text)}
+                      </div>
+                      <span class="mt-0.5 text-[10px] text-slate-400">${m.fromStaff ? "Psicología" : "Estudiante"} · ${esc(m.time)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+
+                <form
+                  onsubmit="event.preventDefault(); StaffApp.sendReply('${esc(selected.id)}')"
+                  class="mt-3 flex gap-2"
+                >
+                  <input
+                    id="sp-staff-reply"
+                    type="text"
+                    value="${esc(state.replyInput)}"
+                    oninput="StaffApp.setReplyInput(this.value)"
+                    placeholder="Enviar orientación confidencial al estudiante..."
+                    class="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 text-[13px] outline-none focus:border-[#0369a1]"
+                  />
+                  <button
+                    type="submit"
+                    class="flex h-11 items-center gap-2 rounded-xl bg-[#0369a1] px-4 text-[13px] font-bold text-white hover:bg-sky-900"
+                  >
+                    ${SafePulse.svg("send", 18)}
+                    Responder
+                  </button>
+                </form>
+              </div>
+
+              <div class="grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
                 <div>
                   <label for="sp-staff-notes" class="block text-[14px] font-bold text-slate-700">
                     Notas clínicas / seguimiento interno
@@ -644,43 +710,6 @@
               </div>
 
               <div class="border-t border-slate-100 pt-4">
-                <h3 class="text-[14px] font-bold text-slate-700">Canal anónimo por PIN (${esc(selected.id)})</h3>
-                <div class="mt-3 max-h-56 space-y-2.5 overflow-y-auto rounded-xl bg-slate-50 p-3.5">
-                  ${(selected.messages || []).length === 0 ? `
-                    <p class="text-[12px] text-slate-400">Aún no hay mensajes en este hilo.</p>
-                  ` : (selected.messages || []).map((m) => `
-                    <div class="flex flex-col ${m.fromStaff ? "items-end" : "items-start"}">
-                      <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-[13px] ${m.fromStaff ? "bg-[#0369a1] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}">
-                        ${esc(m.text)}
-                      </div>
-                      <span class="mt-0.5 text-[10px] text-slate-400">${m.fromStaff ? "Psicología" : "Estudiante"} · ${esc(m.time)}</span>
-                    </div>
-                  `).join("")}
-                </div>
-
-                <form
-                  onsubmit="event.preventDefault(); StaffApp.sendReply('${esc(selected.id)}')"
-                  class="mt-3 flex gap-2"
-                >
-                  <input
-                    id="sp-staff-reply"
-                    type="text"
-                    value="${esc(state.replyInput)}"
-                    oninput="StaffApp.setReplyInput(this.value)"
-                    placeholder="Enviar orientación confidencial al estudiante..."
-                    class="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 text-[13px] outline-none focus:border-[#0369a1]"
-                  />
-                  <button
-                    type="submit"
-                    class="flex h-11 items-center gap-2 rounded-xl bg-[#0369a1] px-4 text-[13px] font-bold text-white hover:bg-sky-900"
-                  >
-                    ${SafePulse.svg("send", 18)}
-                    Responder
-                  </button>
-                </form>
-              </div>
-
-              <div class="border-t border-slate-100 pt-4">
                 <h3 class="text-[13px] font-bold text-slate-500">Bitácora de auditoría</h3>
                 <ul class="mt-2 space-y-1.5 text-[12px] text-slate-600">
                   ${(selected.audit || []).map((a) => `
@@ -702,7 +731,7 @@
     const tasks = getCoordTasks();
     return `
       ${renderTopBar("Coordinación con docentes y tutores", "Acciones preventivas en aula sin revelar identidad del estudiante")}
-      <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 class="text-[17px] font-bold text-slate-800">Asignar acción preventiva tutorial</h2>
           <p class="mt-1 text-[12px] text-slate-500">Coordina talleres o acompañamiento grupal por salón preservando el anonimato.</p>
@@ -779,7 +808,7 @@
 
     return `
       ${renderTopBar("Métricas preventivas", "Indicadores agregados por grado, edad y tipología")}
-      <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
         <div class="grid gap-4 sm:grid-cols-3">
           <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-[12px] font-bold text-slate-500">Reportes recibidos</p>
@@ -998,6 +1027,16 @@
     selectReport(id) {
       state.selectedId = id;
       state.notesDirtyId = null;
+      render();
+    },
+    openEvidenceViewer(id) {
+      const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      const staffName = (getSession() && getSession().name) || "Psicología Escolar";
+      SafePulse.updateReport(id, (r) => ({
+        audit: [{ time: timeStr, text: `Evidencia inspeccionada en visor seguro por ${staffName}` }, ...(r.audit || [])]
+      }), { source: "staff" });
+      state.evidenceModalOpen = true;
+      state.evidenceZoom = 100;
       render();
     },
     toggleEvidenceModal(open) {

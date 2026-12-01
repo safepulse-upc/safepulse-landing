@@ -78,8 +78,7 @@
     messageInput: "",
     meetingDate: "2026-12-03",
     meetingTime: "16:30",
-    meetingModalOpen: false,
-    linkInput: ""
+    meetingModalOpen: false
   };
 
   function syncFromDB(e) {
@@ -93,6 +92,18 @@
     }
   });
   window.addEventListener("safepulse-db-updated", syncFromDB);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (state.meetingModalOpen) {
+        state.meetingModalOpen = false;
+        render();
+      } else if (state.sidebarOpen) {
+        state.sidebarOpen = false;
+        render();
+      }
+    }
+  });
 
   function renderLogin() {
     return `
@@ -116,7 +127,7 @@
           </div>
         </header>
 
-        <main class="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center p-5">
+        <main class="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center p-5 pb-28">
           <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#d1fae5] text-[#047857]">
               <span class="material-symbols-rounded text-[28px]" aria-hidden="true">family_restroom</span>
@@ -180,9 +191,18 @@
               <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[12px] text-slate-600">
                 <span class="flex items-center gap-1.5 font-medium">
                   <span class="material-symbols-rounded text-[17px] text-[#047857]" aria-hidden="true">key</span>
-                  Clave de demostración:
+                  Clave demo:
                 </span>
-                <code class="rounded-md bg-white px-2.5 py-1 font-mono text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200">safepulse2026</code>
+                <div class="flex items-center gap-2">
+                  <code class="rounded-md bg-white px-2.5 py-1 font-mono text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200">${DEMO_PASSWORD}</code>
+                  <button
+                    type="button"
+                    onclick="SafePulse.copyText('${DEMO_PASSWORD}', 'Clave de demostración copiada')"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#047857] hover:bg-slate-100"
+                  >
+                    Copiar
+                  </button>
+                </div>
               </div>
               ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
@@ -298,7 +318,11 @@
           }).join("")}
         </nav>
 
-        <div class="border-t border-slate-200 p-4">
+        <div class="space-y-3 border-t border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 md:hidden">
+            ${SafePulse.renderAccessibilityControls()}
+            ${SafePulse.renderResetButton()}
+          </div>
           <button
             type="button"
             onclick="GuardianApp.logout()"
@@ -319,7 +343,7 @@
 
     return `
       ${renderTopBar("Resumen familiar", "Tendencias generales sin invasión de privacidad")}
-      <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
         ${db.sosActive ? `
           <section role="alert" class="rounded-3xl border-2 border-rose-300 bg-[#fff1f2] p-5 shadow-sm sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-4">
@@ -461,7 +485,7 @@
     const db = SafePulse.getDB();
     return `
       ${renderTopBar("Vinculación consentida", "Código temporal de un solo uso aprobado por el estudiante")}
-      <main class="mx-auto w-full max-w-[820px] space-y-5 p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-[820px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
         <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -520,7 +544,7 @@
     if (!state.casesUnlocked) {
       return `
         ${renderTopBar("Expediente y actas", "Área protegida con verificación de identidad")}
-        <main class="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center p-5">
+        <main class="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center p-5 pb-28">
           <section class="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
             <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#e0f2fe] text-[#0369a1]">
               ${SafePulse.svg("lock", 28)}
@@ -564,10 +588,18 @@
 
     return `
       ${renderTopBar("Expediente y actas", "Acuerdos de convivencia y citas programadas con tutoría")}
-      <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="text-[13px] font-semibold text-[#047857]">Sesión verificada · Documentos confidenciales</p>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onclick="window.print()"
+              class="flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50"
+            >
+              <span class="material-symbols-rounded text-[18px]" aria-hidden="true">print</span>
+              Imprimir actas
+            </button>
             <button
               type="button"
               onclick="GuardianApp.openMeetingModal(true)"
@@ -667,9 +699,9 @@
 
     return `
       ${renderTopBar("Mensajes con tutoría", "Canal directo con Prof. Diego Morales")}
-      <main class="mx-auto flex w-full max-w-[840px] flex-1 flex-col p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto flex w-full max-w-[840px] flex-1 flex-col p-4 pb-28 sm:p-6 lg:p-8">
         <section class="flex flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div class="flex-1 space-y-3 overflow-y-auto p-5">
+          <div id="sp-guardian-chat-log" class="flex-1 space-y-3 overflow-y-auto p-5">
             ${messages.map((m) => `
               <div class="flex flex-col ${m.author === "guardian" ? "items-end" : "items-start"}">
                 <div class="max-w-[82%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed ${m.author === "guardian" ? "bg-[#059669] text-white" : "bg-slate-100 text-slate-700"}">
@@ -711,7 +743,7 @@
   function renderGuides() {
     return `
       ${renderTopBar("Guías y bienestar familiar", "Recursos prácticos de acompañamiento respetuoso")}
-      <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto w-full max-w-[960px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
         <div class="grid gap-4 md:grid-cols-3">
           ${GUIDES.map((g) => `
             <article class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -786,6 +818,9 @@
         </div>
       `;
     }
+
+    const chatLog = document.getElementById("sp-guardian-chat-log");
+    if (chatLog) chatLog.scrollTop = chatLog.scrollHeight;
 
     if (activeId) {
       const nextEl = document.getElementById(activeId);
