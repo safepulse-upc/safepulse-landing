@@ -101,12 +101,21 @@
     fileName: "",
     evidenceUrl: "",
     lastSentReportId: "SP-2041",
+    sentStatusChecked: false,
+    sentLastCheckedAt: "",
     trackingCodeInput: "",
     foundReport: null,
     trackingSearched: false,
+    pendingExternalSync: false,
 
     calcDisplay: "0"
   };
+
+  function isUserEditingText() {
+    const el = document.activeElement;
+    if (!el || !SafePulse.isTextSelectableInput(el)) return false;
+    return String(el.value || "").trim().length > 0;
+  }
 
   function syncChatbotOverlay() {
     if (typeof SafePulse.setChatbotOverlayHidden === "function") {
@@ -118,9 +127,13 @@
 
   function persistContacts(nextContacts) {
     state.contacts = nextContacts.slice(0, 3);
-    const db = SafePulse.getDB();
-    db.studentContacts = state.contacts;
-    SafePulse.saveDB(db, { source: "student" });
+    try {
+      const db = SafePulse.getDB();
+      db.studentContacts = state.contacts;
+      SafePulse.saveDB(db, { source: "student" });
+    } catch {
+      SafePulse.showToast("No se pudo guardar en el almacenamiento local");
+    }
   }
 
   function syncFromDB(e) {
@@ -134,6 +147,11 @@
       const code = normalizeReportCode(state.trackingCodeInput);
       state.foundReport = (db.reports || []).find((r) => r.id.toUpperCase() === code) || null;
     }
+    if (isUserEditingText()) {
+      state.pendingExternalSync = true;
+      return;
+    }
+    state.pendingExternalSync = false;
     render();
   }
 
@@ -514,6 +532,19 @@
           <main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-24 sm:px-8 sm:pb-24 lg:mx-auto lg:w-full lg:max-w-[720px] lg:pb-10 lg:pt-4">
             ${renderMobileHeader()}
 
+            ${state.pendingExternalSync ? `
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-[#e0f2fe] px-3.5 py-2 text-[12px] text-[#0369a1]">
+                <span>Hay actualizaciones recientes guardadas.</span>
+                <button
+                  type="button"
+                  onclick="StudentApp.applyPendingSync()"
+                  class="h-8 rounded-lg bg-[#0369a1] px-3 text-[11px] font-bold text-white"
+                >
+                  Actualizar vista
+                </button>
+              </div>
+            ` : ""}
+
             <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
               <p class="text-[15px] font-bold text-[#0369a1]">Hola, ${esc(getStudentAlias())} · Este es tu espacio seguro</p>
               <span class="rounded-full bg-[#e0f2fe] px-3 py-1 text-[11px] font-bold text-[#0369a1]">Alias anónimo</span>
@@ -893,7 +924,7 @@
                         <p class="mt-1 text-slate-600">${esc(state.foundReport.type)}</p>
                         ${lastMsg ? `
                           <p class="mt-1 border-t border-emerald-200 pt-1 text-[11px] text-slate-700">
-                            <strong>Último mensaje:</strong> "${esc(lastMsg.text)}"
+                            <strong>Último mensaje (${lastMsg.fromStaff ? "Psicología" : "Tú"}):</strong> "${esc(lastMsg.text)}"
                           </p>
                         ` : ""}
                       </div>
@@ -973,8 +1004,12 @@
   function renderSent() {
     const reports = SafePulse.getDB().reports || [];
     const currentRep = reports.find((r) => r.id === state.lastSentReportId) || reports[0];
-    const stageIdx = currentRep?.status === "Atendido" ? 2 : currentRep?.status === "En revisión" ? 1 : 0;
+    const currentStatus = currentRep?.status || "Pendiente";
+    const stageIdx = currentStatus === "Atendido" ? 2 : currentStatus === "En revisión" ? 1 : 0;
     const steps = ["Pendiente", "En revisión", "Atendido"];
+    const latestMessage = currentRep && Array.isArray(currentRep.messages) && currentRep.messages.length
+      ? currentRep.messages[currentRep.messages.length - 1]
+      : null;
 
     return `
       <div class="min-h-screen overflow-x-hidden bg-gradient-to-br from-sky-100 via-white to-emerald-100 text-slate-700 sm:px-8 sm:py-6 lg:bg-[#f8fafc] lg:p-0">
@@ -1035,6 +1070,25 @@
                 </div>
               `).join("")}
             </div>
+
+            ${state.sentStatusChecked ? `
+              <section class="mt-5 rounded-2xl border border-sky-200 bg-sky-50/80 p-4 text-left text-[13px]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-extrabold text-[#0369a1]">Estado actual: ${esc(currentStatus)}</span>
+                  ${state.sentLastCheckedAt ? `<span class="text-[11px] text-slate-500">Verificado a las ${esc(state.sentLastCheckedAt)}</span>` : ""}
+                </div>
+                ${latestMessage ? `
+                  <div class="mt-2.5 rounded-xl bg-white p-3 ring-1 ring-sky-200">
+                    <p class="text-[11px] font-bold text-[#0369a1]">
+                      Último mensaje (${latestMessage.fromStaff ? "Psicología Escolar" : "Tú"} · ${esc(latestMessage.time || "")})
+                    </p>
+                    <p class="mt-1 text-[13px] text-slate-700">"${esc(latestMessage.text)}"</p>
+                  </div>
+                ` : `
+                  <p class="mt-2 text-[12px] text-slate-600">Aún no se han registrado respuestas en este hilo por PIN.</p>
+                `}
+              </section>
+            ` : ""}
 
             <div class="mb-2 mt-6 sm:mt-auto">
               <button
@@ -1148,6 +1202,10 @@
   });
 
   window.StudentApp = {
+    applyPendingSync() {
+      state.pendingExternalSync = false;
+      render();
+    },
     clearDevice() {
       clearInterval(state.breathingTimer);
       state.mood = "";
@@ -1159,6 +1217,9 @@
       state.foundReport = null;
       state.fileName = "";
       state.evidenceUrl = "";
+      state.sentStatusChecked = false;
+      state.sentLastCheckedAt = "";
+      state.pendingExternalSync = false;
       state.view = "containment";
       SafePulse.setLofiAudio(false);
       SafePulse.setCamouflageVisibility(false);
@@ -1372,12 +1433,18 @@
     async setEvidence(input) {
       const file = input.files && input.files[0];
       if (file) {
-        const res = typeof SafePulse.stripImageExifWithPreview === "function"
-          ? await SafePulse.stripImageExifWithPreview(file)
-          : { file: await SafePulse.stripImageExif(file), dataUrl: "" };
-        state.fileName = (res.file && res.file.name) || file.name;
-        state.evidenceUrl = res.dataUrl || "";
-        SafePulse.showToast("Archivo procesado · Metadatos EXIF eliminados");
+        try {
+          const res = typeof SafePulse.stripImageExifWithPreview === "function"
+            ? await SafePulse.stripImageExifWithPreview(file)
+            : { file: await SafePulse.stripImageExif(file), dataUrl: "" };
+          state.fileName = (res.file && res.file.name) || file.name;
+          state.evidenceUrl = res.dataUrl || "";
+          SafePulse.showToast("Archivo procesado · Metadatos EXIF eliminados");
+        } catch {
+          state.fileName = file.name;
+          state.evidenceUrl = "";
+          SafePulse.showToast("Adjunto registrado sin vista previa para cuidar el almacenamiento");
+        }
         render();
       }
     },
@@ -1396,15 +1463,41 @@
         SafePulse.showToast("Cuéntanos qué ocurrió antes de enviar");
         return;
       }
-      const created = SafePulse.addReport({
+      const payload = {
         type: state.incidentType,
         description: state.description.trim(),
         anonymous: state.anonymous,
         fileName: state.fileName,
         evidenceUrl: state.evidenceUrl
-      }, { source: "student" });
+      };
+
+      let created = null;
+      try {
+        created = SafePulse.addReport(payload, { source: "student" });
+      } catch {
+        if (payload.evidenceUrl) {
+          try {
+            created = SafePulse.addReport({ ...payload, evidenceUrl: "" }, { source: "student" });
+            SafePulse.showToast("Reporte enviado sin vista previa de imagen por límite de espacio en el dispositivo");
+          } catch {
+            SafePulse.showToast("No se pudo guardar el reporte: el almacenamiento local está lleno");
+            return;
+          }
+        } else {
+          SafePulse.showToast("No se pudo guardar el reporte por límite de almacenamiento local");
+          return;
+        }
+      }
+
+      if (!created || !created.id) {
+        SafePulse.showToast("No se pudo confirmar el envío del reporte");
+        return;
+      }
+
       state.lastSentReportId = created.id;
       state.trackingCodeInput = created.id;
+      state.sentStatusChecked = false;
+      state.sentLastCheckedAt = "";
       state.description = "";
       state.fileName = "";
       state.evidenceUrl = "";
@@ -1412,7 +1505,12 @@
       render();
     },
     refreshSentStatus() {
-      SafePulse.showToast("Estado sincronizado con Psicología");
+      const reports = SafePulse.getDB().reports || [];
+      const currentRep = reports.find((r) => r.id === state.lastSentReportId) || reports[0];
+      state.sentStatusChecked = true;
+      state.sentLastCheckedAt = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+      const statusText = currentRep ? currentRep.status : "Pendiente";
+      SafePulse.showToast(`Estado actual: ${statusText}`);
       render();
     },
     calcInput(key) {

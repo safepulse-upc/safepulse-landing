@@ -36,10 +36,14 @@ window.SafePulse = (function () {
   }
 
   function writeStorage(key, value) {
-    memoryFallback.set(key, String(value));
+    const strVal = String(value);
+    memoryFallback.set(key, strVal);
     try {
-      window.localStorage.setItem(key, String(value));
-    } catch {}
+      window.localStorage.setItem(key, strVal);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function removeStorage(key) {
@@ -269,10 +273,20 @@ window.SafePulse = (function () {
   }
 
   function saveDB(data, options = {}) {
-    writeStorage(STORAGE_KEY, JSON.stringify(data));
+    let serialized = JSON.stringify(data);
+    let saved = writeStorage(STORAGE_KEY, serialized);
+    if (!saved && data && Array.isArray(data.reports)) {
+      const trimmed = {
+        ...data,
+        reports: data.reports.map((r) => ({ ...r, evidenceUrl: "" }))
+      };
+      serialized = JSON.stringify(trimmed);
+      saved = writeStorage(STORAGE_KEY, serialized);
+    }
     if (!options.silent) {
       window.dispatchEvent(new CustomEvent("safepulse-db-updated", { detail: { source: options.source || "app" } }));
     }
+    return saved;
   }
 
   function generateLinkCode(options = {}) {
@@ -321,6 +335,8 @@ window.SafePulse = (function () {
     const timeStr = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
     const isHigh = /acoso|amenaza|golpe|miedo|llorar|suicid|mal|imagen|foto/i.test(description) || type === "Ciberacoso por mensajería" || type === "Difusión no consentida de imágenes";
 
+    const safeEvidence = typeof evidenceUrl === "string" && evidenceUrl.length <= 350000 ? evidenceUrl : "";
+
     const newReport = {
       id,
       type,
@@ -330,7 +346,7 @@ window.SafePulse = (function () {
       featured: isHigh ? "Atención Emocional" : "",
       anonymous: Boolean(anonymous),
       fileName: fileName || "",
-      evidenceUrl: evidenceUrl || "",
+      evidenceUrl: safeEvidence,
       createdAt: Date.now(),
       notes: "",
       messages: [

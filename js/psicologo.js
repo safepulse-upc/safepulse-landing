@@ -67,8 +67,16 @@
     gradeFilter: "all",
     coordGrade: "3.º Sec. · Sección B",
     coordTeacher: "Prof. Diego Morales",
-    coordAction: ""
+    coordAction: "",
+    pendingExternalSync: false
   };
+
+  function isUserEditingText() {
+    const el = document.activeElement;
+    if (!el || !SafePulse.isTextSelectableInput(el)) return false;
+    if (el.id === "sp-staff-notes" && state.notesDirtyId === state.selectedId) return true;
+    return String(el.value || "").trim().length > 0;
+  }
 
   function getReports() {
     return SafePulse.getDB().reports || [];
@@ -86,6 +94,11 @@
 
   function syncFromDB(e) {
     if (e && e.detail && e.detail.source === "staff") return;
+    if (isUserEditingText()) {
+      state.pendingExternalSync = true;
+      return;
+    }
+    state.pendingExternalSync = false;
     render();
   }
 
@@ -105,6 +118,12 @@
       }
     }
   });
+
+  function isImageDataOrUrl(url) {
+    const s = String(url || "").trim();
+    if (!s) return false;
+    return /^data:image\/(png|jpe?g|gif|webp|bmp|svg\+xml)/i.test(s) || /\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(s);
+  }
 
   function renderLogin() {
     return `
@@ -165,13 +184,12 @@
               <span class="h-px flex-1 bg-slate-200"></span>
             </div>
 
-            <form onsubmit="event.preventDefault(); StaffApp.submitLogin();" class="space-y-4">
+            <form novalidate onsubmit="event.preventDefault(); StaffApp.submitLogin();" class="space-y-4">
               <div>
                 <label for="sp-staff-email" class="block text-[13px] font-bold text-slate-700">Correo institucional</label>
                 <input
                   id="sp-staff-email"
                   type="email"
-                  required
                   value="${esc(state.loginEmail)}"
                   oninput="StaffApp.setLoginField('loginEmail', this.value)"
                   class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#0369a1]"
@@ -182,7 +200,6 @@
                 <input
                   id="sp-staff-pass"
                   type="password"
-                  required
                   placeholder="••••••••"
                   value="${esc(state.loginPassword)}"
                   oninput="StaffApp.setLoginField('loginPassword', this.value)"
@@ -205,7 +222,7 @@
                   </button>
                 </div>
               </div>
-              ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
+              ${state.loginError ? `<p role="alert" class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
                 type="submit"
                 class="mt-1 h-11 w-full rounded-xl bg-[#0369a1] text-[13px] font-bold text-white hover:bg-sky-900"
@@ -348,9 +365,30 @@
     return "bg-amber-100 text-amber-800";
   }
 
+  function renderNonImageEvidenceNotice(rep, reasonText) {
+    return `
+      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-left">
+        <div class="flex items-center gap-3">
+          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-800">
+            <span class="material-symbols-rounded text-[24px]" aria-hidden="true">description</span>
+          </span>
+          <div>
+            <p class="text-[14px] font-bold text-slate-800">${esc(rep.fileName || "Archivo adjunto")}</p>
+            <p class="text-[12px] text-slate-600">${esc(reasonText)}</p>
+          </div>
+        </div>
+        <p class="mt-3 rounded-xl bg-white p-3 text-[12px] leading-relaxed text-slate-600 ring-1 ring-slate-200">
+          Por protocolo de seguridad y protección de datos, los archivos que no son imágenes (como PDF o video) o cuya vista previa de imagen no está disponible no se previsualizan como conversación simulada ni se descargan desde este visor.
+        </p>
+      </div>
+    `;
+  }
+
   function renderEvidenceModal(rep) {
     if (!state.evidenceModalOpen || !rep) return "";
     const session = getSession() || { name: "Dra. Valeria Torres" };
+    const hasPreviewableImage = isImageDataOrUrl(rep.evidenceUrl);
+
     return `
       <div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/60 p-4 backdrop-blur-sm">
         <section
@@ -360,7 +398,7 @@
         >
           <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div>
-              <h2 class="text-[17px] font-extrabold text-slate-800">Visor seguro · ${esc(rep.fileName || "captura_evidencia.png")}</h2>
+              <h2 class="text-[17px] font-extrabold text-slate-800">Visor seguro · ${esc(rep.fileName || "evidencia_adjunta")}</h2>
               <p class="text-[12px] text-[#047857]">Metadatos EXIF eliminados · Descarga bloqueada por protocolo</p>
             </div>
             <button
@@ -381,32 +419,22 @@
               style="transform: scale(${state.evidenceZoom / 100}); transform-origin: center;"
               class="w-full max-w-[440px] rounded-2xl border border-slate-300 bg-white p-5 shadow-md transition-transform"
             >
-              ${rep.evidenceUrl ? `
+              ${hasPreviewableImage ? `
                 <img
                   src="${esc(rep.evidenceUrl)}"
                   alt="Evidencia adjunta saneada del reporte ${esc(rep.id)}"
                   draggable="false"
                   oncontextmenu="return false;"
-                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                  onerror="this.closest('[data-evidence-img-wrap]').classList.add('hidden'); this.closest('[data-evidence-img-wrap]').nextElementSibling.classList.remove('hidden');"
                   class="max-h-[340px] w-full select-none rounded-xl border border-slate-200 object-contain"
                 />
+                <div data-evidence-img-wrap class="sr-only"></div>
                 <div class="hidden">
-              ` : `<div>`}
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500">Chat grupal anonimizado</span>
-                    <span class="text-[11px] font-bold text-slate-400">PIN ${esc(rep.id)}</span>
-                  </div>
-                  <div class="mt-3 space-y-2.5 text-[13px]">
-                    <div class="rounded-xl bg-slate-100 p-3 text-slate-700">
-                      "Miren la captura que pasaron al grupo del salón..."
-                    </div>
-                    <div class="rounded-xl bg-rose-50 p-3 text-rose-900">
-                      "Nadie lo agregue al grupo de exposición"
-                    </div>
-                  </div>
+                  ${renderNonImageEvidenceNotice(rep, "No se pudo cargar la vista previa de imagen en este dispositivo.")}
                 </div>
+              ` : renderNonImageEvidenceNotice(rep, "Adjunto no compatible con vista previa de imagen (p. ej. PDF, video o sin vista previa en memoria).")}
               <p class="mt-4 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
-                Marca de agua institucional: ${esc(session.name)} · Acceso auditado
+                Marca de agua institucional: ${esc(session.name)} · PIN ${esc(rep.id)} · Acceso auditado
               </p>
             </div>
           </div>
@@ -470,6 +498,18 @@
       ${renderTopBar("Buzón de alertas anonimizadas", "Triaje prioritario · Seguimiento por PIN sin exposición de identidad")}
       ${renderEvidenceModal(selected)}
       <main class="mx-auto w-full max-w-[1280px] p-4 pb-28 sm:p-6 lg:p-8">
+        ${state.pendingExternalSync ? `
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-[#e0f2fe] px-4 py-2.5 text-[12px] text-[#0369a1]">
+            <span>Hay actualizaciones recientes en el registro mientras editas un campo de texto.</span>
+            <button
+              type="button"
+              onclick="StaffApp.applyPendingSync()"
+              class="h-8 rounded-lg bg-[#0369a1] px-3 text-[11px] font-bold text-white"
+            >
+              Actualizar vista ahora
+            </button>
+          </div>
+        ` : ""}
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap gap-2">
             ${["Todos", "Pendiente", "En revisión", "Atendido", "Alta", "Falso positivo"].map((tab) => `
@@ -955,6 +995,10 @@
   }
 
   window.StaffApp = {
+    applyPendingSync() {
+      state.pendingExternalSync = false;
+      render();
+    },
     setLoginField(field, val) {
       state[field] = val;
       state.loginError = "";
@@ -1004,6 +1048,7 @@
     logout() {
       state.sidebarOpen = false;
       state.evidenceModalOpen = false;
+      state.pendingExternalSync = false;
       state.view = "inbox";
       clearStaffSession();
       SafePulse.showToast("Sesión institucional cerrada");

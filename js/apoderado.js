@@ -78,11 +78,23 @@
     messageInput: "",
     meetingDate: "2026-12-03",
     meetingTime: "16:30",
-    meetingModalOpen: false
+    meetingModalOpen: false,
+    pendingExternalSync: false
   };
+
+  function isUserEditingText() {
+    const el = document.activeElement;
+    if (!el || !SafePulse.isTextSelectableInput(el)) return false;
+    return String(el.value || "").trim().length > 0;
+  }
 
   function syncFromDB(e) {
     if (e && e.detail && e.detail.source === "guardian") return;
+    if (isUserEditingText()) {
+      state.pendingExternalSync = true;
+      return;
+    }
+    state.pendingExternalSync = false;
     render();
   }
 
@@ -164,13 +176,12 @@
               <span class="h-px flex-1 bg-slate-200"></span>
             </div>
 
-            <form onsubmit="event.preventDefault(); GuardianApp.submitLogin();" class="space-y-4">
+            <form novalidate onsubmit="event.preventDefault(); GuardianApp.submitLogin();" class="space-y-4">
               <div>
                 <label for="sp-guardian-email" class="block text-[13px] font-bold text-slate-700">Correo familiar</label>
                 <input
                   id="sp-guardian-email"
                   type="email"
-                  required
                   value="${esc(state.loginEmail)}"
                   oninput="GuardianApp.setLoginField('loginEmail', this.value)"
                   class="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3.5 text-[14px] outline-none focus:border-[#059669]"
@@ -181,7 +192,6 @@
                 <input
                   id="sp-guardian-pass"
                   type="password"
-                  required
                   placeholder="••••••••"
                   value="${esc(state.loginPassword)}"
                   oninput="GuardianApp.setLoginField('loginPassword', this.value)"
@@ -204,7 +214,7 @@
                   </button>
                 </div>
               </div>
-              ${state.loginError ? `<p class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
+              ${state.loginError ? `<p role="alert" class="text-[12px] font-bold text-rose-600">${esc(state.loginError)}</p>` : ""}
               <button
                 type="submit"
                 class="mt-1 h-11 w-full rounded-xl border border-emerald-300 bg-[#d1fae5] text-[13px] font-bold text-[#047857] hover:bg-emerald-200"
@@ -344,6 +354,18 @@
     return `
       ${renderTopBar("Resumen familiar", "Tendencias generales sin invasión de privacidad")}
       <main class="mx-auto w-full max-w-[1040px] space-y-5 p-4 pb-28 sm:p-6 lg:p-8">
+        ${state.pendingExternalSync ? `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#d1fae5] px-4 py-2.5 text-[12px] text-[#047857]">
+            <span>Se detectaron novedades mientras escribías.</span>
+            <button
+              type="button"
+              onclick="GuardianApp.applyPendingSync()"
+              class="h-8 rounded-lg bg-[#059669] px-3 text-[11px] font-bold text-white"
+            >
+              Actualizar vista
+            </button>
+          </div>
+        ` : ""}
         ${db.sosActive ? `
           <section role="alert" class="rounded-3xl border-2 border-rose-300 bg-[#fff1f2] p-5 shadow-sm sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-4">
@@ -845,6 +867,10 @@
   }
 
   window.GuardianApp = {
+    applyPendingSync() {
+      state.pendingExternalSync = false;
+      render();
+    },
     setLoginField(field, val) {
       state[field] = val;
       state.loginError = "";
@@ -886,6 +912,7 @@
     logout() {
       state.sidebarOpen = false;
       state.casesUnlocked = false;
+      state.pendingExternalSync = false;
       state.view = "home";
       clearGuardianSession();
       SafePulse.showToast("Sesión familiar cerrada");
@@ -909,7 +936,18 @@
       const db = SafePulse.getDB();
       if (db.guardianCitation) {
         db.guardianCitation.confirmed = true;
+        const reportId = db.guardianCitation.reportId;
+        const guardianName = (getSession() && getSession().name) || "Apoderado";
+        const timeStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
         SafePulse.saveDB(db, { source: "guardian" });
+        if (reportId && typeof SafePulse.updateReport === "function") {
+          SafePulse.updateReport(reportId, (r) => ({
+            audit: [
+              { time: timeStr, text: `Asistencia a citación confirmada por apoderado (${guardianName})` },
+              ...(r.audit || [])
+            ]
+          }), { source: "guardian" });
+        }
         SafePulse.showToast("Asistencia a citación confirmada");
         render();
       }
