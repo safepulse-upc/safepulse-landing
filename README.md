@@ -15,7 +15,7 @@
 La aplicación organiza los flujos centrales en tres vistas especializadas desde `index.html`:
 
 1. **Estudiante (`pages/estudiante.html`):** Acceso directo y anónimo sin contraseña bajo el alias **Colibrí Azul**, rotación de mensajes de aliento, respiración guiada 4-7-8 de 1 minuto, audio ambiental Lo-fi sintetizado con Web Audio API, botón SOS sincronizado, registro emocional diario, reporte anónimo con código PIN (`SP-XXXX`), eliminación local de metadatos EXIF mediante Canvas API, directorio de apoyo externo (`Línea 100`, `SíseVe`, `Línea 113`), limpieza de dispositivo compartido y salida discreta con la tecla `Esc` (calculadora en móvil/tablet y apuntes escolares en escritorio).
-2. **Apoderado (`pages/apoderado.html`):** Inicio de sesión familiar, vinculación consentida mediante código temporal de 6 dígitos, visualización de tendencias semanales por emojis sin acceso a diarios privados, descanso nocturno programado (22:00 a 06:30), ubicación referencial condicional ante alerta SOS, recepción y confirmación de citaciones escolares, expediente protegido por PIN (`1234`), conformidad de actas y mensajería con tutoría.
+2. **Apoderado (`pages/apoderado.html`):** Inicio de sesión familiar, vinculación consentida mediante código temporal de 6 dígitos, visualización de tendencias semanales por emojis sin acceso a diarios privados, descanso nocturno programado (22:00 a 06:30), ubicación referencial condicional ante alerta SOS, recepción y confirmación de citaciones escolares, expediente protegido por PIN (`2026` o `1234`), conformidad de actas y mensajería con tutoría.
 3. **Psicólogo / Tutor (`pages/psicologo.html`):** Panel institucional con inicio de sesión para Psicología Escolar y Tutoría, buzón de alertas anonimizadas, filtro de falsos positivos, alerta de contención emocional, visor seguro de evidencias sin descarga con marca de agua y registro en bitácora de auditoría, citación a apoderados, derivación externa, panel de coordinación docente por aula y métricas preventivas por grado y edad.
 
 ---
@@ -30,7 +30,7 @@ La aplicación organiza los flujos centrales en tres vistas especializadas desde
 ## Guía Rápida de Prueba
 
 * **Estudiante:** Abre `pages/estudiante.html`, acepta las condiciones de privacidad, registra estado de ánimo, activa SOS o envía un reporte anónimo para obtener su código `SP-XXXX`. En *Perfil anónimo* puede usar **«Limpiar dispositivo»** si navega desde un equipo compartido.
-* **Apoderado:** Abre `pages/apoderado.html` y usa *"Entrar rápido con cuenta demo (Carolina Mendoza)"*. Puede probar vinculación consentida, descanso nocturno, mapa SOS, expediente (PIN `1234`) y confirmar citaciones enviadas desde Psicología.
+* **Apoderado:** Abre `pages/apoderado.html` y usa *"Demo Madre (Carolina Méndez)"* o *"Demo Padre (Roberto Méndez)"*. Puede probar vinculación consentida, descanso nocturno, mapa SOS, expediente (PIN `2026` o `1234`) y confirmar citaciones enviadas desde Psicología.
 * **Psicólogo / Tutor:** Abre `pages/psicologo.html` y usa *"Demo Psicóloga"* (**Dra. Valeria Torres**) o *"Demo Tutor"* (**Prof. Diego Morales**) para filtrar casos (incluyendo `Falso positivo`), citar padres, coordinar acciones docentes o revisar métricas por grado y edad.
 * **Reinicio:** Usa **"Reiniciar demo"** en `index.html` o en los controles de accesibilidad para restaurar los datos iniciales.
 
@@ -54,4 +54,4 @@ safepulse-landing/
     ├── apoderado.html
     ├── estudiante.html
     └── psicologo.html
-```
+```text

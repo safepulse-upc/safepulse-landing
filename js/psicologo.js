@@ -352,18 +352,30 @@
               style="transform: scale(${state.evidenceZoom / 100}); transform-origin: center;"
               class="w-full max-w-[440px] rounded-2xl border border-slate-300 bg-white p-5 shadow-md transition-transform"
             >
-              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500">Chat grupal anonimizado</span>
-                <span class="text-[11px] font-bold text-slate-400">PIN ${esc(rep.id)}</span>
-              </div>
-              <div class="mt-3 space-y-2.5 text-[13px]">
-                <div class="rounded-xl bg-slate-100 p-3 text-slate-700">
-                  "Miren la captura que pasaron al grupo del salón..."
+              ${rep.evidenceUrl ? `
+                <img
+                  src="${esc(rep.evidenceUrl)}"
+                  alt="Evidencia adjunta saneada del reporte ${esc(rep.id)}"
+                  draggable="false"
+                  oncontextmenu="return false;"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                  class="max-h-[340px] w-full select-none rounded-xl border border-slate-200 object-contain"
+                />
+                <div class="hidden">
+              ` : `<div>`}
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500">Chat grupal anonimizado</span>
+                    <span class="text-[11px] font-bold text-slate-400">PIN ${esc(rep.id)}</span>
+                  </div>
+                  <div class="mt-3 space-y-2.5 text-[13px]">
+                    <div class="rounded-xl bg-slate-100 p-3 text-slate-700">
+                      "Miren la captura que pasaron al grupo del salón..."
+                    </div>
+                    <div class="rounded-xl bg-rose-50 p-3 text-rose-900">
+                      "Nadie lo agregue al grupo de exposición"
+                    </div>
+                  </div>
                 </div>
-                <div class="rounded-xl bg-rose-50 p-3 text-rose-900">
-                  "Nadie lo agregue al grupo de exposición"
-                </div>
-              </div>
               <p class="mt-4 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
                 Marca de agua institucional: ${esc(session.name)} · Acceso auditado
               </p>

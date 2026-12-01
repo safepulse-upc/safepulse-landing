@@ -99,6 +99,7 @@
     incidentType: "Ciberacoso por mensajería",
     description: "",
     fileName: "",
+    evidenceUrl: "",
     lastSentReportId: "SP-2041",
     trackingCodeInput: "",
     foundReport: null,
@@ -1119,6 +1120,8 @@
       state.trackingSearched = false;
       state.trackingCodeInput = "";
       state.foundReport = null;
+      state.fileName = "";
+      state.evidenceUrl = "";
       state.view = "containment";
       SafePulse.setLofiAudio(false);
       SafePulse.setCamouflageVisibility(false);
@@ -1320,8 +1323,16 @@
     async setEvidence(input) {
       const file = input.files && input.files[0];
       if (file) {
-        await SafePulse.stripImageExif(file);
-        state.fileName = file.name;
+        if (state.evidenceUrl && state.evidenceUrl.startsWith("blob:")) {
+          try {
+            URL.revokeObjectURL(state.evidenceUrl);
+          } catch {}
+        }
+        const cleanFile = await SafePulse.stripImageExif(file);
+        state.fileName = (cleanFile && cleanFile.name) || file.name;
+        state.evidenceUrl = cleanFile && /^image\//i.test(cleanFile.type || file.type)
+          ? URL.createObjectURL(cleanFile)
+          : "";
         SafePulse.showToast("Archivo procesado · Metadatos EXIF eliminados");
         render();
       }
@@ -1347,10 +1358,16 @@
         anonymous: state.anonymous,
         fileName: state.fileName
       }, { source: "student" });
+      if (state.evidenceUrl && created && created.id && typeof SafePulse.updateReport === "function") {
+        SafePulse.updateReport(created.id, () => ({
+          evidenceUrl: state.evidenceUrl
+        }), { source: "student" });
+      }
       state.lastSentReportId = created.id;
       state.trackingCodeInput = created.id;
       state.description = "";
       state.fileName = "";
+      state.evidenceUrl = "";
       state.view = "sent";
       render();
     },
